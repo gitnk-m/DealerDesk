@@ -71,4 +71,4 @@ Button · Badge · Input · Card · StatCard · DataTable · Sidebar. The previe
 
 ## Still to design
 
-Dialog, Dropdown menu, Tabs, Date picker, Toast, Empty state, the booking form and invoice screens, and the mobile layout.
+Built in the component gallery (`/ui`), December 2026: Dialog, Dropdown menu, Tabs, Date picker, Toast, Empty state. Still to design: the app screens themselves and the mobile layout (navigation on phones).
