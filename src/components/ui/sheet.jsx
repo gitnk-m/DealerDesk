@@ -4,20 +4,22 @@ import { X } from "lucide-react";
 import { DialogOverlay } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-/** Side panel that slides in from the right: record details without leaving the list. */
+/** Side panel that slides in from the right (record details) or the left (`side="left"`, the phone menu). */
 const Sheet = DialogPrimitive.Root;
 const SheetTrigger = DialogPrimitive.Trigger;
 const SheetClose = DialogPrimitive.Close;
 
 const sizes = { md: "sm:max-w-md", lg: "sm:max-w-xl" };
 
-const SheetContent = React.forwardRef(({ className, children, size = "md", ...props }, ref) => (
+const SheetContent = React.forwardRef(({ className, children, size = "md", side = "right", closeClassName, ...props }, ref) => (
   <DialogPrimitive.Portal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "dd-sheet fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l bg-card text-card-foreground shadow-md outline-none",
+        side === "left"
+          ? "dd-sheet-left fixed inset-y-0 left-0 z-50 flex h-full w-full flex-col border-r bg-card text-card-foreground shadow-md outline-none"
+          : "dd-sheet fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l bg-card text-card-foreground shadow-md outline-none",
         sizes[size],
         className
       )}
@@ -26,7 +28,10 @@ const SheetContent = React.forwardRef(({ className, children, size = "md", ...pr
       {children}
       <DialogPrimitive.Close
         aria-label="Close"
-        className="absolute top-4 right-4 inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        className={cn(
+          "absolute top-4 right-4 inline-flex size-8 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+          closeClassName
+        )}
       >
         <X aria-hidden="true" className="size-4" />
       </DialogPrimitive.Close>

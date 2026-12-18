@@ -25,11 +25,11 @@ Status: **proposal, 18/12/2026. Revision 2: Supabase instead of Firebase, design
 | Data security | **Postgres Row Level Security (RLS)** | The database itself enforces who can see what, whatever the app does. |
 | Multi-step actions | **Postgres functions (RPC)** | Block vehicle, retail, move records: each runs as one all-or-nothing transaction. |
 | Privileged server code | **Supabase Edge Functions** | Creating users (enforcing the limit of 5), which needs the secret admin key. |
-| Daily jobs | **pg_cron** inside Postgres | Services move to Due and Overdue, and reminders are generated. |
+| Due and overdue services | **Computed when read** (a database view using today's date in IST) | No scheduled jobs needed: a service shows as Due or Overdue the moment it is, with nothing to fail overnight. |
 | Live updates | **Supabase Realtime** | A blocked vehicle leaves everyone's stock list at once. |
 | Region | **Mumbai (ap-south-1)** | Data stays in India, close to users. |
 | Hosting (web app) | **Vercel** or **Netlify** (static) | The app is a static build, so either works. To be decided when we deploy. |
-| Tests | **Vitest** for app and domain code; **pgTAP** (`supabase test db`) for RLS rules | Proves an Executive can't read another Executive's data, and one dealer can't read another's. |
+| Tests | **Vitest** for app and domain code; **pgTAP** for RLS rules and actions (`scripts/db-test-local.sh` runs them on a local Postgres) | Proves an Executive can't read another Executive's data, and one dealer can't read another's. |
 | Database changes | **Supabase CLI migrations** (SQL files in git) | Every database change is versioned and repeatable, locally, on dev and on production. |
 | Code quality | **ESLint + Prettier** (new) | Consistent code. |
 
@@ -109,7 +109,7 @@ src/
     layout/             AppLayout, AppSidebar (existing)
   lib/                  utils (cn, formatINR, date formatting)
 supabase/
-  migrations/           SQL: tables, RLS policies, functions, cron jobs
+  migrations/           SQL: tables, RLS policies, functions (actions)
   functions/            Edge Functions (create-user…)
   tests/                pgTAP tests for RLS and functions
   seed.sql              demo dealer, catalogue and users for local development

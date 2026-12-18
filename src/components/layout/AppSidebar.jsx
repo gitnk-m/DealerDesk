@@ -1,48 +1,80 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Package, CalendarDays, Truck, Users, BarChart3, Settings } from "lucide-react";
+import { ChevronsUpDown, LogOut } from "lucide-react";
+import { useAuth } from "@/app/auth";
+import { navFor } from "@/app/navigation";
+import { ROLE_LABELS } from "@/domain/constants";
 import { Logo } from "@/components/Logo";
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-
-const NAV = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/stock", label: "Vehicle stock", icon: Package },
-  { to: "/bookings", label: "Sales & bookings", icon: CalendarDays },
-  { to: "/deliveries", label: "Deliveries", icon: Truck },
-  { to: "/customers", label: "Customers", icon: Users },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-];
 
 const itemClass = ({ isActive }) =>
   cn(
-    "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-brand-orange",
+    "flex min-h-10 items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-2 focus-visible:outline-brand-orange",
     isActive && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
   );
 
-export function AppSidebar() {
+const initials = (name = "") =>
+  name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+
+/** Logo, navigation for the user's role, and the user menu. Used in the sidebar and the phone menu. */
+export function SidebarContent({ onNavigate }) {
+  const { profile, dealer, signOut } = useAuth();
+  const sections = navFor(profile.role);
+
   return (
-    <aside aria-label="Main" className="hidden w-62 shrink-0 flex-col gap-7 bg-sidebar px-4 py-6 md:flex">
+    <div className="flex h-full flex-col gap-7 bg-sidebar px-4 py-6">
       <div className="px-2"><Logo /></div>
-      <nav className="flex flex-col gap-1">
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink key={to} to={to} end={to === "/"} className={itemClass}>
-            <Icon className="size-[18px]" aria-hidden="true" />
-            {label}
-          </NavLink>
+      <nav aria-label="Main" className="flex flex-col gap-5">
+        {sections.map((section, i) => (
+          <div key={section.title ?? i} className="flex flex-col gap-1">
+            {section.title && (
+              <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-sidebar-foreground/70 uppercase">{section.title}</p>
+            )}
+            {section.items.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} className={itemClass} onClick={onNavigate}>
+                <Icon className="size-[18px]" aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-1">
-        <NavLink to="/settings" className={itemClass}>
-          <Settings className="size-[18px]" aria-hidden="true" />
-          Settings
-        </NavLink>
-        <div className="mt-2 flex items-center gap-2.5 border-t border-sidebar-border px-2 pt-3">
-          <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand-orange text-xs font-bold text-[#0b1220]">NM</span>
-          <div className="flex flex-col text-xs text-sidebar-foreground">
-            <span className="text-[13px] font-semibold text-sidebar-accent-foreground">[User name]</span>
-            GN Ragav Motors
-          </div>
-        </div>
+
+      <div className="mt-auto border-t border-sidebar-border pt-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-brand-orange">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-orange text-xs font-bold text-[#0b1220]">
+              {initials(profile.fullName)}
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col text-xs text-sidebar-foreground">
+              <span className="truncate text-[13px] font-semibold text-sidebar-accent-foreground">{profile.fullName}</span>
+              <span className="truncate">{dealer?.name ?? ROLE_LABELS[profile.role]}</span>
+            </span>
+            <ChevronsUpDown aria-hidden="true" className="size-4 shrink-0 text-sidebar-foreground" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-56">
+            <DropdownMenuLabel>
+              {ROLE_LABELS[profile.role]}
+              {profile.email && <span className="block truncate font-normal">{profile.email}</span>}
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={signOut}>
+              <LogOut aria-hidden="true" />
+              Sign out
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
+    </div>
+  );
+}
+
+export function AppSidebar() {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-62 shrink-0 overflow-y-auto md:block">
+      <SidebarContent />
     </aside>
   );
 }

@@ -1,0 +1,128 @@
+// DealerDesk · create-user Edge Function
+//
+// The only way to add a login:
+//   * Master adds an Admin to a dealer:      { dealerId, fullName, email, password, mobile? }
+//   * An Admin adds an Executive to their own dealer: { fullName, email, password, mobile? }
+//
+// It runs with the service role (needed to create logins), so it checks the caller's
+// role itself. The executive limit is enforced again by the database trigger, so it
+// can never be exceeded, even if two admins add users at the same moment.
+
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const reply = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const fail = (status: number, error: string) => reply(status, { error });
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MOBILE = /^[6-9][0-9]{9}$/;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return fail(405, "Use POST.");
+
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  // Who is calling?
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: auth, error: authError } = await admin.auth.getUser(token);
+  if (authError || !auth?.user) return fail(401, "Please sign in again.");
+
+  const { data: caller } = await admin
+    .from("profiles")
+    .select("id, role, dealer_id, active, deleted_at")
+    .eq("id", auth.user.id)
+    .maybeSingle();
+  if (!caller || !caller.active || caller.deleted_at) return fail(403, "This login is disabled.");
+
+  // What do they want to create?
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return fail(400, "The request could not be read.");
+  }
+  const fullName = String(body.fullName ?? "").trim().replace(/\s+/g, " ");
+  const email = String(body.email ?? "").trim().toLowerCase();
+  const password = String(body.password ?? "");
+  const mobile = body.mobile ? String(body.mobile).replace(/\D/g, "").slice(-10) : null;
+
+  let role: "admin" | "executive";
+  let dealerId: string;
+  if (caller.role === "master") {
+    role = "admin";
+    dealerId = String(body.dealerId ?? "");
+    if (!dealerId) return fail(400, "Choose the dealer for this admin.");
+  } else if (caller.role === "admin") {
+    role = "executive";
+    dealerId = caller.dealer_id;
+  } else {
+    return fail(403, "Only an admin can add users.");
+  }
+
+  if (fullName.length < 2) return fail(400, "Enter the person's full name.");
+  if (!EMAIL.test(email)) return fail(400, "Enter a valid email address.");
+  if (password.length < 8) return fail(400, "The password must be at least 8 characters.");
+  if (mobile && !MOBILE.test(mobile)) return fail(400, "Mobile number must be 10 digits and start with 6, 7, 8 or 9.");
+
+  // The dealer must exist and (for admins) have a working subscription.
+  const { data: dealer } = await admin
+    .from("dealers")
+    .select("id, executive_limit, deleted_at")
+    .eq("id", dealerId)
+    .maybeSingle();
+  if (!dealer || dealer.deleted_at) return fail(404, "Dealer not found.");
+  if (caller.role === "admin") {
+    const { data: access } = await admin.rpc("dealer_access", { p_dealer_id: dealerId });
+    if (access !== "full") return fail(403, "Your dealership's subscription has ended, so changes are paused.");
+
+    // Friendly early check; the database trigger is the real guard.
+    const { count } = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("dealer_id", dealerId)
+      .eq("role", "executive")
+      .eq("active", true)
+      .is("deleted_at", null);
+    if ((count ?? 0) >= dealer.executive_limit) {
+      return fail(409, `This dealership already has ${dealer.executive_limit} active executives, the most its subscription allows.`);
+    }
+  }
+
+  // Create the login, then its profile. If the profile fails, remove the login again.
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+  });
+  if (createError || !created?.user) {
+    const taken = /already|registered|exists/i.test(createError?.message ?? "");
+    return fail(taken ? 409 : 400, taken ? "A login with this email already exists." : "The login could not be created.");
+  }
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: created.user.id,
+    dealer_id: dealerId,
+    role,
+    full_name: fullName,
+    email,
+    mobile,
+    created_by: caller.id,
+  });
+  if (profileError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return fail(400, profileError.message);
+  }
+
+  return reply(201, { id: created.user.id, email, role, dealerId });
+});

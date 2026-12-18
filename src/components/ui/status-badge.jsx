@@ -1,11 +1,12 @@
 import { Badge } from "@/components/ui/badge";
+import { STATUS_LABELS } from "@/domain/statuses";
 
 /*
  * Every status in the DealerDesk workflow (docs/WORKFLOW.md), with its word and colour.
  * Usage: <StatusBadge type="booking" status="needs_vehicle" />
- * The labels will move to the domain layer (src/domain) during app development.
+ * Words come from the domain layer (src/domain/statuses.js); colours live here.
  */
-export const STATUSES = {
+const TONES = {
   vehicle: {
     in_stock: ["In stock", "success"],
     blocked: ["Blocked", "warning"],
@@ -46,6 +47,14 @@ export const STATUSES = {
     disabled: ["Disabled", "neutral"],
   },
 };
+
+/** [label, badge variant] for every status, e.g. STATUSES.booking.needs_vehicle → ["Needs vehicle", "warning"] */
+export const STATUSES = Object.fromEntries(
+  Object.entries(TONES).map(([type, map]) => [
+    type,
+    Object.fromEntries(Object.entries(map).map(([status, [, tone]]) => [status, [STATUS_LABELS[type][status], tone]])),
+  ])
+);
 
 function StatusBadge({ type, status, className }) {
   const entry = STATUSES[type]?.[status];

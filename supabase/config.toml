@@ -1,0 +1,7 @@
+# Supabase CLI settings for DealerDesk. The hosted projects are configured in the
+# Supabase dashboard; this file mainly tells the CLI about our functions.
+project_id = "dealerdesk"
+
+[functions.create-user]
+# The caller must send a valid login token; the function also checks their role.
+verify_jwt = true
