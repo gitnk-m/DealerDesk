@@ -15,7 +15,7 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 | **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, upload insurance and registration, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
 
 - **One dealer = one showroom.** There are no branches.
-- **Executive limit:** each subscription sets a maximum number of active Executives, for example 5, which Master can change per dealer. This limits misuse and keeps load predictable. A disabled Executive frees a slot only after their records are moved to someone else.
+- **Executive limit:** each subscription sets a maximum number of active Executives: **5 for now**, which Master can change per dealer later. This limits misuse and keeps load predictable. A disabled Executive frees a slot only after their records are moved to someone else.
 - **No money in this version.** There are no prices, booking amounts, payments or invoice amounts anywhere in the app.
 
 ### Subscription lifecycle (Master side)
@@ -177,7 +177,7 @@ flowchart LR
 
 ## 11. Decisions (18/12/2026)
 1. Each dealer builds their own catalogue.
-2. Executives see only their own records. Admin can move records between Executives, and every move is logged. Each subscription has an Executive limit.
+2. Executives see only their own records. Admin can move records between Executives, and every move is logged. Each subscription has an Executive limit of 5 for now.
 3. Master can access dealer data, and that access is logged.
 4. One showroom per dealer, with no branches.
 5. No money in this version.
