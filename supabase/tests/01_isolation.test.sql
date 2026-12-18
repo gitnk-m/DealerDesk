@@ -33,8 +33,8 @@ select throws_ok(
              '30000000-0000-0000-0000-0000000000a2', '40000000-0000-0000-0000-000000000002', public.today_ist()) $$,
   '23503', 'Customer not found.', 'Executive cannot attach an enquiry to another executive''s customer');
 select throws_ok(
-  $$ insert into public.vehicles (dealer_id, variant_id, colour, chassis_no, engine_no)
-     values ('20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', 'Red', 'ME4JF50XXR1234567', 'JF50E123456') $$,
+  $$ insert into public.vehicles (dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no)
+     values ('20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', '45000000-0000-0000-0000-00000000000a', 'Red', 'ME4JF50XXR1234567', 'JF50E123456') $$,
   '42501', null, 'Executive cannot add vehicles to stock');
 select throws_ok(
   $$ insert into public.bookings (dealer_id, customer_id, owner_id, variant_id, colour)

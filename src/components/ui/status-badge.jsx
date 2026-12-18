@@ -46,6 +46,10 @@ const TONES = {
     active: ["Active", "success"],
     disabled: ["Disabled", "neutral"],
   },
+  listEntry: {
+    active: ["Active", "success"],
+    hidden: ["Hidden", "neutral"],
+  },
 };
 
 /** [label, badge variant] for every status, e.g. STATUSES.booking.needs_vehicle → ["Needs vehicle", "warning"] */

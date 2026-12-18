@@ -3,6 +3,9 @@ import { auth } from "./auth";
 import { me } from "./me";
 import { dealers } from "./dealers";
 import { users } from "./users";
+import { catalogue } from "./catalogue";
+import { customers } from "./customers";
+import { vendors, financiers } from "./partners";
 
 /** @type {import("../contract").DataProvider} */
-export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users };
+export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers };

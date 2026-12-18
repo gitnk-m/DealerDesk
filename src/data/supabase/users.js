@@ -16,6 +16,16 @@ export const users = {
     return rows.sort((a, b) => rank[a.role] - rank[b.role]);
   },
 
+  /** Admin: own dealership's logins with customer counts. Master: pass a dealerId. */
+  listWithCounts: (dealerId) => run(supabase.rpc("user_list", dealerId ? { p_dealer_id: dealerId } : {})),
+
+  /** Disable or re-enable a login. Refused for your own login, over the executive limit, or while they still own customers. */
+  async setActive(id, active) {
+    const rows = await run(supabase.from("profiles").update({ active }).eq("id", id).select("id, active"));
+    if (!rows?.length) throw new DataError("You can't change this login.", { code: "42501" });
+    return rows[0];
+  },
+
   /**
    * Create a login. Master passes dealerId (creates an Admin); an Admin leaves it out (creates an Executive).
    * Runs on the server (create-user function), which checks the caller's role and the executive limit.

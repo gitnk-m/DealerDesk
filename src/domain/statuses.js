@@ -9,6 +9,8 @@ export const STATUS_LABELS = Object.freeze({
   service: { upcoming: "Upcoming", due: "Due", overdue: "Overdue", done: "Done", skipped: "Skipped" },
   subscription: { trial: "Trial", active: "Active", expiring: "Expiring", grace: "Grace period", suspended: "Suspended" },
   user: { active: "Active", disabled: "Disabled" },
+  listEntry: { active: "Active", hidden: "Hidden" },
+  payment: { cash: "Cash", finance: "Finance" },
 });
 
 export const statusLabel = (type, status) => STATUS_LABELS[type]?.[status] ?? status;

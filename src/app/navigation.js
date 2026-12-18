@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2 } from "lucide-react";
+import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark } from "lucide-react";
 
 // Sidebar entries per role. `roles` lists who sees the entry.
 export const NAV_SECTIONS = [
@@ -14,10 +14,16 @@ export const NAV_SECTIONS = [
     ],
   },
   {
+    roles: ["executive"],
+    items: [{ to: "/catalogue", label: "Catalogue", icon: Layers }],
+  },
+  {
     title: "Manage",
     roles: ["admin"],
     items: [
       { to: "/catalogue", label: "Catalogue", icon: Layers },
+      { to: "/vendors", label: "Vendors", icon: Truck },
+      { to: "/financiers", label: "Financiers", icon: Landmark },
       { to: "/users", label: "Users", icon: UserCog },
       { to: "/activity", label: "Activity log", icon: History },
     ],

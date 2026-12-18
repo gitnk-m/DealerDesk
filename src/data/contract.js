@@ -64,6 +64,39 @@
  * @property {string} password              at least 8 characters
  * @property {string} [mobile]
  *
+ * @typedef {Object} UserWithCount        a login with how many customers it owns
+ * @property {string} id
+ * @property {Role} role
+ * @property {string} fullName
+ * @property {string|null} email
+ * @property {string|null} mobile
+ * @property {boolean} active
+ * @property {number} customers
+ *
+ * @typedef {Object} ServiceStep          one row of a model's service schedule
+ * @property {string} name
+ * @property {number} dueAfterDays          days after retail
+ * @property {number|null} dueAfterKm
+ * @property {"free"|"paid"} serviceType
+ *
+ * @typedef {Object} Partner              a vendor (supplies bikes) or financier (funds customers)
+ * @property {string} id
+ * @property {string} name
+ * @property {string|null} contactPerson
+ * @property {string|null} mobile
+ * @property {string|null} city
+ * @property {string|null} [gstin]          vendors only
+ * @property {string|null} notes
+ * @property {boolean} hidden
+ * @property {number} version
+ *
+ * @typedef {Object} PartnerList
+ * @property {() => Promise<Partner[]>} list                                   hidden ones included
+ * @property {(dealerId: string, input: Object) => Promise<Partner>} create     Admin only
+ * @property {(id: string, version: number, input: Object) => Promise<Partner>} update
+ * @property {(id: string, version: number) => Promise<Partner>} hide
+ * @property {(id: string, version: number) => Promise<Partner>} restore
+ *
  * @typedef {Object} Session
  * @property {{ id: string, email: string }} user
  */
@@ -89,6 +122,26 @@
  * @property {Object} users
  * @property {(dealerId: string) => Promise<Profile[]>} users.listForDealer
  * @property {(user: NewUser) => Promise<{id: string}>} users.create
+ * @property {(dealerId?: string) => Promise<UserWithCount[]>} users.listWithCounts
+ * @property {(id: string, active: boolean) => Promise<void>} users.setActive
+ * @property {Object} catalogue                                     reads: everyone; writes: Admin only
+ * @property {() => Promise<Object[]>} catalogue.tree             manufacturers → models (services, variants)
+ * @property {Function} catalogue.createManufacturer   (dealerId, name)
+ * @property {Function} catalogue.renameManufacturer   (id, version, name)
+ * @property {Function} catalogue.hideManufacturer     (id, version)
+ * @property {Function} catalogue.createModel          ({ manufacturerId, name, services: ServiceStep[] })
+ * @property {Function} catalogue.renameModel          (id, version, name)
+ * @property {Function} catalogue.setModelServices     (modelId, services: ServiceStep[])
+ * @property {Function} catalogue.hideModel            (id, version)
+ * @property {Function} catalogue.createVariant        (dealerId, { modelId, name })
+ * @property {Function} catalogue.renameVariant        (id, version, name)
+ * @property {Function} catalogue.hideVariant          (id, version)
+ * @property {Object} customers
+ * @property {(ownerId: string) => Promise<Object[]>} customers.listByOwner
+ * @property {(customerId: string, toOwnerId: string, reason: string) => Promise<void>} customers.move        Admin only
+ * @property {(fromOwnerId: string, toOwnerId: string, reason: string) => Promise<number>} customers.moveAll  Admin only
+ * @property {PartnerList} vendors
+ * @property {PartnerList} financiers
  */
 
 export {};

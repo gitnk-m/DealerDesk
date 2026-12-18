@@ -15,13 +15,13 @@ select is((select count(*)::int from public.model_services ms join public.models
   'The schedule is saved with the model');
 
 -- ---------- Stock ----------
-select lives_ok($$ insert into public.vehicles (id, dealer_id, variant_id, colour, chassis_no, engine_no) values
-  ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003',
+select lives_ok($$ insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no) values
+  ('70000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', '45000000-0000-0000-0000-00000000000a',
    'pearl  WHITE', 'me4jf50 axr1234567', 'jf50e1234567') $$, 'Admin adds a vehicle');
 select is((select colour || ' ' || chassis_no from public.vehicles where id = '70000000-0000-0000-0000-000000000001'),
   'Pearl White ME4JF50AXR1234567', 'Colour and chassis number are tidied');
-select throws_ok($$ insert into public.vehicles (dealer_id, variant_id, colour, chassis_no, engine_no) values
-  ('20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', 'Red', 'SHORT', 'JF50E9') $$,
+select throws_ok($$ insert into public.vehicles (dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no) values
+  ('20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', '45000000-0000-0000-0000-00000000000a', 'Red', 'SHORT', 'JF50E9') $$,
   '23514', null, 'Chassis number must be 17 characters');
 select is((select status from public.vehicles where id = '70000000-0000-0000-0000-000000000001'), 'in_stock', 'New vehicles are in stock');
 
@@ -58,8 +58,8 @@ select is((select count(*)::int from public.bookings), 1, 'Exec Two cannot see E
 
 -- ---------- A matching vehicle arrives → Exec Two is notified ----------
 select tests.login('30000000-0000-0000-0000-0000000000a1');
-insert into public.vehicles (id, dealer_id, variant_id, colour, chassis_no, engine_no) values
-  ('70000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003',
+insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no) values
+  ('70000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', '45000000-0000-0000-0000-00000000000a',
    'Pearl White', 'ME4JF50AXR7654321', 'JF50E7654321');
 select tests.login('30000000-0000-0000-0000-0000000000a3');
 select is((select count(*)::int from public.notifications where kind = 'vehicle_available'), 1, 'The booking''s executive is notified');
@@ -79,9 +79,9 @@ select is((select status from public.vehicles where id = '70000000-0000-0000-000
 
 -- ---------- Retail, insurance, registration (Exec One) ----------
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select throws_ok($$ select public.record_retail((select id from public.bookings limit 1), 'INV-1', public.today_ist() + 1) $$,
+select throws_ok($$ select public.record_retail((select id from public.bookings limit 1), 'INV-1', public.today_ist() + 1, 'cash') $$,
   '23514', 'The retail date can''t be in the future.', 'Retail date cannot be in the future');
-select lives_ok($$ select public.record_retail((select id from public.bookings limit 1), 'inv-1001', public.today_ist() - 40) $$, 'Executive records the retail');
+select lives_ok($$ select public.record_retail((select id from public.bookings limit 1), 'inv-1001', public.today_ist() - 40, 'finance', '46000000-0000-0000-0000-00000000000a') $$, 'Executive records the retail');
 select is((select status from public.vehicles where id = '70000000-0000-0000-0000-000000000001'), 'retailed', 'Vehicle is retailed');
 select is((select paperwork_status from public.retails), 'insurance_pending', 'Paperwork starts at "insurance pending"');
 select is((select count(*)::int from public.vehicle_services), 2, 'Services are created from the model''s schedule');

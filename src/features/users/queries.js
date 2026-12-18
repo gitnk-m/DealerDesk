@@ -1,0 +1,26 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { data } from "@/data";
+
+export const userKeys = {
+  all: ["users"],
+  list: () => ["users", "list"],
+  customersOf: (ownerId) => ["users", "customers", ownerId],
+};
+
+export const useUsers = () => useQuery({ queryKey: userKeys.list(), queryFn: () => data.users.listWithCounts() });
+
+export const useCustomersOf = (ownerId, enabled = true) =>
+  useQuery({ queryKey: userKeys.customersOf(ownerId), queryFn: () => data.customers.listByOwner(ownerId), enabled: !!ownerId && enabled });
+
+function useUserMutation(mutationFn) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries({ queryKey: userKeys.all }) });
+}
+
+/** Admin adds an executive to their own dealership. */
+export const useCreateExecutive = () => useUserMutation((values) => data.users.create(values));
+export const useSetActive = () => useUserMutation(({ id, active }) => data.users.setActive(id, active));
+export const useMoveCustomers = () =>
+  useUserMutation(({ fromId, toId, customerId, reason }) =>
+    customerId ? data.customers.move(customerId, toId, reason).then(() => 1) : data.customers.moveAll(fromId, toId, reason)
+  );

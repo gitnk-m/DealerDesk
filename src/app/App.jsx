@@ -6,6 +6,10 @@ import LoginPage from "@/features/auth/LoginPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
 import DealersPage from "@/features/master/DealersPage";
 import DealerDetailPage from "@/features/master/DealerDetailPage";
+import CataloguePage from "@/features/catalogue/CataloguePage";
+import VendorsPage from "@/features/vendors/VendorsPage";
+import FinanciersPage from "@/features/financiers/FinanciersPage";
+import UsersPage from "@/features/users/UsersPage";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "@/pages/NotFound";
 import ComponentGallery from "@/pages/ComponentGallery";
@@ -30,11 +34,13 @@ export default function App() {
                 <Route path="stock" element={<Placeholder title="Vehicle stock" description="Every vehicle in the showroom, with its status." />} />
                 <Route path="customers" element={<Placeholder title="Customers" description="Customer profiles with their vehicles and history." />} />
                 <Route path="services" element={<Placeholder title="Services" description="Service schedules and service follow-ups." />} />
+                <Route path="catalogue" element={<CataloguePage />} />
               </Route>
 
               <Route element={<RequireRole roles={["admin"]} />}>
-                <Route path="catalogue" element={<Placeholder title="Catalogue" description="Manufacturers, models with their service schedules, and variants." />} />
-                <Route path="users" element={<Placeholder title="Users" description="Add and disable executives, and move their customers." />} />
+                <Route path="vendors" element={<VendorsPage />} />
+                <Route path="financiers" element={<FinanciersPage />} />
+                <Route path="users" element={<UsersPage />} />
                 <Route path="activity" element={<Placeholder title="Activity log" description="Everything that happened in your dealership." />} />
               </Route>
 

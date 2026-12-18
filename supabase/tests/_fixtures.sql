@@ -52,3 +52,11 @@ insert into public.enquiries (id, dealer_id, customer_id, owner_id, model_id, co
    '30000000-0000-0000-0000-0000000000a2', '40000000-0000-0000-0000-000000000002', 'pearl white', public.today_ist()),
   ('60000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-000000000002',
    '30000000-0000-0000-0000-0000000000a3', '40000000-0000-0000-0000-000000000002', 'Pearl White', public.today_ist());
+
+-- Vendors and financiers: one each for dealer A and dealer B
+insert into public.vendors (id, dealer_id, name, city) values
+  ('45000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Sri Balaji Motors', 'Vellore'),
+  ('45000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Kumaran Distributors', 'Chennai');
+insert into public.financiers (id, dealer_id, name) values
+  ('46000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Shriram Finance'),
+  ('46000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Muthoot Capital');
