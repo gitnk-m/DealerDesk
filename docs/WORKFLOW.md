@@ -10,7 +10,7 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 
 | Role | Who | Can do |
 | --- | --- | --- |
-| **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend, **Executive limit**) and each dealer's first Admin. **Can open any dealer's data** for support. Every time Master opens a dealer's data, it is logged. |
+| **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend, **Executive limit**) and each dealer's first Admin. **Can open any dealer's data** for support. Every time Master opens a dealer's data, it is logged; only Master can see these entries. |
 | **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, stock, users (add and disable Executives, up to the limit), **all** customers, enquiries, bookings, retails and services, **moving records between Executives**, reports, cancellations, and the activity log. |
 | **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, enter insurance and registration details, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
 
@@ -172,13 +172,13 @@ flowchart LR
   - record moves: who moved what, from whom, to whom, when and why
   - creates and status changes: enquiry lost or booked, vehicle blocked or released, retail, insurance, registration, service done
   - user changes: Executive added, disabled or re-enabled
-  - Master opening a dealer's data
+  - Master opening a dealer's data (**visible to Master only**, hidden from the dealer's Admin)
   - logins
 
 ## 11. Decisions (18/12/2026)
 1. Each dealer builds their own catalogue.
 2. Executives see only their own records. Admin can move records between Executives, and every move is logged. Each subscription has an Executive limit of 5 for now.
-3. Master can access dealer data, and that access is logged.
+3. Master can access dealer data, and that access is logged. Master's visits are kept in the log but hidden from the dealer (decided 18/12/2026).
 4. One showroom per dealer, with no branches.
 5. No money in this version.
 6. No transit status. Statuses apply only to vehicles in the showroom.
