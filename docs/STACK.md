@@ -121,10 +121,13 @@ docs/                   product, workflow, stack, design system
 - **Local:** the Supabase CLI runs a full local Supabase in Docker. Development and tests never touch real data.
 - **Two hosted Supabase projects:** `dealerdesk-dev` and `dealerdesk-prod`, both in Mumbai.
 
-## Cost to be aware of
-- **Production needs a paid plan:** Supabase's free plan pauses inactive projects and has small limits, so production should be on the paid **Pro** plan, a fixed monthly fee per organisation. Check current pricing on supabase.com before signing up.
-- **Dev can stay on the free plan.**
-- **Web hosting** on Vercel or Netlify is free at this scale.
+## Cost: start on the free plan (decided 18/12/2026)
+- **Initial stage:** both Supabase projects (`dealerdesk-dev` and `dealerdesk-prod`) use the **free plan**. The free plan allows two active projects, which is exactly what we need. Web hosting on Vercel or Netlify is also free.
+- **Free plan limits to watch.** Confirm the current figures on supabase.com.
+  - **Pausing:** a project with no use for about a week is paused, and has to be restored from the Supabase dashboard. Daily use by a real dealer keeps it active.
+  - **No automatic backups:** we will run our own scheduled database export (`pg_dump` / `supabase db dump`) and keep the copies off Supabase.
+  - **Small quotas:** limits on database size, file storage, bandwidth and Edge Function calls. Insurance and RC uploads are the main thing that will use storage, so they will be compressed and size-limited (for example, 2 MB each).
+- **When to move to Pro:** at the first paying dealers, or as soon as a limit or the lack of backups becomes a risk. Moving is a plan change, with no code or data migration.
 
 ## Considered and not chosen
 - **Firebase:** replaced at your request. Supabase's relational data suits reports and moving to our own backend.
