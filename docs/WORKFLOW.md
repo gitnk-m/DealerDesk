@@ -1,6 +1,6 @@
 # DealerDesk: business workflow (draft for approval)
 
-Status: **draft, December 2026.** This covers *what happens in the business* and who does it. Screen-by-screen app flow comes next, once this is approved.
+Status: **draft, December 2026. The open questions were answered on 18/12/2026; see section 11.** This covers *what happens in the business* and who does it. Screen-by-screen app flow comes next, once this is approved.
 
 ---
 
@@ -10,9 +10,13 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 
 | Role | Who | Can do |
 | --- | --- | --- |
-| **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend) and each dealer's first Admin. Sees usage per dealer. |
-| **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, stock, users (add and disable Executives), all enquiries, bookings, retails and services, reports, and cancellations. |
-| **Executive** | Dealer sales or service staff | Create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, upload insurance and registration, and log service follow-ups. Cannot manage users or the catalogue, delete records or cancel a retail. |
+| **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend, **Executive limit**) and each dealer's first Admin. **Can open any dealer's data** for support. Every time Master opens a dealer's data, it is logged. |
+| **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, stock, users (add and disable Executives, up to the limit), **all** customers, enquiries, bookings, retails and services, **moving records between Executives**, reports, cancellations, and the activity log. |
+| **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, upload insurance and registration, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
+
+- **One dealer = one showroom.** There are no branches.
+- **Executive limit:** each subscription sets a maximum number of active Executives, for example 5, which Master can change per dealer. This limits misuse and keeps load predictable. A disabled Executive frees a slot only after their records are moved to someone else.
+- **No money in this version.** There are no prices, booking amounts, payments or invoice amounts anywhere in the app.
 
 ### Subscription lifecycle (Master side)
 ```
@@ -43,13 +47,17 @@ In stock → Blocked (held for a booking) → Retailed (sold)
             └────────────┘  booking cancelled → back to In stock
 ```
 
+Vehicles appear in stock only once they are **in the showroom**. There is no transit or ordered status.
+
+Executives see every **In stock** vehicle, so they can block one. A vehicle Blocked or Retailed by another Executive shows only its status, never the customer.
+
 When a vehicle is added to stock, the app checks for bookings in **Needs vehicle** with the same variant and colour and **notifies** the user, so they can block it right away (see section 5).
 
 ---
 
 ## 4. Customer and enquiry
 
-1. **Create customer:** name, mobile (unique per dealer, so a repeat customer is found, not duplicated), address and optional details.
+1. **Create customer:** name, mobile, address and optional details. The customer **belongs to the Executive who created it**. The mobile number is unique per dealer: if it already belongs to another Executive's customer, the app says *"This customer is handled by another executive. Ask your Admin."* and shows no details.
 2. **Create enquiry** for that customer: interested model / variant / colour, source (walk-in, phone, referral and so on), assigned Executive, and **next follow-up date**.
 3. **Log follow-ups:** each call or visit adds a log entry (date, note, outcome) and sets the next follow-up date. The follow-up list shows what is due today and what is overdue.
 4. An enquiry ends in one of these:
@@ -65,7 +73,7 @@ Open ──follow-up──▶ Open ──▶ Booked
 
 ## 5. Booking
 
-Created from an enquiry: **variant + colour wanted, booking amount (advance), booking date, expected delivery date**.
+Created from an enquiry: **variant + colour wanted, booking date, expected delivery date**. No amounts are recorded.
 
 When the booking is saved, the app checks stock for an **In stock** vehicle of that variant and colour:
 - **Available:** the user picks the chassis and **blocks** it. Booking status becomes **Vehicle blocked**.
@@ -86,9 +94,9 @@ stateDiagram-v2
 
 ## 6. Retail, then insurance, then registration
 
-1. **Retail:** record invoice no., invoice date and amount. The vehicle becomes **Retailed** and is **added to the customer's profile** ("My vehicles").
+1. **Retail:** record invoice no. and retail date, as references only with no amount. The vehicle becomes **Retailed** and is **added to the customer's profile** ("My vehicles").
 2. **Insurance pending:** the app keeps notifying until insurance details are uploaded (insurer, policy no., start date, policy document).
-3. **Registration pending:** once insurance is in, the app keeps notifying until the **registration number** is entered, with an optional RC copy.
+3. **Registration pending:** only after insurance is in (this order is fixed), the app keeps notifying until the **registration number** is entered, with an optional RC copy.
 4. When both are done, the vehicle's paperwork is complete.
 
 ```
@@ -132,8 +140,9 @@ A bell icon and dashboard lists, worked out from dates and statuses:
 | Matching vehicle received for a *Needs vehicle* booking | Booking's Executive, plus Admin |
 | Insurance pending after retail | Retail's Executive, plus Admin |
 | Registration no. pending after insurance | Retail's Executive, plus Admin |
-| Service due or overdue | Admin, plus assigned Executive |
+| Service due or overdue | Assigned Executive, plus Admin |
 | Subscription expiring | Dealer Admin, plus Master |
+| Record moved to you | The receiving Executive |
 
 SMS, WhatsApp and push notifications to staff or customers can come later.
 
@@ -155,11 +164,22 @@ flowchart LR
 
 ---
 
-## 10. Questions before approval
-1. **Catalogue ownership:** does each dealer build their own catalogue (recommended for v1), or does Master keep one shared catalogue that all dealers pick from?
-2. **Executive visibility:** do Executives see only their own enquiries and bookings, or the whole dealership's?
-3. **Master access to dealer data:** may Master open a dealer's data for support, or only see account and subscription details?
-4. **Branches:** can one dealer have several branches, with stock per branch?
-5. **Booking money:** is the advance amount enough, or do we also track a price breakup and further payments before retail?
-6. **Stock arrival:** do we need an *In transit* status before *In stock*?
-7. **Insurance timing:** must insurance be uploaded before registration, or can they be entered in either order?
+## 10. Ownership, moving records and the activity log
+
+- Every customer has an **owner Executive**. Their enquiries, bookings, retailed vehicles, insurance and registration tasks, and service follow-ups all go with the customer.
+- **Only an Admin can move** a customer, with everything under it, from one Executive to another, either one at a time or in bulk (for example, when an Executive leaves). A reason is required.
+- **Activity log** (Admin and Master can read it; nobody can edit or delete it). It records:
+  - record moves: who moved what, from whom, to whom, when and why
+  - creates and status changes: enquiry lost or booked, vehicle blocked or released, retail, insurance, registration, service done
+  - user changes: Executive added, disabled or re-enabled
+  - Master opening a dealer's data
+  - logins
+
+## 11. Decisions (18/12/2026)
+1. Each dealer builds their own catalogue.
+2. Executives see only their own records. Admin can move records between Executives, and every move is logged. Each subscription has an Executive limit.
+3. Master can access dealer data, and that access is logged.
+4. One showroom per dealer, with no branches.
+5. No money in this version.
+6. No transit status. Statuses apply only to vehicles in the showroom.
+7. Insurance first, then registration.
