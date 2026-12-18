@@ -1,6 +1,13 @@
-# DealerDesk: technical stack (proposal for approval)
+# DealerDesk: technical stack (proposal for approval, revision 2)
 
-Status: **proposal, 18/12/2026.** Nothing here has been installed or built yet. Items marked **(new)** are additions to what is already in the repo.
+Status: **proposal, 18/12/2026. Revision 2: Supabase instead of Firebase, designed so we can later move to our own backend and add offline use.** Nothing has been installed or built yet. Items marked **(new)** are additions to the repo.
+
+## Design goals
+1. **Scalable:** many dealers on one system, each fully separated, with no rewrite as the number of dealers grows.
+2. **Backend can be swapped:** today the app talks to Supabase. Later it should be able to talk to our own API server by changing one layer, not the screens.
+3. **Ready for offline:** the next version may let a dealer work without internet. Today's data model and code must not block that.
+
+---
 
 ## At a glance
 
@@ -9,49 +16,117 @@ Status: **proposal, 18/12/2026.** Nothing here has been installed or built yet. 
 | App | **React 18 + Vite**, JavaScript | Already in the repo. One web app serves Master, Admin and Executive, with screens chosen by role. |
 | UI | **Tailwind CSS v4 + shadcn/ui**, lucide icons | Already in the repo, and the design system is built on it. |
 | Routing | **React Router** | Already in the repo. Routes are guarded by role. |
-| Forms | **React Hook Form + Zod** (new) | Fast forms with clear validation messages, for example "Chassis number must be 17 characters". |
-| Tables | **TanStack Table** (new) | Sorting, filtering and paging for stock, enquiry and follow-up lists. |
-| Dates | **date-fns** (new) | Service due dates and DD/MM/YYYY formatting. |
-| Toasts | **sonner** via shadcn (new) | Feedback such as "Vehicle blocked". |
-| Login | **Firebase Authentication** (email + password) | Each user carries their **role** (master / admin / executive) and **dealer ID** in their login token. |
-| Database | **Cloud Firestore** | Live updates (a blocked vehicle disappears from everyone's list at once), and it scales per dealer. |
-| Server logic | **Cloud Functions for Firebase**, Node.js (new) | Work the browser must not be trusted with: see below. |
-| Files | **Cloud Storage for Firebase** (new) | Insurance policy and RC copies (PDF or photo). |
-| Hosting | **Firebase Hosting** | HTTPS, CDN, and one-command deploys. |
-| Region | **asia-south1 (Mumbai)** | Keeps dealer and customer data in India and close to users. |
-| Tests | **Vitest** + React Testing Library, **Firebase Emulator Suite** for security-rule tests (new) | Proves that an Executive cannot read another Executive's data, and that one dealer cannot read another's. |
+| Server data in the app | **TanStack Query** (new) | Caching, loading and error states, retries. It can also keep data on the device, which is a first step towards offline. |
+| Forms and validation | **React Hook Form + Zod** (new) | Zod schemas live in the shared domain layer (below), so the same rules can run in the app now and on our own server later. |
+| Tables | **TanStack Table** (new) | Stock, enquiry and follow-up lists. |
+| Dates, toasts | **date-fns**, **sonner** (new) | DD/MM/YYYY dates and due-date calculations; feedback messages. |
+| Database | **Supabase Postgres** (new) | A standard relational database. Reports and joins are easy, and the data can move to any Postgres host later. |
+| Login | **Supabase Auth** (email + password) | Each user's role and dealer come from a `profiles` table and are added to their login token. |
+| Data security | **Postgres Row Level Security (RLS)** | The database itself enforces who can see what, whatever the app does. |
+| Multi-step actions | **Postgres functions (RPC)** | Block vehicle, retail, move records: each runs as one all-or-nothing transaction. |
+| Privileged server code | **Supabase Edge Functions** | Creating users (enforcing the limit of 5), which needs the secret admin key. |
+| Daily jobs | **pg_cron** inside Postgres | Services move to Due and Overdue, and reminders are generated. |
+| Live updates | **Supabase Realtime** | A blocked vehicle leaves everyone's stock list at once. |
+| Files | **Supabase Storage** | Insurance and RC copies, protected by dealer and owner. |
+| Region | **Mumbai (ap-south-1)** | Data stays in India, close to users. |
+| Hosting (web app) | **Vercel** or **Netlify** (static) | The app is a static build, so either works. To be decided when we deploy. |
+| Tests | **Vitest** for app and domain code; **pgTAP** (`supabase test db`) for RLS rules | Proves an Executive can't read another Executive's data, and one dealer can't read another's. |
+| Database changes | **Supabase CLI migrations** (SQL files in git) | Every database change is versioned and repeatable, locally, on dev and on production. |
 | Code quality | **ESLint + Prettier** (new) | Consistent code. |
 
-## How the multi-dealer, role-based setup works
+The existing Firebase setup (`src/lib/firebase.js`, the `firebase` package, `.env.example` keys) will be **removed**, once you approve that build step.
 
-- **Data layout:** everything for a dealer lives under `dealers/{dealerId}/…` (customers, enquiries, follow-ups, bookings, vehicles, catalogue, services, notifications, activity log).
-- **Firestore security rules** enforce the decisions in WORKFLOW.md on the server, not just in the screens:
-  - A user can only reach their own dealer's data. Master can reach every dealer's.
-  - An Executive can read and write only records where `ownerId` is themselves. They can read In stock vehicles, but not who another Executive's blocked vehicle is for.
-  - The activity log can be added to but never edited or deleted.
-  - A suspended or expired subscription makes the dealer read-only, then blocks it.
+---
 
-### Cloud Functions (server side)
-| Function | Does |
-| --- | --- |
-| Create user | Admin adds an Executive. The function **enforces the limit of 5**, sets the role and dealer, and logs it. Master creates dealers and their first Admin the same way. |
-| Move records | Admin moves a customer and everything under it to another Executive in one transaction, and writes the activity log entry with the reason. |
-| On vehicle added | Finds *Needs vehicle* bookings for the same variant and colour, and notifies their Executives. |
-| On retail | Creates the vehicle's services from its model's schedule, plus the *Insurance pending* task. |
-| Daily job (early morning, IST) | Moves services to Due or Overdue and notifies their owners. Also sends reminders for insurance and registration still pending, enquiry follow-ups due, and subscription expiry. |
-| Master access log | Records every time Master opens a dealer's data. |
+## How the app is layered (swappable backend)
+
+The screens never talk to Supabase directly. They go through three layers:
+
+```
+Screens (features/*)          React pages and components
+      │  use hooks
+      ▼
+Query hooks (features/*/hooks)    TanStack Query: caching, loading, errors
+      │  call
+      ▼
+Data layer (data/)            ONE place that knows the backend
+      ├── supabase/            ← today
+      ├── http/                ← later: our own REST API
+      └── local/               ← later: offline database on the device
+      ▲
+Domain (domain/)              Plain JavaScript business rules and Zod schemas.
+                              No React, no Supabase. Reusable on a future server.
+```
+
+- **Data layer contract:** each entity has the same set of functions, whichever backend is used. For example `customers.list(filters)`, `customers.get(id)`, `customers.create(data)` and `bookings.blockVehicle(bookingId, vehicleId)`. The Supabase version maps them to tables and RPC calls. A future `http/` version maps the same functions to REST endpoints such as `GET /customers` and `POST /bookings/:id/block`. The screens don't change.
+- **Choosing the backend:** a single setting, `VITE_DATA_PROVIDER=supabase`, picks which data layer is used.
+- **Domain layer:** booking and service status rules, service schedule generation, and validation all live here as pure functions. This is the code we would reuse on our own Node server.
+- **API-friendly data:** domain objects use plain, stable field names (`id`, `dealerId`, `ownerId`, `status`, …). The data layer converts between these and the database's `snake_case` columns, so they become the API's request and response shape later.
+
+## Data model rules (for scale and offline)
+- **Shared tables with a `dealer_id` column** on every row, plus RLS and indexes. This is the standard multi-tenant pattern, and it scales to thousands of dealers.
+- **UUID ids created on the device** (`crypto.randomUUID()`). Records can then be created offline later without clashing.
+- **Every table has** `created_at`, `updated_at`, `created_by`, `owner_id` (where relevant) and `deleted_at` (soft delete: nothing is ever truly deleted, which also suits the activity log and offline sync).
+- **A `version` number on rows that can change**, so that edits made offline and synced later can be checked for conflicts.
+- **Statuses are stored as text with checks**, not hidden in code, so any backend can read them.
+
+## Offline: what "ready" means here
+- **This version is online only**, but built on the rules above.
+- **Next version:** add a sync engine that works with Supabase Postgres, for example **PowerSync** or **ElectricSQL**, chosen at that time. It keeps a local database on the device and plugs in as `data/local/`.
+- **Some actions must stay online-only**, even then:
+  - **Blocking a vehicle:** two Executives could block the same bike while offline.
+  - **Creating users:** the limit of 5 must be checked on the server.
+  - **Moving records:** this must be logged in one transaction on the server.
+
+  The app will show these as "needs internet".
+
+## Moving to our own backend later
+- **The database stays:** Supabase is plain Postgres. Our own server (for example Node.js) can connect to the same database, or a copy (`pg_dump`). Tables, migrations, RLS and functions keep working.
+- **The business rules move with us:** the `domain/` code can run on that server unchanged.
+- **The app changes in one place:** we add `data/http/`, switch the setting, and the screens stay the same.
+
+---
+
+## Proposed folder structure
+
+```
+src/
+  app/                  App shell: router, providers (Query, Auth), role guards
+  domain/               Pure JS, no React or Supabase
+    schemas/            Zod schemas: customer, enquiry, booking, vehicle, model, service…
+    rules/              status transitions, service schedule generation, executive limit
+    constants.js        roles, statuses
+  data/
+    index.js            picks the provider from VITE_DATA_PROVIDER
+    contract.js         JSDoc description of every repository function
+    mappers.js          snake_case ↔ camelCase
+    supabase/           client.js + one file per entity (customers.js, bookings.js…)
+  features/             One folder per module, each with pages/, components/ and hooks/
+    auth/  dashboard/  catalogue/  stock/  customers/  enquiries/
+    bookings/  retail/  services/  notifications/  users/
+    activity-log/  master/          (dealers and subscriptions)
+  components/
+    ui/                 shadcn components (existing)
+    layout/             AppLayout, AppSidebar (existing)
+  lib/                  utils (cn, formatINR, date formatting)
+supabase/
+  migrations/           SQL: tables, RLS policies, functions, cron jobs
+  functions/            Edge Functions (create-user…)
+  tests/                pgTAP tests for RLS and functions
+  seed.sql              demo dealer, catalogue and users for local development
+docs/                   product, workflow, stack, design system
+```
 
 ## Environments
-- **Two Firebase projects:** `dealerdesk-dev` for testing and `dealerdesk-prod` for live dealers.
-- **Local development** runs against the Firebase Emulator Suite, so no real data is touched.
+- **Local:** the Supabase CLI runs a full local Supabase in Docker. Development and tests never touch real data.
+- **Two hosted Supabase projects:** `dealerdesk-dev` and `dealerdesk-prod`, both in Mumbai.
 
 ## Cost to be aware of
-Cloud Functions and scheduled jobs need Firebase's **Blaze (pay-as-you-go) plan**, which needs a billing account. At this scale (a handful of dealers, 5 Executives each) usage should mostly stay inside the free monthly allowances, but a card is required and a budget alert should be set.
-
-## Mobile
-- **Now:** a responsive web app, installable on phones and tablets as a PWA.
-- **Later:** an Android app built from the same code with Capacitor, if needed.
+- **Production needs a paid plan:** Supabase's free plan pauses inactive projects and has small limits, so production should be on the paid **Pro** plan, a fixed monthly fee per organisation. Check current pricing on supabase.com before signing up.
+- **Dev can stay on the free plan.**
+- **Web hosting** on Vercel or Netlify is free at this scale.
 
 ## Considered and not chosen
-- **Supabase (Postgres):** better for complex reports, but Firebase is already set up in the repo, gives live updates out of the box, and v1 reports are simple counts and lists.
-- **TypeScript:** safer, but the repo and design system are set up for JavaScript. Zod covers validation of data coming in.
+- **Firebase:** replaced at your request. Supabase's relational data suits reports and moving to our own backend.
+- **Separate database schema per dealer:** stronger isolation, but much harder to run and migrate at scale. RLS on shared tables is the standard choice.
+- **TypeScript:** the repo and design system are set up for JavaScript. Zod schemas plus JSDoc on the data contract give most of the safety. This could be revisited before building starts.
