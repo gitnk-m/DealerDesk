@@ -27,7 +27,6 @@ Status: **proposal, 18/12/2026. Revision 2: Supabase instead of Firebase, design
 | Privileged server code | **Supabase Edge Functions** | Creating users (enforcing the limit of 5), which needs the secret admin key. |
 | Daily jobs | **pg_cron** inside Postgres | Services move to Due and Overdue, and reminders are generated. |
 | Live updates | **Supabase Realtime** | A blocked vehicle leaves everyone's stock list at once. |
-| Files | **Supabase Storage** | Insurance and RC copies, protected by dealer and owner. |
 | Region | **Mumbai (ap-south-1)** | Data stays in India, close to users. |
 | Hosting (web app) | **Vercel** or **Netlify** (static) | The app is a static build, so either works. To be decided when we deploy. |
 | Tests | **Vitest** for app and domain code; **pgTAP** (`supabase test db`) for RLS rules | Proves an Executive can't read another Executive's data, and one dealer can't read another's. |
@@ -126,7 +125,7 @@ docs/                   product, workflow, stack, design system
 - **Free plan limits to watch.** Confirm the current figures on supabase.com.
   - **Pausing:** a project with no use for about a week is paused, and has to be restored from the Supabase dashboard. Daily use by a real dealer keeps it active.
   - **No automatic backups:** we will run our own scheduled database export (`pg_dump` / `supabase db dump`) and keep the copies off Supabase.
-  - **Small quotas:** limits on database size, file storage, bandwidth and Edge Function calls. Insurance and RC uploads are the main thing that will use storage, so they will be compressed and size-limited (for example, 2 MB each).
+  - **Small quotas:** limits on database size, bandwidth and Edge Function calls. The app has **no file uploads** (decided 18/12/2026), so it uses no file storage and the database stays small.
 - **When to move to Pro:** at the first paying dealers, or as soon as a limit or the lack of backups becomes a risk. Moving is a plan change, with no code or data migration.
 
 ## Considered and not chosen

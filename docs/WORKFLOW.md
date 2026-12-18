@@ -12,7 +12,7 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 | --- | --- | --- |
 | **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend, **Executive limit**) and each dealer's first Admin. **Can open any dealer's data** for support. Every time Master opens a dealer's data, it is logged. |
 | **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, stock, users (add and disable Executives, up to the limit), **all** customers, enquiries, bookings, retails and services, **moving records between Executives**, reports, cancellations, and the activity log. |
-| **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, upload insurance and registration, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
+| **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, enter insurance and registration details, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
 
 - **One dealer = one showroom.** There are no branches.
 - **Executive limit:** each subscription sets a maximum number of active Executives: **5 for now**, which Master can change per dealer later. This limits misuse and keeps load predictable. A disabled Executive frees a slot only after their records are moved to someone else.
@@ -95,8 +95,8 @@ stateDiagram-v2
 ## 6. Retail, then insurance, then registration
 
 1. **Retail:** record invoice no. and retail date, as references only with no amount. The vehicle becomes **Retailed** and is **added to the customer's profile** ("My vehicles").
-2. **Insurance pending:** the app keeps notifying until insurance details are uploaded (insurer, policy no., start date, policy document).
-3. **Registration pending:** only after insurance is in (this order is fixed), the app keeps notifying until the **registration number** is entered, with an optional RC copy.
+2. **Insurance pending:** the app keeps notifying until insurance details are entered (insurer, policy no., start date). These are typed in, with no file upload.
+3. **Registration pending:** only after insurance is in (this order is fixed), the app keeps notifying until the **registration number** is entered.
 4. When both are done, the vehicle's paperwork is complete.
 
 ```
@@ -183,3 +183,4 @@ flowchart LR
 5. No money in this version.
 6. No transit status. Statuses apply only to vehicles in the showroom.
 7. Insurance first, then registration.
+8. **No file uploads anywhere in the app.** Insurance and registration are typed-in details only.
