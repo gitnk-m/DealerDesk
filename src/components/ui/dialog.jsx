@@ -16,7 +16,14 @@ DialogOverlay.displayName = "DialogOverlay";
 const sizes = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" };
 
 /** Centred dialog. Always give it a DialogTitle (and a DialogDescription where it helps). */
-const DialogContent = React.forwardRef(({ className, children, size = "md", hideClose = false, ...props }, ref) => (
+/*
+ * Focus goes back to whatever opened the dialog, also when it was opened from state
+ * (a row action, a menu item) rather than a DialogTrigger.
+ */
+const DialogContent = React.forwardRef(
+  ({ className, children, size = "md", hideClose = false, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const opener = React.useRef(null);
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -26,6 +33,18 @@ const DialogContent = React.forwardRef(({ className, children, size = "md", hide
         sizes[size],
         className
       )}
+      onOpenAutoFocus={(e) => {
+        opener.current = document.activeElement;
+        onOpenAutoFocus?.(e);
+      }}
+      onCloseAutoFocus={(e) => {
+        onCloseAutoFocus?.(e);
+        const el = opener.current;
+        opener.current = null;
+        if (e.defaultPrevented || !el || el === document.body || !el.isConnected) return;
+        e.preventDefault();
+        el.focus();
+      }}
       {...props}
     >
       {children}
@@ -39,7 +58,8 @@ const DialogContent = React.forwardRef(({ className, children, size = "md", hide
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-));
+  );
+});
 DialogContent.displayName = "DialogContent";
 
 const DialogHeader = ({ className, ...props }) => (

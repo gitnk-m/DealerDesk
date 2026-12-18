@@ -5,6 +5,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import LoginPage from "@/features/auth/LoginPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
 import DealersPage from "@/features/master/DealersPage";
+import DealerDetailPage from "@/features/master/DealerDetailPage";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "@/pages/NotFound";
 import ComponentGallery from "@/pages/ComponentGallery";
@@ -39,6 +40,7 @@ export default function App() {
 
               <Route path="master" element={<RequireRole roles={["master"]} />}>
                 <Route path="dealers" element={<DealersPage />} />
+                <Route path="dealers/:dealerId" element={<DealerDetailPage />} />
                 <Route path="activity" element={<Placeholder title="Activity log" description="Activity across all dealers." />} />
               </Route>
 

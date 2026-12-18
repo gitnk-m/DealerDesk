@@ -37,6 +37,33 @@
  * @property {Dealer|null} dealer              null for Master, or when access is blocked
  * @property {SubscriptionStatus|null} subscription
  *
+ * @typedef {Object} DealerRecord          a dealer as Master sees it
+ * @property {string} id
+ * @property {string} name
+ * @property {string|null} city
+ * @property {string|null} phone
+ * @property {string|null} email
+ * @property {boolean} isTrial
+ * @property {string} subscriptionStart
+ * @property {string} subscriptionEnd
+ * @property {number} executiveLimit
+ * @property {number} serviceReminderDays
+ * @property {boolean} suspended
+ * @property {string|null} notes
+ * @property {SubscriptionStatus} status
+ * @property {number} [admins]              active admins (list only)
+ * @property {number} [executives]          active executives (list only)
+ * @property {number} version               pass back to update() to detect clashing edits
+ *
+ * @typedef {Object} DealerInput           any of the editable DealerRecord fields
+ *
+ * @typedef {Object} NewUser
+ * @property {string} [dealerId]            Master: the dealer to add an Admin to. Admin: leave out (adds an Executive).
+ * @property {string} fullName
+ * @property {string} email
+ * @property {string} password              at least 8 characters
+ * @property {string} [mobile]
+ *
  * @typedef {Object} Session
  * @property {{ id: string, email: string }} user
  */
@@ -50,8 +77,18 @@
  * @property {() => Promise<Session|null>} auth.getSession
  * @property {(cb: (session: Session|null) => void) => (() => void)} auth.onAuthChange   returns unsubscribe
  * @property {() => Promise<void>} auth.recordLogin       writes "signed in" to the activity log
+ * @property {(p: {currentPassword: string, newPassword: string}) => Promise<void>} auth.changePassword
  * @property {Object} me
  * @property {(userId: string) => Promise<Me>} me.get
+ * @property {Object} dealers
+ * @property {() => Promise<DealerRecord[]>} dealers.list                 Master only
+ * @property {(id: string) => Promise<DealerRecord|null>} dealers.get
+ * @property {(input: DealerInput) => Promise<DealerRecord>} dealers.create        Master only
+ * @property {(id: string, version: number, changes: DealerInput) => Promise<DealerRecord>} dealers.update   Master only; throws code "conflict" if changed meanwhile
+ * @property {(id: string) => Promise<void>} dealers.recordMasterVisit   Master only; logged, hidden from the dealer
+ * @property {Object} users
+ * @property {(dealerId: string) => Promise<Profile[]>} users.listForDealer
+ * @property {(user: NewUser) => Promise<{id: string}>} users.create
  */
 
 export {};

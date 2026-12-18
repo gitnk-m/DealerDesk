@@ -1,9 +1,11 @@
+import * as React from "react";
 import { NavLink } from "react-router-dom";
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, KeyRound, LogOut } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { navFor } from "@/app/navigation";
 import { ROLE_LABELS } from "@/domain/constants";
 import { Logo } from "@/components/Logo";
+import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
@@ -22,6 +24,8 @@ const initials = (name = "") =>
 export function SidebarContent({ onNavigate }) {
   const { profile, dealer, signOut } = useAuth();
   const sections = navFor(profile.role);
+  const [changingPassword, setChangingPassword] = React.useState(false);
+  const menuTrigger = React.useRef(null);
 
   return (
     <div className="flex h-full flex-col gap-7 bg-sidebar px-4 py-6">
@@ -44,7 +48,7 @@ export function SidebarContent({ onNavigate }) {
 
       <div className="mt-auto border-t border-sidebar-border pt-3">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-brand-orange">
+          <DropdownMenuTrigger ref={menuTrigger} className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-brand-orange">
             <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-orange text-xs font-bold text-[#0b1220]">
               {initials(profile.fullName)}
             </span>
@@ -60,12 +64,17 @@ export function SidebarContent({ onNavigate }) {
               {profile.email && <span className="block truncate font-normal">{profile.email}</span>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setChangingPassword(true)}>
+              <KeyRound aria-hidden="true" />
+              Change password
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={signOut}>
               <LogOut aria-hidden="true" />
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} returnFocusRef={menuTrigger} />
       </div>
     </div>
   );

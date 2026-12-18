@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Search } from "lucide-react";
+import { Search, Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const fieldBase =
@@ -62,4 +62,27 @@ const MobileInput = React.forwardRef(({ className, onChange, ...props }, ref) =>
 ));
 MobileInput.displayName = "MobileInput";
 
-export { Input, Label, SearchInput, MobileInput, toMobileDigits, fieldBase };
+/**
+ * Password box with a show/hide button. Props go to the <input>, so it works inside FormField.
+ */
+const PasswordInput = React.forwardRef(({ className, wrapperClassName, ...props }, ref) => {
+  const [visible, setVisible] = React.useState(false);
+  return (
+    <div className={cn("relative", wrapperClassName)}>
+      <Input ref={ref} type={visible ? "text" : "password"} className={cn("pr-11", className)} {...props} />
+      <button
+        type="button"
+        className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        disabled={props.disabled}
+        onClick={() => setVisible((v) => !v)}
+      >
+        {visible ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+      </button>
+    </div>
+  );
+});
+PasswordInput.displayName = "PasswordInput";
+
+export { Input, Label, SearchInput, MobileInput, PasswordInput, toMobileDigits, fieldBase };
