@@ -11,7 +11,7 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 | Role | Who | Can do |
 | --- | --- | --- |
 | **Master** | Us (DealerDesk / Trulle Tech) | Create and manage dealer accounts, the subscription (plan, start and end dates, renew, suspend, **Executive limit**) and each dealer's first Admin. **Can open any dealer's data** for support. Every time Master opens a dealer's data, it is logged; only Master can see these entries. |
-| **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, stock, users (add and disable Executives, up to the limit), **all** customers, enquiries, bookings, retails and services, **moving records between Executives**, reports, cancellations, and the activity log. |
+| **Admin** | Dealer owner or manager | Everything inside their dealership: vehicle catalogue and service schedules, vendors, stock, users (add and disable Executives, up to the limit), **all** customers, enquiries, bookings, retails and services, **moving records between Executives**, reports, cancellations, and the activity log. |
 | **Executive** | Dealer sales or service staff | Works **only on their own records**: create customers and enquiries, log follow-ups, make bookings, block vehicles, record retail, enter insurance and registration details, and log service follow-ups. **Cannot see other Executives' customers, enquiries, bookings or services.** Cannot manage users or the catalogue, delete records, cancel a retail or reassign records. |
 
 - **One dealer = one showroom.** There are no branches.
@@ -37,9 +37,20 @@ Manufacturer → Model → Variant
 
 ---
 
-## 3. Vehicle stock
+## 3. Vendors and vehicle stock
 
-Each physical vehicle is one record: **chassis no., engine no., manufacturer / model / variant, colour, received date**.
+### Vendors (set up by Admin)
+Small showrooms don't get bikes straight from the manufacturer: they buy from **vendors** (sub-dealers and distributors), and each bike can come from a different vendor.
+
+- The Admin keeps the dealership's **vendor list**: name, contact person, mobile, city, GSTIN (optional) and notes. Each dealer has their own list.
+- A vendor is not tied to a manufacturer: any vendor can supply any bike.
+- A vendor that is no longer used can be hidden from the list. Vehicles already received from it keep showing its name.
+- No money: the app does not record purchase prices or payments to vendors.
+
+### Vehicle stock
+Each physical vehicle is one record: **chassis no., engine no., manufacturer / model / variant, colour, vendor, received date**.
+
+When a vehicle is received, the **vendor is required** and is picked from the dealer's vendor list (a new vendor can be added from the same screen by an Admin).
 
 ```
 In stock → Blocked (held for a booking) → Retailed (sold)
@@ -152,6 +163,7 @@ SMS, WhatsApp and push notifications to staff or customers can come later.
 
 ```mermaid
 flowchart LR
+    V[Vendor] -->|vehicle received| ST[Stock]
     C[Customer] --> E[Enquiry + follow-ups]
     E -->|Lost| L[Closed: lost]
     E -->|Booked| B{Matching vehicle in stock?}
@@ -184,3 +196,4 @@ flowchart LR
 6. No transit status. Statuses apply only to vehicles in the showroom.
 7. Insurance first, then registration.
 8. **No file uploads anywhere in the app.** Insurance and registration are typed-in details only.
+9. Bikes come from **vendors**, not straight from the manufacturer. Each dealer keeps a vendor list, and every vehicle received records its vendor (decided 19/12/2026).
