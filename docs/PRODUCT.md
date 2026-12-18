@@ -1,6 +1,6 @@
 # DealerDesk: product brief (draft)
 
-Status: **draft for discussion**, December 2026. Section 1 records what exists today. Sections 2 to 5 are proposals and open questions to settle before building further.
+Status: **draft for discussion**, December 2026. Section 1 records what exists today. Sections 2 to 5 were early proposals: the agreed business workflow is in [WORKFLOW.md](WORKFLOW.md), which replaces them where they differ.
 
 ---
 
