@@ -7,6 +7,7 @@ import { catalogue } from "./catalogue";
 import { customers } from "./customers";
 import { vendors, financiers } from "./partners";
 import { vehicles } from "./vehicles";
+import { enquiries } from "./enquiries";
 
 /** @type {import("../contract").DataProvider} */
-export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, vehicles };
+export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, vehicles, enquiries };

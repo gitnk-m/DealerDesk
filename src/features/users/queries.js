@@ -14,7 +14,15 @@ export const useCustomersOf = (ownerId, enabled = true) =>
 
 function useUserMutation(mutationFn) {
   const qc = useQueryClient();
-  return useMutation({ mutationFn, onSettled: () => qc.invalidateQueries({ queryKey: userKeys.all }) });
+  return useMutation({
+    mutationFn,
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: userKeys.all });
+      // moving customers changes who owns them and their enquiries
+      qc.invalidateQueries({ queryKey: ["customers"] });
+      qc.invalidateQueries({ queryKey: ["enquiries"] });
+    },
+  });
 }
 
 /** Admin adds an executive to their own dealership. */

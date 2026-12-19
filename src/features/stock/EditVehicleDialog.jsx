@@ -33,7 +33,8 @@ export function EditVehicleDialog({ open, onOpenChange, vehicle, vehicles }) {
       setValues(initial(vehicle));
       setErrors({});
     }
-  }, [open, vehicle]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, vehicle?.id]);
 
   const set = (field) => (value) => {
     setValues((v) => ({ ...v, [field]: value }));

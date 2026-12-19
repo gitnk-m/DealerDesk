@@ -79,6 +79,33 @@
  * @property {number|null} dueAfterKm
  * @property {"free"|"paid"} serviceType
  *
+ * @typedef {Object} Customer             owned by the executive who added them
+ * @property {string} id
+ * @property {string} ownerId
+ * @property {string} ownerName
+ * @property {string} name
+ * @property {string} mobile                10 digits, unique per dealer
+ * @property {string|null} address
+ * @property {string|null} notes
+ * @property {number} version
+ *
+ * @typedef {Object} Enquiry
+ * @property {string} id
+ * @property {string} customerId
+ * @property {string} customerName
+ * @property {string} customerMobile
+ * @property {string} ownerId
+ * @property {string} ownerName
+ * @property {string} modelId
+ * @property {string} modelName             "Honda Activa 6G"
+ * @property {string|null} variantId
+ * @property {string} variantName
+ * @property {string|null} colour
+ * @property {"walk_in"|"phone"|"referral"|"other"} source
+ * @property {"open"|"booked"|"lost"} status
+ * @property {string|null} lostReason
+ * @property {string|null} nextFollowUpOn   "YYYY-MM-DD", open enquiries only
+ *
  * @typedef {Object} Partner              a vendor (supplies bikes) or financier (funds customers)
  * @property {string} id
  * @property {string} name
@@ -154,7 +181,9 @@
  * @property {Function} catalogue.renameVariant        (id, version, name)
  * @property {Function} catalogue.hideVariant          (id, version)
  * @property {Object} customers
+ * @property {() => Promise<Customer[]>} customers.list                      executive: own; admin: all
  * @property {(ownerId: string) => Promise<Object[]>} customers.listByOwner
+ * @property {(id: string, version: number, c: {name, mobile, address, notes}) => Promise<void>} customers.update
  * @property {(customerId: string, toOwnerId: string, reason: string) => Promise<void>} customers.move        Admin only
  * @property {(fromOwnerId: string, toOwnerId: string, reason: string) => Promise<number>} customers.moveAll  Admin only
  * @property {PartnerList} vendors
@@ -165,6 +194,12 @@
  * @property {(id: string, version: number, changes: Object) => Promise<void>} vehicles.update     Admin only, in stock only
  * @property {(id: string, returnedOn: string, reason: string) => Promise<void>} vehicles.returnToVendor   Admin only, in stock only
  * @property {(id: string, reason: string) => Promise<void>} vehicles.remove   Admin only, in stock only
+ * @property {Object} enquiries
+ * @property {() => Promise<Enquiry[]>} enquiries.list                       executive: own; admin: all
+ * @property {(enquiryId: string) => Promise<Object[]>} enquiries.followUps   newest first
+ * @property {(mobile: string) => Promise<{status: "new"|"found"|"other_executive", customerId?: string}>} enquiries.checkMobile
+ * @property {(e: Object) => Promise<string>} enquiries.create                new or existing customer + enquiry, all or nothing
+ * @property {(enquiryId: string, f: {note, outcome: "follow_up"|"lost", nextFollowUpOn?, lostReason?}) => Promise<string>} enquiries.logFollowUp
  */
 
 export {};

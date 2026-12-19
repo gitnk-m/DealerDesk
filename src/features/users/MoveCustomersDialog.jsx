@@ -35,7 +35,8 @@ export function MoveCustomersDialog({ open, onOpenChange, from, people, forDisab
       setReason(forDisable ? `${from?.fullName ?? "They"} no longer works here` : "");
       setErrors({});
     }
-  }, [open, from, forDisable]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, from?.id, forDisable]);
 
   if (!from) return null;
   const targets = people.filter((p) => p.active && p.id !== from.id);

@@ -1,0 +1,93 @@
+import { Phone, MessageSquarePlus, ClipboardCheck, CalendarClock, XCircle, CircleDot } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Text, Heading } from "@/components/ui/typography";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Timeline } from "@/components/ui/timeline";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatDate } from "@/lib/dates";
+import { statusLabel } from "@/domain/statuses";
+import { format } from "date-fns";
+import { useFollowUps } from "./queries";
+import { DueLabel } from "./DueLabel";
+
+function Row({ label, children }) {
+  return (
+    <div className="grid grid-cols-[8rem_1fr] gap-3 border-b py-2.5 last:border-b-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/** One enquiry: customer, interest, and every follow-up. The owner (or admin) logs follow-ups here. */
+export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner, onLogFollowUp }) {
+  const { data: logs = [], isLoading } = useFollowUps(open ? enquiry?.id : null);
+  if (!enquiry) return null;
+  const isOpen = enquiry.status === "open";
+  const interest = [enquiry.modelName, enquiry.variantName, enquiry.colour].filter(Boolean).join(" · ");
+
+  const items = [
+    ...logs.map((f) => ({
+      id: f.id,
+      title: f.outcome === "lost" ? "Marked lost" : f.nextFollowUpOn ? `Next follow-up ${formatDate(f.nextFollowUpOn)}` : "Follow-up",
+      description: f.note,
+      meta: format(new Date(f.createdAt), "dd/MM/yyyy, h:mm a"),
+      icon: f.outcome === "lost" ? XCircle : CalendarClock,
+      tone: f.outcome === "lost" ? "danger" : "default",
+    })),
+    { id: "created", title: "Enquiry created", meta: format(new Date(enquiry.createdAt), "dd/MM/yyyy, h:mm a"), icon: CircleDot, tone: "info" },
+  ];
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent size="lg">
+        <SheetHeader>
+          <SheetTitle>{enquiry.customerName}</SheetTitle>
+          <SheetDescription>{interest}</SheetDescription>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <StatusBadge type="enquiry" status={enquiry.status} />
+            {isOpen && <DueLabel enquiry={enquiry} />}
+          </div>
+        </SheetHeader>
+        <SheetBody className="flex flex-col gap-6">
+          <dl>
+            <Row label="Mobile">
+              <a href={`tel:+91${enquiry.customerMobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
+                <Phone aria-hidden="true" className="size-3.5" />
+                +91 {enquiry.customerMobile}
+              </a>
+            </Row>
+            <Row label="Interested in">{interest}</Row>
+            <Row label="Source">{statusLabel("source", enquiry.source)}</Row>
+            {showOwner && <Row label="Executive">{enquiry.ownerName}</Row>}
+            {isOpen && <Row label="Next follow-up">{formatDate(enquiry.nextFollowUpOn)}</Row>}
+            {enquiry.status === "lost" && <Row label="Lost because">{enquiry.lostReason}</Row>}
+          </dl>
+          <section aria-labelledby="follow-up-history" className="flex flex-col gap-3">
+            <Heading level={3} id="follow-up-history">History</Heading>
+            {isLoading ? <Skeleton className="h-16 w-full" /> : <Timeline items={items} />}
+          </section>
+        </SheetBody>
+        {isOpen && canWrite && (
+          <SheetFooter>
+            <Button variant="outline" disabled title="Bookings come in the next step">
+              <ClipboardCheck aria-hidden="true" />
+              Book (coming soon)
+            </Button>
+            <Button onClick={onLogFollowUp}>
+              <MessageSquarePlus aria-hidden="true" />
+              Log follow-up
+            </Button>
+          </SheetFooter>
+        )}
+        {!isOpen && (
+          <SheetFooter>
+            <Text variant="small" tone="muted">This enquiry is {statusLabel("enquiry", enquiry.status).toLowerCase()}. For a new interest, add a new enquiry.</Text>
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+

@@ -48,7 +48,8 @@ export function ModelDialog({ open, onOpenChange, manufacturer, model, pending, 
     setName(model?.name ?? "");
     setSteps(model ? model.services.map(fromService) : [newStep(1), newStep(2), newStep(3)]);
     setErrors({});
-  }, [open, model]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, model?.id]);
 
   const clear = (key) => errors[key] && setErrors(({ [key]: _, ...rest }) => rest);
   const update = (i, field, key) => (value) => {

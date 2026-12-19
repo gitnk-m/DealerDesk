@@ -11,6 +11,7 @@ export const STATUS_LABELS = Object.freeze({
   user: { active: "Active", disabled: "Disabled" },
   listEntry: { active: "Active", hidden: "Hidden" },
   payment: { cash: "Cash", finance: "Finance" },
+  source: { walk_in: "Walk-in", phone: "Phone", referral: "Referral", other: "Other" },
 });
 
 export const statusLabel = (type, status) => STATUS_LABELS[type]?.[status] ?? status;

@@ -40,7 +40,8 @@ export function PartnerDialog({ open, onOpenChange, config, partner, onSaved }) 
       setValues(initial(partner));
       setErrors({});
     }
-  }, [open, partner]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, partner?.id]);
 
   const set = (field) => (e) => {
     const value = e.target.value;
