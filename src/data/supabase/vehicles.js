@@ -2,7 +2,7 @@ import { supabase } from "./client";
 import { run } from "./run";
 import { DataError } from "@/data/errors";
 
-const SELECT = `id, variant_id, vendor_id, colour, chassis_no, engine_no, received_on, status, returned_on, return_reason, version,
+const SELECT = `id, variant_id, vendor_id, colour, chassis_no, engine_no, received_on, status, returned_on, return_reason, returned_by_customer, version,
   vendor:vendors(name),
   variant:variants(name, model:models(id, name, manufacturer:manufacturers(id, name)))`;
 

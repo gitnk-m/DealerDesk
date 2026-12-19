@@ -207,6 +207,13 @@
  * @property {(bookingId: string, reason: string) => Promise<void>} bookings.release   vehicle back to stock
  * @property {(bookingId: string, reason: string) => Promise<void>} bookings.cancel    any blocked vehicle back to stock
  * @property {(id: string, version: number, date: string|null) => Promise<void>} bookings.setExpectedDelivery
+ * @property {Object} retails
+ * @property {() => Promise<Object[]>} retails.list                         executive: own; admin: all; returned included
+ * @property {(retailId: string) => Promise<Object[]>} retails.services     service schedule with status
+ * @property {(bookingId: string, r: {invoiceNo, retailDate, paymentMethod: "cash"|"finance", financierId?}) => Promise<string>} retails.record
+ * @property {(retailId: string, i: {insurer, policyNo, insuranceStart}) => Promise<void>} retails.saveInsurance
+ * @property {(retailId: string, registrationNo: string) => Promise<void>} retails.saveRegistration   after insurance
+ * @property {(retailId: string, returnedOn: string, reason: string) => Promise<void>} retails.returnFromCustomer   Admin only
  * @property {Object} notifications
  * @property {() => Promise<Object[]>} notifications.list                   mine, newest 50
  * @property {(ids: string[]) => Promise<void>} notifications.markRead

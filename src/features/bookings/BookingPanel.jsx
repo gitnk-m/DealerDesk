@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Phone, Lock, Unlock, XCircle, CalendarDays, Receipt, PackageCheck } from "lucide-react";
+import { Phone, Lock, Unlock, XCircle, CalendarDays, Receipt, PackageCheck, FileText } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Mono, Text } from "@/components/ui/typography";
@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { useAuth } from "@/app/auth";
 import { formatDate } from "@/lib/dates";
 import { useLastDefined } from "@/lib/use-last-defined";
+import { RetailDialog } from "@/features/retail/RetailDialog";
 import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog } from "./BookingActionDialogs";
 
 function Row({ label, children }) {
@@ -22,15 +23,16 @@ function Row({ label, children }) {
  * A booking's details and its actions: block, release, cancel, change delivery date.
  * The panel steps aside while an action dialog is open.
  */
-export function BookingPanel({ bookingId, onClose, bookings, available }) {
+export function BookingPanel({ bookingId, onClose, bookings, available, sales = [], onOpenSale }) {
   const { profile, access } = useAuth();
-  const [action, setAction] = React.useState(null); // block | release | cancel | delivery
+  const [action, setAction] = React.useState(null); // block | release | cancel | delivery | retail
   const current = bookings.find((b) => b.id === bookingId);
   const b = useLastDefined(current);
   const shownAction = useLastDefined(action ?? undefined);
   const canWrite = access === "full" && (profile.role === "admin" || b?.ownerId === profile.id);
   const active = b && (b.status === "needs_vehicle" || b.status === "vehicle_blocked");
   const closeAction = (o) => !o && setAction(null);
+  const sale = b ? sales.find((r) => r.bookingId === b.id && (b.status !== "retailed" || r.status === "active")) : null;
 
   return (
     <>
@@ -107,11 +109,19 @@ export function BookingPanel({ bookingId, onClose, bookings, available }) {
                     Block vehicle
                   </Button>
                 ) : (
-                  <Button disabled title="Retail comes in the next step">
+                  <Button onClick={() => setAction("retail")}>
                     <Receipt aria-hidden="true" />
-                    Retail (coming soon)
+                    Retail
                   </Button>
                 )}
+              </SheetFooter>
+            )}
+            {(b.status === "retailed" || b.status === "returned") && sale && (
+              <SheetFooter>
+                <Button variant="outline" onClick={() => onOpenSale?.(sale.id)}>
+                  <FileText aria-hidden="true" />
+                  Open sale and paperwork
+                </Button>
               </SheetFooter>
             )}
           </SheetContent>
@@ -125,6 +135,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available }) {
         mode={shownAction === "cancel" ? "cancel" : "release"}
       />
       <DeliveryDateDialog open={action === "delivery"} onOpenChange={closeAction} booking={b} />
+      <RetailDialog open={action === "retail"} onOpenChange={closeAction} booking={b} onRetailed={(id) => { setAction(null); onOpenSale?.(id); }} />
     </>
   );
 }

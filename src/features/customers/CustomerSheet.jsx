@@ -16,7 +16,7 @@ function Row({ label, children }) {
 }
 
 /** A customer with all their enquiries. */
-export function CustomerSheet({ open, onOpenChange, customer, enquiries, canWrite, showOwner, onEdit, onNewEnquiry, onOpenEnquiry }) {
+export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales = [], canWrite, showOwner, onEdit, onNewEnquiry, onOpenEnquiry, onOpenSale }) {
   if (!customer) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -37,6 +37,32 @@ export function CustomerSheet({ open, onOpenChange, customer, enquiries, canWrit
             {customer.notes && <Row label="Notes"><span className="whitespace-pre-line">{customer.notes}</span></Row>}
             {showOwner && <Row label="Executive">{customer.ownerName}</Row>}
           </dl>
+          {sales.length > 0 && (
+            <section aria-labelledby="customer-vehicles" className="flex flex-col gap-2">
+              <Heading level={3} id="customer-vehicles">Vehicles</Heading>
+              <ul className="rounded-md border">
+                {sales.map((r) => (
+                  <li key={r.id} className="border-b last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() => onOpenSale(r.id)}
+                      className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-sm font-medium">{r.modelName} · {r.variantName} · {r.colour}</span>
+                        <span className="text-xs text-muted-foreground">
+                          <span className="font-mono">{r.registrationNo || r.chassisNo}</span>
+                          {r.status === "returned" ? ` · Returned on ${formatDate(r.returnedOn)}` : ` · Bought ${formatDate(r.retailDate)}`}
+                        </span>
+                      </span>
+                      {r.status === "active" ? <StatusBadge type="paperwork" status={r.paperworkStatus} /> : <StatusBadge type="sale" status="returned" />}
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section aria-labelledby="customer-enquiries" className="flex flex-col gap-2">
             <Heading level={3} id="customer-enquiries">Enquiries ({enquiries.length})</Heading>
             {enquiries.length === 0 ? (

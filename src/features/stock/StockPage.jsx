@@ -57,6 +57,9 @@ export default function StockPage() {
           <span className="flex flex-col">
             <span>{row.original.manufacturerName} {row.original.modelName}</span>
             <span className="text-xs font-normal text-muted-foreground">{row.original.variantName}</span>
+            {row.original.returnedByCustomer && row.original.status === "in_stock" && (
+              <span className="text-xs font-semibold text-brand-orange-deep">Returned by customer</span>
+            )}
           </span>
         ),
       },

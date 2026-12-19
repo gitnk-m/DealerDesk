@@ -23,6 +23,11 @@ const TONES = {
     vehicle_blocked: ["Vehicle blocked", "info"],
     retailed: ["Retailed", "success"],
     cancelled: ["Cancelled", "neutral"],
+    returned: ["Returned", "neutral"],
+  },
+  sale: {
+    active: ["Sold", "success"],
+    returned: ["Returned", "neutral"],
   },
   paperwork: {
     insurance_pending: ["Insurance pending", "warning"],
@@ -35,6 +40,7 @@ const TONES = {
     overdue: ["Overdue", "destructive"],
     done: ["Done", "success"],
     skipped: ["Skipped", "neutral"],
+    cancelled: ["Cancelled (bike returned)", "neutral"],
   },
   subscription: {
     trial: ["Trial", "info"],

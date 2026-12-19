@@ -1,0 +1,136 @@
+import * as React from "react";
+import { Phone, ShieldCheck, FileBadge, Undo2 } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Heading, Mono, Text } from "@/components/ui/typography";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/app/auth";
+import { formatDate } from "@/lib/dates";
+import { useLastDefined } from "@/lib/use-last-defined";
+import { useRetailServices } from "./queries";
+import { InsuranceDialog, RegistrationDialog, CustomerReturnDialog } from "./SaleDialogs";
+
+function Row({ label, children }) {
+  return (
+    <div className="grid grid-cols-[8.5rem_1fr] gap-3 border-b py-2.5 last:border-b-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="text-sm">{children}</dd>
+    </div>
+  );
+}
+
+function Services({ saleId, open }) {
+  const { data: services = [], isLoading } = useRetailServices(open ? saleId : null);
+  if (isLoading) return <Skeleton className="h-16 w-full" />;
+  if (!services.length) return <Text variant="small" tone="muted">No service schedule for this model.</Text>;
+  return (
+    <ul className="rounded-md border">
+      {services.map((s) => (
+        <li key={s.id} className="flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-medium">{s.name} <span className="font-normal text-muted-foreground">· {s.serviceType === "free" ? "Free" : "Paid"}</span></span>
+            <span className="text-xs text-muted-foreground">
+              {s.outcome === "done" ? `Done ${formatDate(s.doneOn)}` : `Due ${formatDate(s.dueOn)}`}
+              {s.dueAfterKm ? ` or ${s.dueAfterKm.toLocaleString("en-IN")} km` : ""}
+            </span>
+          </span>
+          <StatusBadge type="service" status={s.status} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One sale: vehicle, invoice, payment, paperwork and services. Paperwork in order: insurance, then registration. */
+export function SalePanel({ saleId, onClose, sales }) {
+  const { profile, access } = useAuth();
+  const [action, setAction] = React.useState(null); // insurance | registration | return
+  const current = sales.find((r) => r.id === saleId);
+  const s = useLastDefined(current);
+  if (!s) return null;
+  const active = s.status === "active";
+  const canWrite = access === "full" && (profile.role === "admin" || s.ownerId === profile.id);
+  const closeAction = (o) => !o && setAction(null);
+
+  return (
+    <>
+      <Sheet open={Boolean(current) && !action} onOpenChange={(o) => !o && onClose()}>
+        <SheetContent size="lg">
+          <SheetHeader>
+            <SheetTitle>{s.modelName} · {s.variantName}</SheetTitle>
+            <SheetDescription>{s.colour} · sold to {s.customerName}</SheetDescription>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <StatusBadge type="sale" status={s.status} />
+              {active && <StatusBadge type="paperwork" status={s.paperworkStatus} />}
+            </div>
+          </SheetHeader>
+          <SheetBody className="flex flex-col gap-6">
+            <dl>
+              <Row label="Customer">
+                {s.customerName}
+                <a href={`tel:+91${s.customerMobile}`} className="ml-2 inline-flex items-center gap-1 text-brand-orange-deep underline-offset-4 hover:underline">
+                  <Phone aria-hidden="true" className="size-3.5" />+91 {s.customerMobile}
+                </a>
+              </Row>
+              <Row label="Chassis no."><Mono>{s.chassisNo}</Mono></Row>
+              <Row label="Engine no."><Mono>{s.engineNo}</Mono></Row>
+              <Row label="Invoice">{s.invoiceNo} · {formatDate(s.retailDate)}</Row>
+              <Row label="Payment">{s.paymentMethod === "finance" ? `Finance · ${s.financierName}` : "Cash"}</Row>
+              {profile.role === "admin" && <Row label="Executive">{s.ownerName}</Row>}
+            </dl>
+
+            <section aria-labelledby="sale-paperwork" className="flex flex-col gap-2">
+              <Heading level={3} id="sale-paperwork">Paperwork</Heading>
+              <dl className="rounded-md border px-3">
+                <Row label="Insurance">
+                  {s.insurer ? `${s.insurer} · policy ${s.policyNo} · from ${formatDate(s.insuranceStart)}` : <span className="text-muted-foreground">{active ? "Not saved yet" : "Not saved"}</span>}
+                </Row>
+                <Row label="Registration">
+                  {s.registrationNo ? <Mono>{s.registrationNo}</Mono> : <span className="text-muted-foreground">{!active ? "Not saved" : s.insurer ? "Not saved yet" : "After insurance"}</span>}
+                </Row>
+              </dl>
+            </section>
+
+            <section aria-labelledby="sale-services" className="flex flex-col gap-2">
+              <Heading level={3} id="sale-services">Service schedule</Heading>
+              <Services saleId={s.id} open={Boolean(current)} />
+            </section>
+
+            {!active && (
+              <Text variant="small" className="rounded-md bg-muted px-3 py-2">
+                Returned by the customer on {formatDate(s.returnedOn)}: {s.returnReason}
+              </Text>
+            )}
+          </SheetBody>
+          {active && canWrite && (
+            <SheetFooter className="sm:justify-between">
+              {profile.role === "admin" ? (
+                <Button variant="ghost" className="text-destructive" onClick={() => setAction("return")}>
+                  <Undo2 aria-hidden="true" />
+                  Return from customer
+                </Button>
+              ) : <span />}
+              {s.paperworkStatus === "insurance_pending" && (
+                <Button onClick={() => setAction("insurance")}>
+                  <ShieldCheck aria-hidden="true" />
+                  Save insurance
+                </Button>
+              )}
+              {s.paperworkStatus === "registration_pending" && (
+                <Button onClick={() => setAction("registration")}>
+                  <FileBadge aria-hidden="true" />
+                  Save registration
+                </Button>
+              )}
+            </SheetFooter>
+          )}
+        </SheetContent>
+      </Sheet>
+      <InsuranceDialog open={action === "insurance"} onOpenChange={closeAction} sale={s} />
+      <RegistrationDialog open={action === "registration"} onOpenChange={closeAction} sale={s} />
+      <CustomerReturnDialog open={action === "return"} onOpenChange={closeAction} sale={s} />
+    </>
+  );
+}
+

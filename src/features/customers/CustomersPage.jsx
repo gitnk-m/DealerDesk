@@ -10,6 +10,8 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { useCustomers, useEnquiries } from "@/features/enquiries/queries";
 import { NewEnquiryDialog } from "@/features/enquiries/NewEnquiryDialog";
 import { EnquiryPanel } from "@/features/enquiries/EnquiryPanel";
+import { useRetails } from "@/features/retail/queries";
+import { SalePanel } from "@/features/retail/SalePanel";
 import { CustomerSheet } from "./CustomerSheet";
 import { EditCustomerDialog } from "./EditCustomerDialog";
 
@@ -21,6 +23,8 @@ export default function CustomersPage() {
   const [openId, setOpenId] = React.useState(null);
   const [action, setAction] = React.useState(null); // "edit" | "enquiry"
   const [enquiryId, setEnquiryId] = React.useState(null);
+  const [saleId, setSaleId] = React.useState(null);
+  const { data: sales = [] } = useRetails();
 
   const current = rows.find((c) => c.id === openId);
   const shown = useLastDefined(current);
@@ -84,7 +88,7 @@ export default function CustomersPage() {
       </Card>
 
       <CustomerSheet
-        open={Boolean(current) && !action && !enquiryId}
+        open={Boolean(current) && !action && !enquiryId && !saleId}
         onOpenChange={(o) => !o && setOpenId(null)}
         customer={shown}
         enquiries={shown ? enquiriesOf[shown.id] ?? [] : []}
@@ -93,6 +97,8 @@ export default function CustomersPage() {
         onEdit={() => setAction("edit")}
         onNewEnquiry={() => setAction("enquiry")}
         onOpenEnquiry={setEnquiryId}
+        sales={shown ? sales.filter((r) => r.customerId === shown.id) : []}
+        onOpenSale={setSaleId}
       />
       <EditCustomerDialog open={action === "edit"} onOpenChange={(o) => !o && setAction(null)} customer={shown} />
       <NewEnquiryDialog
@@ -102,6 +108,7 @@ export default function CustomersPage() {
         onCreated={(id) => setEnquiryId(id)}
       />
       <EnquiryPanel enquiryId={enquiryId} onClose={() => setEnquiryId(null)} enquiries={enquiries} />
+      <SalePanel saleId={saleId} onClose={() => setSaleId(null)} sales={sales} />
     </div>
   );
 }

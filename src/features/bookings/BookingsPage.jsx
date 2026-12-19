@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
-import { RefreshCw, ClipboardCheck, PackageCheck } from "lucide-react";
+import { RefreshCw, ClipboardCheck, PackageCheck, FileText } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text, Mono } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
@@ -12,14 +12,19 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { STATUS_LABELS, statusLabel } from "@/domain/statuses";
 import { formatDate } from "@/lib/dates";
 import { useVehicles } from "@/features/stock/queries";
+import { useRetails } from "@/features/retail/queries";
+import { SalePanel } from "@/features/retail/SalePanel";
 import { useBookings, matchingStock } from "./queries";
 import { BookingPanel } from "./BookingPanel";
 
 const TABS = [
   { value: "needs_vehicle", label: "Needs vehicle" },
   { value: "vehicle_blocked", label: "Vehicle blocked" },
+  { value: "paperwork", label: "Paperwork" },
   { value: "all", label: "All bookings" },
 ];
+
+const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
 
 export default function BookingsPage() {
   const { profile } = useAuth();
@@ -28,7 +33,17 @@ export default function BookingsPage() {
   const { data: vehicles = [] } = useVehicles();
   const [params, setParams] = useSearchParams();
   const openId = params.get("open");
+  const saleId = params.get("sale");
   const setOpenId = (id) => setParams(id ? { open: id } : {}, { replace: !id });
+  const setSaleId = (id) => setParams(id ? { sale: id } : {}, { replace: !id });
+  const { data: sales = [], isLoading: salesLoading } = useRetails();
+  const pendingPaperwork = React.useMemo(
+    () =>
+      sales
+        .filter((r) => r.status === "active" && r.paperworkStatus !== "complete")
+        .sort((a, b) => PAPERWORK_ORDER[a.paperworkStatus] - PAPERWORK_ORDER[b.paperworkStatus] || a.retailDate.localeCompare(b.retailDate)),
+    [sales]
+  );
   const [tab, setTab] = React.useState("needs_vehicle");
 
   // how many matching bikes are in stock for each waiting booking
@@ -92,8 +107,50 @@ export default function BookingsPage() {
     [isAdmin]
   );
 
+  const paperworkColumns = React.useMemo(
+    () => [
+      {
+        id: "customer",
+        accessorFn: (r) => `${r.customerName} ${r.customerMobile}`,
+        header: "Customer",
+        meta: { variant: "strong" },
+        cell: ({ row }) => (
+          <span className="flex flex-col">
+            <span>{row.original.customerName}</span>
+            <span className="text-xs font-normal text-muted-foreground">+91 {row.original.customerMobile}</span>
+          </span>
+        ),
+      },
+      { id: "vehicle", accessorFn: (r) => `${r.modelName} ${r.variantName} ${r.colour}`, header: "Vehicle" },
+      { accessorKey: "chassisNo", header: "Chassis no.", meta: { variant: "mono" } },
+      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "retailDate", header: "Retailed", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
+      { accessorKey: "paperworkStatus", header: "Waiting for", cell: ({ getValue }) => <StatusBadge type="paperwork" status={getValue()} /> },
+    ],
+    [isAdmin]
+  );
+
   const ownerOptions = [...new Set(rows.map((b) => b.ownerName))].sort().map((n) => ({ value: n, label: n }));
   const tableFor = (value) => {
+    if (value === "paperwork") {
+      return (
+        <Card className="p-4">
+          <DataTable
+            columns={paperworkColumns}
+            data={pendingPaperwork}
+            loading={salesLoading}
+            getRowId={(r) => r.id}
+            searchPlaceholder="Name, mobile or chassis…"
+            searchLabel="Search paperwork"
+            filters={[{ columnId: "paperworkStatus", label: "Steps", options: [{ value: "insurance_pending", label: "Insurance pending" }, { value: "registration_pending", label: "Registration pending" }] }]}
+            pageSize={20}
+            onRowClick={(r) => setSaleId(r.id)}
+            rowLabel={(r) => `${r.customerName}, ${r.chassisNo}, ${statusLabel("paperwork", r.paperworkStatus)}`}
+            emptyState={{ icon: FileText, title: "All paperwork is done", description: "Retailed bikes waiting for insurance or registration show here." }}
+          />
+        </Card>
+      );
+    }
     const data = value === "all" ? withStock : withStock.filter((b) => b.status === value);
     return (
       <Card className="p-4">
@@ -131,7 +188,7 @@ export default function BookingsPage() {
         <Text tone="muted" className="mt-1">
           {isLoading || isError
             ? "Bookings, blocked vehicles and retail."
-            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle blocked`}
+            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle blocked · ${pendingPaperwork.length} paperwork pending`}
         </Text>
       </div>
 
@@ -147,7 +204,11 @@ export default function BookingsPage() {
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             {TABS.map((t) => (
-              <TabsTrigger key={t.value} value={t.value} count={isLoading ? undefined : t.value === "all" ? rows.length : count(t.value)}>
+              <TabsTrigger
+                key={t.value}
+                value={t.value}
+                count={isLoading ? undefined : t.value === "all" ? rows.length : t.value === "paperwork" ? pendingPaperwork.length : count(t.value)}
+              >
                 {t.label}
               </TabsTrigger>
             ))}
@@ -158,7 +219,15 @@ export default function BookingsPage() {
         </Tabs>
       )}
 
-      <BookingPanel bookingId={openId} onClose={() => setOpenId(null)} bookings={withStock} available={availableFor} />
+      <BookingPanel
+        bookingId={openId}
+        onClose={() => setOpenId(null)}
+        bookings={withStock}
+        available={availableFor}
+        sales={sales}
+        onOpenSale={setSaleId}
+      />
+      <SalePanel saleId={saleId} onClose={() => setSaleId(null)} sales={sales} />
     </div>
   );
 }

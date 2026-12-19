@@ -128,7 +128,7 @@ stateDiagram-v2
 Retailed → Insurance pending → Registration pending → Paperwork complete
 ```
 
-### Customer returns a sold bike (rare) — *approved 19/12/2026, to be built with the Retail screen*
+### Customer returns a sold bike (rare) — *approved 19/12/2026, built with the Retail screen*
 Very occasionally a customer returns a bike after the retail.
 
 - **Admin only**, with the **return date** and a **reason** (both required). Written to the activity log.

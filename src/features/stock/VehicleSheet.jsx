@@ -29,7 +29,10 @@ export function VehicleSheet({ open, onOpenChange, vehicle, canEdit, onEdit, onR
         <SheetHeader>
           <SheetTitle>{vehicle.manufacturerName} {vehicle.modelName}</SheetTitle>
           <SheetDescription>{vehicle.variantName} · {vehicle.colour}</SheetDescription>
-          <div className="mt-1"><StatusBadge type="vehicle" status={vehicle.status} /></div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <StatusBadge type="vehicle" status={vehicle.status} />
+            {vehicle.returnedByCustomer && <span className="text-xs font-semibold text-brand-orange-deep">Returned by a customer before</span>}
+          </div>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-4">
           <dl>
