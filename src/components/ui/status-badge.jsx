@@ -17,6 +17,7 @@ const TONES = {
     open: ["Open", "info"],
     booked: ["Booked", "success"],
     lost: ["Lost", "neutral"],
+    cancelled: ["Booking cancelled", "neutral"],
   },
   booking: {
     needs_vehicle: ["Needs vehicle", "warning"],

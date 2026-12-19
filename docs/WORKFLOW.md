@@ -113,6 +113,10 @@ stateDiagram-v2
     Retailed --> [*]
 ```
 
+**Cancelling a booking** (*approved 19/12/2026*): the reason is required. The enquiry it came from changes to **Booking cancelled** and its history shows "Booking cancelled: reason". The enquiry is not reopened; if the customer comes back, add a new enquiry.
+
+**Bookings screen tabs:** Needs vehicle, Vehicle blocked, **Retailed**, Paperwork pending, All bookings. Once retailed, a booking moves to the Retailed tab as a sale and leaves the booking lists (All bookings shows waiting, blocked and cancelled ones). On the Stock screen, a blocked or retailed bike shows who it is blocked for or sold to, only to the executive who owns that customer, and to the Admin.
+
 ---
 
 ## 6. Retail, then insurance, then registration

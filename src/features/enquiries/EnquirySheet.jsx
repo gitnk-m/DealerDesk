@@ -11,6 +11,13 @@ import { format } from "date-fns";
 import { useFollowUps } from "./queries";
 import { DueLabel } from "./DueLabel";
 
+/** Follow-up entries that close or change the enquiry, rather than plan the next call. */
+const FOLLOW_UP_KINDS = {
+  lost: { title: "Marked lost", icon: XCircle, tone: "danger" },
+  booked: { title: "Booked", icon: ClipboardCheck, tone: "success" },
+  booking_cancelled: { title: "Booking cancelled", icon: XCircle, tone: "danger" },
+};
+
 function Row({ label, children }) {
   return (
     <div className="grid grid-cols-[8rem_1fr] gap-3 border-b py-2.5 last:border-b-0">
@@ -28,14 +35,17 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
   const interest = [enquiry.modelName, enquiry.variantName, enquiry.colour].filter(Boolean).join(" · ");
 
   const items = [
-    ...logs.map((f) => ({
-      id: f.id,
-      title: f.outcome === "lost" ? "Marked lost" : f.nextFollowUpOn ? `Next follow-up ${formatDate(f.nextFollowUpOn)}` : "Follow-up",
-      description: f.note,
-      meta: format(new Date(f.createdAt), "dd/MM/yyyy, h:mm a"),
-      icon: f.outcome === "lost" ? XCircle : CalendarClock,
-      tone: f.outcome === "lost" ? "danger" : "default",
-    })),
+    ...logs.map((f) => {
+      const kind = FOLLOW_UP_KINDS[f.outcome];
+      return {
+        id: f.id,
+        title: kind ? kind.title : f.nextFollowUpOn ? `Next follow-up ${formatDate(f.nextFollowUpOn)}` : "Follow-up",
+        description: f.note,
+        meta: format(new Date(f.createdAt), "dd/MM/yyyy, h:mm a"),
+        icon: kind ? kind.icon : CalendarClock,
+        tone: kind ? kind.tone : "default",
+      };
+    }),
     { id: "created", title: "Enquiry created", meta: format(new Date(enquiry.createdAt), "dd/MM/yyyy, h:mm a"), icon: CircleDot, tone: "info" },
   ];
 
@@ -89,7 +99,7 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
         )}
         {!isOpen && (
           <SheetFooter>
-            <Text variant="small" tone="muted">This enquiry is {statusLabel("enquiry", enquiry.status).toLowerCase()}. For a new interest, add a new enquiry.</Text>
+            <Text variant="small" tone="muted">{enquiry.status === "cancelled" ? "The booking for this enquiry was cancelled." : `This enquiry is ${statusLabel("enquiry", enquiry.status).toLowerCase()}.`} For a new interest, add a new enquiry.</Text>
           </SheetFooter>
         )}
       </SheetContent>

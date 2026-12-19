@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
-import { RefreshCw, ClipboardCheck, PackageCheck, FileText } from "lucide-react";
+import { RefreshCw, ClipboardCheck, PackageCheck, FileText, BadgeCheck } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text, Mono } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,21 @@ import { BookingPanel } from "./BookingPanel";
 const TABS = [
   { value: "needs_vehicle", label: "Needs vehicle" },
   { value: "vehicle_blocked", label: "Vehicle blocked" },
-  { value: "paperwork", label: "Paperwork" },
+  { value: "retailed", label: "Retailed" },
+  { value: "paperwork", label: "Paperwork pending" },
   { value: "all", label: "All bookings" },
+];
+
+// Once retailed, a booking lives on as a sale (the Retailed tab), not in the booking lists.
+const SOLD = new Set(["retailed", "returned"]);
+const BOOKING_STATUS_OPTIONS = Object.entries(STATUS_LABELS.booking)
+  .filter(([v]) => !SOLD.has(v))
+  .map(([v, l]) => ({ value: v, label: l }));
+// A sale's state for the Retailed tab: returned, or where its paperwork stands.
+const saleState = (r) => (r.status === "returned" ? "returned" : r.paperworkStatus);
+const SALE_STATE_OPTIONS = [
+  ...Object.entries(STATUS_LABELS.paperwork).map(([v, l]) => ({ value: v, label: l })),
+  { value: "returned", label: "Returned by customer" },
 ];
 
 const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
@@ -51,7 +64,9 @@ export default function BookingsPage() {
     () => rows.map((b) => ({ ...b, available: b.status === "needs_vehicle" ? matchingStock(vehicles, b.variantId, b.colour).length : 0 })),
     [rows, vehicles]
   );
+  const openBookings = React.useMemo(() => withStock.filter((b) => !SOLD.has(b.status)), [withStock]);
   const count = (s) => withStock.filter((b) => b.status === s).length;
+  const soldCount = sales.filter((r) => r.status === "active").length;
 
   const columns = React.useMemo(
     () => [
@@ -130,8 +145,60 @@ export default function BookingsPage() {
     [isAdmin]
   );
 
+  const salesColumns = React.useMemo(
+    () => [
+      paperworkColumns[0],
+      paperworkColumns[1],
+      paperworkColumns[2],
+      { accessorKey: "invoiceNo", header: "Invoice no.", meta: { variant: "mono" } },
+      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "retailDate", header: "Retailed", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
+      {
+        id: "payment",
+        accessorFn: (r) => (r.paymentMethod === "finance" ? `Finance · ${r.financierName}` : "Cash"),
+        header: "Payment",
+        meta: { variant: "muted" },
+      },
+      {
+        id: "state",
+        accessorFn: saleState,
+        header: "Status",
+        cell: ({ row }) =>
+          row.original.status === "returned" ? (
+            <StatusBadge type="sale" status="returned" />
+          ) : (
+            <StatusBadge type="paperwork" status={row.original.paperworkStatus} />
+          ),
+      },
+    ],
+    [isAdmin, paperworkColumns]
+  );
+
   const ownerOptions = [...new Set(rows.map((b) => b.ownerName))].sort().map((n) => ({ value: n, label: n }));
+  const saleOwnerOptions = [...new Set(sales.map((r) => r.ownerName))].sort().map((n) => ({ value: n, label: n }));
   const tableFor = (value) => {
+    if (value === "retailed") {
+      return (
+        <Card className="p-4">
+          <DataTable
+            columns={salesColumns}
+            data={sales}
+            loading={salesLoading}
+            getRowId={(r) => r.id}
+            searchPlaceholder="Name, mobile, chassis or invoice…"
+            searchLabel="Search sales"
+            filters={[
+              { columnId: "state", label: "Statuses", options: SALE_STATE_OPTIONS },
+              ...(isAdmin ? [{ columnId: "ownerName", label: "Executives", options: saleOwnerOptions }] : []),
+            ]}
+            pageSize={20}
+            onRowClick={(r) => setSaleId(r.id)}
+            rowLabel={(r) => `${r.customerName}, ${r.chassisNo}, invoice ${r.invoiceNo}`}
+            emptyState={{ icon: BadgeCheck, title: "No bikes retailed yet", description: "Retail a booking that has a vehicle blocked. It moves here." }}
+          />
+        </Card>
+      );
+    }
     if (value === "paperwork") {
       return (
         <Card className="p-4">
@@ -151,7 +218,7 @@ export default function BookingsPage() {
         </Card>
       );
     }
-    const data = value === "all" ? withStock : withStock.filter((b) => b.status === value);
+    const data = value === "all" ? openBookings : withStock.filter((b) => b.status === value);
     return (
       <Card className="p-4">
         <DataTable
@@ -162,7 +229,7 @@ export default function BookingsPage() {
           searchPlaceholder="Name, mobile, model or chassis…"
           searchLabel="Search bookings"
           filters={[
-            ...(value === "all" ? [{ columnId: "status", label: "Statuses", options: Object.entries(STATUS_LABELS.booking).map(([v, l]) => ({ value: v, label: l })) }] : []),
+            ...(value === "all" ? [{ columnId: "status", label: "Statuses", options: BOOKING_STATUS_OPTIONS }] : []),
             ...(isAdmin ? [{ columnId: "ownerName", label: "Executives", options: ownerOptions }] : []),
           ]}
           pageSize={20}
@@ -178,6 +245,13 @@ export default function BookingsPage() {
     );
   };
 
+  const tabCount = (value) => {
+    if (value === "retailed") return salesLoading ? undefined : sales.length;
+    if (value === "paperwork") return salesLoading ? undefined : pendingPaperwork.length;
+    if (isLoading) return undefined;
+    return value === "all" ? openBookings.length : count(value);
+  };
+
   const availableFor = withStock.find((b) => b.id === openId)?.available ?? 0;
   const ready = withStock.filter((b) => b.available > 0).length;
 
@@ -188,7 +262,7 @@ export default function BookingsPage() {
         <Text tone="muted" className="mt-1">
           {isLoading || isError
             ? "Bookings, blocked vehicles and retail."
-            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle blocked · ${pendingPaperwork.length} paperwork pending`}
+            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle blocked · ${soldCount} retailed · ${pendingPaperwork.length} paperwork pending`}
         </Text>
       </div>
 
@@ -207,7 +281,7 @@ export default function BookingsPage() {
               <TabsTrigger
                 key={t.value}
                 value={t.value}
-                count={isLoading ? undefined : t.value === "all" ? rows.length : t.value === "paperwork" ? pendingPaperwork.length : count(t.value)}
+                count={tabCount(t.value)}
               >
                 {t.label}
               </TabsTrigger>

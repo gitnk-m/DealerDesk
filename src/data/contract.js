@@ -102,7 +102,7 @@
  * @property {string} variantName
  * @property {string|null} colour
  * @property {"walk_in"|"phone"|"referral"|"other"} source
- * @property {"open"|"booked"|"lost"} status
+ * @property {"open"|"booked"|"lost"|"cancelled"} status
  * @property {string|null} lostReason
  * @property {string|null} nextFollowUpOn   "YYYY-MM-DD", open enquiries only
  *

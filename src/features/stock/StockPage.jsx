@@ -149,6 +149,7 @@ export default function StockPage() {
         onOpenChange={(o) => !o && setOpenId(null)}
         vehicle={shown}
         canEdit={canEdit}
+        showOwner={profile.role === "admin"}
         onEdit={() => setAction("edit")}
         onReturn={() => setAction("return")}
         onRemove={() => setAction("remove")}

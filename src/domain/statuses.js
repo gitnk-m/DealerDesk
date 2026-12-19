@@ -3,7 +3,7 @@
 
 export const STATUS_LABELS = Object.freeze({
   vehicle: { in_stock: "In stock", blocked: "Blocked", retailed: "Retailed", returned_to_vendor: "Returned to vendor" },
-  enquiry: { open: "Open", booked: "Booked", lost: "Lost" },
+  enquiry: { open: "Open", booked: "Booked", lost: "Lost", cancelled: "Booking cancelled" },
   booking: { needs_vehicle: "Needs vehicle", vehicle_blocked: "Vehicle blocked", retailed: "Retailed", cancelled: "Cancelled", returned: "Returned" },
   paperwork: { insurance_pending: "Insurance pending", registration_pending: "Registration pending", complete: "Paperwork complete" },
   service: { upcoming: "Upcoming", due: "Due", overdue: "Overdue", done: "Done", skipped: "Skipped", cancelled: "Cancelled (bike returned)" },

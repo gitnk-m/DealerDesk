@@ -1,7 +1,7 @@
 -- New enquiry: customer and enquiry saved together; ownership and privacy rules.
 begin;
 \ir _fixtures.sql
-select plan(17);
+select plan(21);
 
 -- Exec One adds a new customer with an enquiry
 select tests.login('30000000-0000-0000-0000-0000000000a2');
@@ -59,6 +59,18 @@ select lives_ok($$ select public.create_enquiry('50000000-0000-0000-0000-0000000
   'Admin adds an enquiry for an executive''s customer');
 select is((select count(*)::int from public.enquiries where customer_id = '50000000-0000-0000-0000-000000000002'
              and owner_id = '30000000-0000-0000-0000-0000000000a3'), 2, 'The enquiry belongs to the customer''s executive');
+
+-- A cancelled booking closes its enquiry as "cancelled", with the reason in its history
+select tests.login('30000000-0000-0000-0000-0000000000a3');
+select public.create_booking('60000000-0000-0000-0000-000000000002', '40000000-0000-0000-0000-000000000003', 'Pearl White');
+select lives_ok($$ select public.cancel_booking((select id from public.bookings where enquiry_id = '60000000-0000-0000-0000-000000000002'), 'Changed mind') $$,
+  'Executive cancels the booking');
+select is((select status from public.enquiries where id = '60000000-0000-0000-0000-000000000002'), 'cancelled',
+  'The enquiry shows the booking was cancelled');
+select is((select note from public.follow_ups where enquiry_id = '60000000-0000-0000-0000-000000000002' and outcome = 'booking_cancelled'),
+  'Booking cancelled: Changed mind', 'The enquiry history has the reason');
+select throws_ok($$ update public.enquiries set colour = 'Blue' where id = '60000000-0000-0000-0000-000000000002' $$,
+  '42501', 'This enquiry is closed and can''t be changed.', 'The cancelled enquiry is closed');
 
 -- Other dealership
 select tests.login('30000000-0000-0000-0000-0000000000b2');

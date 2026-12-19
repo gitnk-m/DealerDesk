@@ -78,3 +78,6 @@ Proposed screens per stage:
 
 ## 5. Out of scope (proposed, for now)
 Spares and accessories inventory, full accounting, OEM DMS integration, WhatsApp/SMS messaging, and online payments.
+
+## 6. Later versions
+- **Dropped sales follow-ups:** a list of every sales follow-up that was dropped (for example enquiries marked lost, or follow-ups not done), so they can be reviewed later. Details to be agreed. *(Asked for 19/12/2026, planned for a later version.)*
