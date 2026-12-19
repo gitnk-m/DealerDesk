@@ -57,7 +57,7 @@ export default function BookingsPage() {
         .sort((a, b) => PAPERWORK_ORDER[a.paperworkStatus] - PAPERWORK_ORDER[b.paperworkStatus] || a.retailDate.localeCompare(b.retailDate)),
     [sales]
   );
-  const [tab, setTab] = React.useState("needs_vehicle");
+  const [tab, setTab] = React.useState(() => (TABS.some((t) => t.value === params.get("tab")) ? params.get("tab") : "needs_vehicle"));
 
   // how many matching bikes are in stock for each waiting booking
   const withStock = React.useMemo(

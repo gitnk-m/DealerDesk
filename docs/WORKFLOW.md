@@ -187,6 +187,12 @@ Upcoming → Due (reminder window) → Overdue
 
 ---
 
+### Dashboard — *approved 19/12/2026, built*
+- Four cards: **Follow-ups due**, **Bookings waiting** (and how many can be blocked now), **Paperwork pending** and **Services to call**. Each opens that screen at the right tab.
+- **Today's work**: up to five of the most urgent items in each group (follow-ups, bikes in stock to block, paperwork, services), each with a call button; tapping one opens it.
+- **This month**: enquiries, bookings, bikes retailed and services done. Counts only.
+- Executives see their own work. The Admin sees the whole dealership and a **By executive** table of each person's pending work.
+
 ## 8. Notifications (in the app)
 
 A bell icon and dashboard lists, worked out from dates and statuses:

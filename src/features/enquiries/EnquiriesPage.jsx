@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, RefreshCw, MessageSquareText, Phone, PartyPopper, ChevronRight } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text } from "@/components/ui/typography";
@@ -62,8 +63,10 @@ export default function EnquiriesPage() {
   const canWrite = access === "full";
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useEnquiries();
   const [creating, setCreating] = React.useState(false);
-  const [openId, setOpenId] = React.useState(null);
-  const [tab, setTab] = React.useState("due");
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("open");
+  const setOpenId = (id) => setParams(id ? { open: id } : {}, { replace: !id });
+  const [tab, setTab] = React.useState(() => (["due", "upcoming", "all"].includes(params.get("tab")) ? params.get("tab") : "due"));
 
   const today = todayISO();
   const byDate = (a, b) => a.nextFollowUpOn.localeCompare(b.nextFollowUpOn) || a.customerName.localeCompare(b.customerName);

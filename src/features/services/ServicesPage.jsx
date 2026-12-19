@@ -68,7 +68,7 @@ export default function ServicesPage() {
   const [params, setParams] = useSearchParams();
   const openId = params.get("open");
   const setOpenId = (id) => setParams(id ? { open: id } : {}, { replace: !id });
-  const [tab, setTab] = React.useState("to_call");
+  const [tab, setTab] = React.useState(() => (["to_call", "upcoming", "closed", "all"].includes(params.get("tab")) ? params.get("tab") : "to_call"));
   const [owner, setOwner] = React.useState(ALL);
   const [editingDays, setEditingDays] = React.useState(false);
 
