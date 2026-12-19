@@ -7,7 +7,9 @@ const SELECT = `id, customer_id, owner_id, enquiry_id, variant_id, colour, booke
   customer:customers(name, mobile),
   owner:profiles(full_name),
   variant:variants(name, model:models(id, name, manufacturer:manufacturers(name))),
-  vehicle:vehicles(chassis_no, engine_no)`;
+  vehicle:vehicles!bookings_vehicle_id_dealer_id_fkey(chassis_no, engine_no)`;
+// bookings and vehicles point at each other (bookings.vehicle_id and vehicles.booking_id),
+// so the embed must name which link to follow.
 
 const flat = ({ customer, owner, variant, vehicle, ...b }) => ({
   ...b,
