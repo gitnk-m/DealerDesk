@@ -64,6 +64,18 @@ Executives see every **In stock** vehicle, so they can block one. A vehicle Bloc
 
 When a vehicle is added to stock, the app checks for bookings in **Needs vehicle** with the same variant and colour and **notifies** the user, so they can block it right away (see section 5).
 
+### Returning a vehicle to the vendor (rare) — *draft, awaiting approval*
+Sometimes a bike goes back to the vendor it came from (wrong variant or colour sent, damage on arrival, or the vendor takes it back).
+
+- **Admin only.** Only a vehicle that is **In stock** can be returned. A Blocked vehicle must first be released from its booking.
+- The Admin enters the **return date** and a **reason** (required). The vendor is the one the vehicle came from; it can't be changed here.
+- The vehicle leaves stock with the status **Returned to vendor**. Its record stays, so the history is never lost, and the return is written to the activity log.
+- If the same bike (same chassis no.) comes back later, it is received again as normal: the old record stays as history.
+
+```
+In stock → Returned to vendor   (Admin, with date and reason)
+```
+
 ---
 
 ## 4. Customer and enquiry
@@ -114,6 +126,20 @@ stateDiagram-v2
 
 ```
 Retailed → Insurance pending → Registration pending → Paperwork complete
+```
+
+### Customer returns a sold bike (rare) — *draft, awaiting approval*
+Very occasionally a customer returns a bike after the retail.
+
+- **Admin only**, with the **return date** and a **reason** (both required). Written to the activity log.
+- The retail is marked **Returned** (it is not deleted). The invoice no., payment method, financier, insurance and registration details stay on it as history.
+- The customer keeps their profile; the bike moves from "My vehicles" to their history as **Returned on DD/MM/YYYY**.
+- The booking is marked **Returned**.
+- Reminders stop: insurance and registration reminders end, and every service not yet done is closed as **Cancelled (bike returned)**. Services already done stay.
+- The bike goes **back into stock** as **In stock**, marked **"Returned by customer"** so everyone can see it is not a new bike. From there it can be sold again (a new booking and retail, with its own paperwork) or returned to the vendor.
+
+```
+Retailed → Returned  (retail)        vehicle: Retailed → In stock (marked "Returned by customer")
 ```
 
 ### Financiers (set up by Admin)
