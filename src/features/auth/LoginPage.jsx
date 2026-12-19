@@ -11,6 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FullPageLoading } from "@/features/auth/AccountProblem";
 
+// Password was right, but the account can't be used. Shown on the sign-in form.
+const ACCOUNT_PROBLEMS = {
+  disabled: "This login is disabled. Ask your dealership's admin.",
+  no_profile: "This login isn't set up for DealerDesk yet. Ask your dealership's admin.",
+  error: "Your password was accepted, but your account couldn't be loaded. Check your internet connection and try again.",
+};
+
 export default function LoginPage() {
   const auth = useAuth();
   const location = useLocation();
@@ -19,11 +26,27 @@ export default function LoginPage() {
   const [errors, setErrors] = React.useState({});
   const [formError, setFormError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  // Password accepted; waiting for the account to load before we know where to go.
+  const [awaitingAccount, setAwaitingAccount] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!awaitingAccount) return;
+    const problem = ACCOUNT_PROBLEMS[auth.status];
+    if (problem) {
+      setFormError(problem);
+      setAwaitingAccount(false);
+      auth.signOut(); // so someone else can sign in on this device
+    } else if (auth.status === "signed_in") {
+      setAwaitingAccount(false);
+    }
+  }, [awaitingAccount, auth]);
 
   if (auth.status === "loading" && auth.session === undefined) return <FullPageLoading />;
   if (auth.session && auth.profile?.active) {
     return <Navigate to={location.state?.from || homePathFor(auth.profile.role)} replace />;
   }
+
+  const signingIn = busy || awaitingAccount;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,6 +59,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await auth.signIn({ email, password });
+      setAwaitingAccount(true);
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -88,9 +112,10 @@ export default function LoginPage() {
                     onChange={(e) => { setPassword(e.target.value); setErrors((x) => ({ ...x, password: undefined })); }}
                   />
                 </FormField>
-                <Button type="submit" size="lg" loading={busy} className="mt-1 w-full">
-                  Sign in
+                <Button type="submit" size="lg" loading={signingIn} className="mt-1 w-full">
+                  {signingIn ? "Signing in…" : "Sign in"}
                 </Button>
+                <span className="sr-only" role="status" aria-live="polite">{signingIn ? "Signing in" : ""}</span>
               </form>
             )}
           </CardContent>

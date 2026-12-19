@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { DialogOverlay } from "@/components/ui/dialog";
+import { DialogOverlay, useReturnFocus } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 /** Side panel that slides in from the right (record details) or the left (`side="left"`, the phone menu). */
@@ -11,7 +11,10 @@ const SheetClose = DialogPrimitive.Close;
 
 const sizes = { md: "sm:max-w-md", lg: "sm:max-w-xl" };
 
-const SheetContent = React.forwardRef(({ className, children, size = "md", side = "right", closeClassName, ...props }, ref) => (
+const SheetContent = React.forwardRef(
+  ({ className, children, size = "md", side = "right", closeClassName, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const focusHandlers = useReturnFocus(onOpenAutoFocus, onCloseAutoFocus);
+  return (
   <DialogPrimitive.Portal>
     <DialogOverlay />
     <DialogPrimitive.Content
@@ -23,6 +26,7 @@ const SheetContent = React.forwardRef(({ className, children, size = "md", side 
         sizes[size],
         className
       )}
+      {...focusHandlers}
       {...props}
     >
       {children}
@@ -37,7 +41,8 @@ const SheetContent = React.forwardRef(({ className, children, size = "md", side 
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPrimitive.Portal>
-));
+  );
+});
 SheetContent.displayName = "SheetContent";
 
 const SheetHeader = ({ className, ...props }) => (

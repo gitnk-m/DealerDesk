@@ -10,6 +10,7 @@ import CataloguePage from "@/features/catalogue/CataloguePage";
 import VendorsPage from "@/features/vendors/VendorsPage";
 import FinanciersPage from "@/features/financiers/FinanciersPage";
 import UsersPage from "@/features/users/UsersPage";
+import StockPage from "@/features/stock/StockPage";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "@/pages/NotFound";
 import ComponentGallery from "@/pages/ComponentGallery";
@@ -31,7 +32,7 @@ export default function App() {
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="enquiries" element={<Placeholder title="Enquiries" description="Customers, enquiries and follow-ups." />} />
                 <Route path="bookings" element={<Placeholder title="Bookings" description="Bookings, blocking vehicles and retail." />} />
-                <Route path="stock" element={<Placeholder title="Vehicle stock" description="Every vehicle in the showroom, with its status." />} />
+                <Route path="stock" element={<StockPage />} />
                 <Route path="customers" element={<Placeholder title="Customers" description="Customer profiles with their vehicles and history." />} />
                 <Route path="services" element={<Placeholder title="Services" description="Service schedules and service follow-ups." />} />
                 <Route path="catalogue" element={<CataloguePage />} />

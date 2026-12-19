@@ -64,7 +64,7 @@ Executives see every **In stock** vehicle, so they can block one. A vehicle Bloc
 
 When a vehicle is added to stock, the app checks for bookings in **Needs vehicle** with the same variant and colour and **notifies** the user, so they can block it right away (see section 5).
 
-### Returning a vehicle to the vendor (rare) — *draft, awaiting approval*
+### Returning a vehicle to the vendor (rare) — *approved 19/12/2026, built with the Stock screen*
 Sometimes a bike goes back to the vendor it came from (wrong variant or colour sent, damage on arrival, or the vendor takes it back).
 
 - **Admin only.** Only a vehicle that is **In stock** can be returned. A Blocked vehicle must first be released from its booking.
@@ -128,7 +128,7 @@ stateDiagram-v2
 Retailed → Insurance pending → Registration pending → Paperwork complete
 ```
 
-### Customer returns a sold bike (rare) — *draft, awaiting approval*
+### Customer returns a sold bike (rare) — *approved 19/12/2026, to be built with the Retail screen*
 Very occasionally a customer returns a bike after the retail.
 
 - **Admin only**, with the **return date** and a **reason** (both required). Written to the activity log.

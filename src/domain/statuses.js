@@ -2,7 +2,7 @@
 // Values match the database exactly.
 
 export const STATUS_LABELS = Object.freeze({
-  vehicle: { in_stock: "In stock", blocked: "Blocked", retailed: "Retailed" },
+  vehicle: { in_stock: "In stock", blocked: "Blocked", retailed: "Retailed", returned_to_vendor: "Returned to vendor" },
   enquiry: { open: "Open", booked: "Booked", lost: "Lost" },
   booking: { needs_vehicle: "Needs vehicle", vehicle_blocked: "Vehicle blocked", retailed: "Retailed", cancelled: "Cancelled" },
   paperwork: { insurance_pending: "Insurance pending", registration_pending: "Registration pending", complete: "Paperwork complete" },

@@ -97,6 +97,23 @@
  * @property {(id: string, version: number) => Promise<Partner>} hide
  * @property {(id: string, version: number) => Promise<Partner>} restore
  *
+ * @typedef {Object} Vehicle
+ * @property {string} id
+ * @property {string} chassisNo
+ * @property {string} engineNo
+ * @property {string} colour
+ * @property {string} receivedOn
+ * @property {"in_stock"|"blocked"|"retailed"|"returned_to_vendor"} status
+ * @property {string|null} returnedOn
+ * @property {string|null} returnReason
+ * @property {string} vendorId
+ * @property {string} vendorName
+ * @property {string} variantId
+ * @property {string} variantName
+ * @property {string} modelName
+ * @property {string} manufacturerName
+ * @property {number} version
+ *
  * @typedef {Object} Session
  * @property {{ id: string, email: string }} user
  */
@@ -142,6 +159,12 @@
  * @property {(fromOwnerId: string, toOwnerId: string, reason: string) => Promise<number>} customers.moveAll  Admin only
  * @property {PartnerList} vendors
  * @property {PartnerList} financiers
+ * @property {Object} vehicles
+ * @property {() => Promise<Vehicle[]>} vehicles.list
+ * @property {(d: {dealerId: string, vendorId: string, receivedOn: string, items: Object[]}) => Promise<void>} vehicles.receive   Admin only; all or nothing
+ * @property {(id: string, version: number, changes: Object) => Promise<void>} vehicles.update     Admin only, in stock only
+ * @property {(id: string, returnedOn: string, reason: string) => Promise<void>} vehicles.returnToVendor   Admin only, in stock only
+ * @property {(id: string, reason: string) => Promise<void>} vehicles.remove   Admin only, in stock only
  */
 
 export {};

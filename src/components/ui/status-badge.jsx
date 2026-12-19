@@ -11,6 +11,7 @@ const TONES = {
     in_stock: ["In stock", "success"],
     blocked: ["Blocked", "warning"],
     retailed: ["Retailed", "info"],
+    returned_to_vendor: ["Returned to vendor", "neutral"],
   },
   enquiry: {
     open: ["Open", "info"],
