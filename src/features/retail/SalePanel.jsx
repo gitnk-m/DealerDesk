@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Phone, ShieldCheck, FileBadge, Undo2 } from "lucide-react";
+import { Phone, ShieldCheck, FileBadge, Undo2, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Heading, Mono, Text } from "@/components/ui/typography";
@@ -20,22 +21,29 @@ function Row({ label, children }) {
   );
 }
 
-function Services({ saleId, open }) {
+function Services({ saleId, open, onOpenService }) {
   const { data: services = [], isLoading } = useRetailServices(open ? saleId : null);
   if (isLoading) return <Skeleton className="h-16 w-full" />;
   if (!services.length) return <Text variant="small" tone="muted">No service schedule for this model.</Text>;
   return (
     <ul className="rounded-md border">
       {services.map((s) => (
-        <li key={s.id} className="flex items-center gap-3 border-b px-3 py-2.5 last:border-b-0">
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-medium">{s.name} <span className="font-normal text-muted-foreground">· {s.serviceType === "free" ? "Free" : "Paid"}</span></span>
-            <span className="text-xs text-muted-foreground">
-              {s.outcome === "done" ? `Done ${formatDate(s.doneOn)}` : `Due ${formatDate(s.dueOn)}`}
-              {s.dueAfterKm ? ` or ${s.dueAfterKm.toLocaleString("en-IN")} km` : ""}
+        <li key={s.id} className="border-b last:border-b-0">
+          <button
+            type="button"
+            onClick={() => onOpenService(s.id)}
+            className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-sm font-medium">{s.name} <span className="font-normal text-muted-foreground">· {s.serviceType === "free" ? "Free" : "Paid"}</span></span>
+              <span className="text-xs text-muted-foreground">
+                {s.outcome === "done" ? `Done ${formatDate(s.doneOn)}` : `Due ${formatDate(s.dueOn)}`}
+                {s.dueAfterKm ? ` or ${s.dueAfterKm.toLocaleString("en-IN")} km` : ""}
+              </span>
             </span>
-          </span>
-          <StatusBadge type="service" status={s.status} />
+            <StatusBadge type="service" status={s.status} />
+            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
         </li>
       ))}
     </ul>
@@ -45,6 +53,7 @@ function Services({ saleId, open }) {
 /** One sale: vehicle, invoice, payment, paperwork and services. Paperwork in order: insurance, then registration. */
 export function SalePanel({ saleId, onClose, sales }) {
   const { profile, access } = useAuth();
+  const navigate = useNavigate();
   const [action, setAction] = React.useState(null); // insurance | registration | return
   const current = sales.find((r) => r.id === saleId);
   const s = useLastDefined(current);
@@ -94,7 +103,7 @@ export function SalePanel({ saleId, onClose, sales }) {
 
             <section aria-labelledby="sale-services" className="flex flex-col gap-2">
               <Heading level={3} id="sale-services">Service schedule</Heading>
-              <Services saleId={s.id} open={Boolean(current)} />
+              <Services saleId={s.id} open={Boolean(current)} onOpenService={(id) => { onClose(); navigate(`/services?open=${id}`); }} />
             </section>
 
             {!active && (

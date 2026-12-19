@@ -1,6 +1,6 @@
 import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark } from "lucide-react";
 
-// Sidebar entries per role. `roles` lists who sees the entry.
+// Sidebar entries per role. `roles` lists who sees the entry. `count` names a live count shown beside it.
 export const NAV_SECTIONS = [
   {
     roles: ["admin", "executive"],
@@ -10,7 +10,7 @@ export const NAV_SECTIONS = [
       { to: "/bookings", label: "Bookings", icon: CalendarCheck },
       { to: "/stock", label: "Vehicle stock", icon: Bike },
       { to: "/customers", label: "Customers", icon: Users },
-      { to: "/services", label: "Services", icon: Wrench },
+      { to: "/services", label: "Services", icon: Wrench, count: "servicesToCall" },
     ],
   },
   {

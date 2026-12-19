@@ -11,6 +11,21 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useServices, callState } from "@/features/services/queries";
+
+/** Services to call about (overdue or due now), beside Services. */
+function ServicesToCall() {
+  const { data = [] } = useServices();
+  const n = data.filter((s) => ["overdue", "due"].includes(callState(s))).length;
+  if (!n) return null;
+  return (
+    <span className="ml-auto rounded-full bg-brand-orange px-2 py-0.5 text-[11px] font-bold text-[#0b1220]">
+      {n}
+      <span className="sr-only"> to call</span>
+    </span>
+  );
+}
+const COUNTS = { servicesToCall: ServicesToCall };
 
 const itemClass = ({ isActive }) =>
   cn(
@@ -40,12 +55,16 @@ export function SidebarContent({ onNavigate, showBell = false }) {
             {section.title && (
               <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-sidebar-foreground/70 uppercase">{section.title}</p>
             )}
-            {section.items.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} className={itemClass} onClick={onNavigate}>
-                <Icon className="size-[18px]" aria-hidden="true" />
-                {label}
-              </NavLink>
-            ))}
+            {section.items.map(({ to, label, icon: Icon, count }) => {
+              const Count = count && COUNTS[count];
+              return (
+                <NavLink key={to} to={to} className={itemClass} onClick={onNavigate}>
+                  <Icon className="size-[18px]" aria-hidden="true" />
+                  {label}
+                  {Count && <Count />}
+                </NavLink>
+              );
+            })}
           </div>
         ))}
       </nav>

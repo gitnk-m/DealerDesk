@@ -4,6 +4,7 @@ import { RequireAuth, RequireRole, HomeRedirect } from "@/app/guards";
 import { AppLayout } from "@/components/layout/AppLayout";
 import LoginPage from "@/features/auth/LoginPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
+import ServicesPage from "@/features/services/ServicesPage";
 import DealersPage from "@/features/master/DealersPage";
 import DealerDetailPage from "@/features/master/DealerDetailPage";
 import CataloguePage from "@/features/catalogue/CataloguePage";
@@ -37,7 +38,7 @@ export default function App() {
                 <Route path="bookings" element={<BookingsPage />} />
                 <Route path="stock" element={<StockPage />} />
                 <Route path="customers" element={<CustomersPage />} />
-                <Route path="services" element={<Placeholder title="Services" description="Service schedules and service follow-ups." />} />
+                <Route path="services" element={<ServicesPage />} />
                 <Route path="catalogue" element={<CataloguePage />} />
               </Route>
 

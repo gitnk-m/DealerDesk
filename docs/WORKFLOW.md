@@ -176,6 +176,15 @@ Upcoming → Due (reminder window) → Overdue
               └──────────┴──────▶ Done (date, km) / Skipped (reason)
 ```
 
+### Services screen — *approved 19/12/2026, built*
+- Tabs: **To call** (overdue, then due now), **Upcoming**, **Closed** (done, skipped, cancelled because the bike was returned) and **All services**. Executives see their own customers' services; the Admin sees all and can filter by executive.
+- **Log call** on a service: *Call again* (note and next call date), *Service done* (date, km reading optional) or *Skipped* (reason: Not reachable, Serviced elsewhere, Vehicle sold / moved away, Not interested, Other). Done and Skipped close the service; later services stay open.
+- A planned call date decides when the service shows in To call again. Without one, the service shows from its reminder window.
+- The **reminder window** (days before the due date, 0 to 60, default 7) is set by the Admin on the Services screen. Changes are logged.
+- The sidebar shows how many services are to be called about. A sale's service schedule links to each service.
+
+**Enquiry after retail** (*approved 19/12/2026*): when a booking is retailed, its enquiry changes from Booked to **Retailed** and its history shows the invoice. If the customer returns the bike, the enquiry stays Retailed and its history shows the return.
+
 ---
 
 ## 8. Notifications (in the app)

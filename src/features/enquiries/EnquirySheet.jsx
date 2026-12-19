@@ -1,4 +1,4 @@
-import { Phone, MessageSquarePlus, ClipboardCheck, Pencil, CalendarClock, XCircle, CircleDot } from "lucide-react";
+import { Phone, MessageSquarePlus, ClipboardCheck, Pencil, CalendarClock, XCircle, CircleDot, BadgeCheck, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Text, Heading } from "@/components/ui/typography";
@@ -16,6 +16,13 @@ const FOLLOW_UP_KINDS = {
   lost: { title: "Marked lost", icon: XCircle, tone: "danger" },
   booked: { title: "Booked", icon: ClipboardCheck, tone: "success" },
   booking_cancelled: { title: "Booking cancelled", icon: XCircle, tone: "danger" },
+  retailed: { title: "Retailed", icon: BadgeCheck, tone: "success" },
+  bike_returned: { title: "Bike returned by customer", icon: Undo2, tone: "danger" },
+};
+
+const CLOSED_NOTES = {
+  cancelled: "The booking for this enquiry was cancelled.",
+  retailed: "This enquiry ended in a sale.",
 };
 
 function Row({ label, children }) {
@@ -99,7 +106,7 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
         )}
         {!isOpen && (
           <SheetFooter>
-            <Text variant="small" tone="muted">{enquiry.status === "cancelled" ? "The booking for this enquiry was cancelled." : `This enquiry is ${statusLabel("enquiry", enquiry.status).toLowerCase()}.`} For a new interest, add a new enquiry.</Text>
+            <Text variant="small" tone="muted">{CLOSED_NOTES[enquiry.status] ?? `This enquiry is ${statusLabel("enquiry", enquiry.status).toLowerCase()}.`} For a new interest, add a new enquiry.</Text>
           </SheetFooter>
         )}
       </SheetContent>

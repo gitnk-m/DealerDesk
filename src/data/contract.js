@@ -102,7 +102,7 @@
  * @property {string} variantName
  * @property {string|null} colour
  * @property {"walk_in"|"phone"|"referral"|"other"} source
- * @property {"open"|"booked"|"lost"|"cancelled"} status
+ * @property {"open"|"booked"|"lost"|"cancelled"|"retailed"} status
  * @property {string|null} lostReason
  * @property {string|null} nextFollowUpOn   "YYYY-MM-DD", open enquiries only
  *
@@ -214,6 +214,12 @@
  * @property {(retailId: string, i: {insurer, policyNo, insuranceStart}) => Promise<void>} retails.saveInsurance
  * @property {(retailId: string, registrationNo: string) => Promise<void>} retails.saveRegistration   after insurance
  * @property {(retailId: string, returnedOn: string, reason: string) => Promise<void>} retails.returnFromCustomer   Admin only
+ * @property {Object} services
+ * @property {() => Promise<Object[]>} services.list                        executive: own customers'; admin: all; with status
+ * @property {(serviceId: string) => Promise<Object[]>} services.followUps   call log, newest first
+ * @property {(serviceId: string, f: {note, outcome: "follow_up"|"done"|"skipped", nextFollowUpOn?, doneOn?, kmReading?, skipReason?}) => Promise<string>} services.logFollowUp
+ * @property {(dealerId: string) => Promise<number>} services.reminderDays   days before due that a service becomes Due
+ * @property {(days: number) => Promise<void>} services.setReminderDays    Admin only, 0 to 60
  * @property {Object} notifications
  * @property {() => Promise<Object[]>} notifications.list                   mine, newest 50
  * @property {(ids: string[]) => Promise<void>} notifications.markRead

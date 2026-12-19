@@ -109,8 +109,8 @@ select lives_ok($$ update public.profiles set active = false where id = '3000000
 select is((select count(*)::int from public.activity_log where action = 'customer_moved'), 1, 'The move is in the activity log');
 select tests.login('30000000-0000-0000-0000-0000000000a3');
 select is((select count(*)::int from public.retails), 1, 'Exec Two now sees the moved customer''s retail');
-select is((select count(*)::int from public.follow_ups where customer_id = '50000000-0000-0000-0000-000000000001'), 3,
-  'The follow-up history moved with the customer');
+select is((select count(*)::int from public.follow_ups where customer_id = '50000000-0000-0000-0000-000000000001'), 4,
+  'The follow-up history (calls, booked, retailed) moved with the customer');
 
 -- ---------- Executive limit and subscription ----------
 reset role;

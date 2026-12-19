@@ -21,6 +21,7 @@ function useUserMutation(mutationFn) {
       // moving customers changes who owns them and their enquiries
       qc.invalidateQueries({ queryKey: ["customers"] });
       qc.invalidateQueries({ queryKey: ["enquiries"] });
+      for (const key of ["bookings", "retails", "services"]) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }
