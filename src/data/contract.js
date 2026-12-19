@@ -199,6 +199,17 @@
  * @property {(enquiryId: string) => Promise<Object[]>} enquiries.followUps   newest first
  * @property {(mobile: string) => Promise<{status: "new"|"found"|"other_executive", customerId?: string}>} enquiries.checkMobile
  * @property {(e: Object) => Promise<string>} enquiries.create                new or existing customer + enquiry, all or nothing
+ * @property {(id: string, version: number, e: {modelId, variantId, colour, source}) => Promise<void>} enquiries.update   open ones only
+ * @property {Object} bookings
+ * @property {() => Promise<Object[]>} bookings.list                        executive: own; admin: all
+ * @property {(b: {enquiryId, variantId, colour, expectedDeliveryOn?, vehicleId?}) => Promise<string>} bookings.create   closes the enquiry as booked
+ * @property {(bookingId: string, vehicleId: string) => Promise<void>} bookings.block
+ * @property {(bookingId: string, reason: string) => Promise<void>} bookings.release   vehicle back to stock
+ * @property {(bookingId: string, reason: string) => Promise<void>} bookings.cancel    any blocked vehicle back to stock
+ * @property {(id: string, version: number, date: string|null) => Promise<void>} bookings.setExpectedDelivery
+ * @property {Object} notifications
+ * @property {() => Promise<Object[]>} notifications.list                   mine, newest 50
+ * @property {(ids: string[]) => Promise<void>} notifications.markRead
  * @property {(enquiryId: string, f: {note, outcome: "follow_up"|"lost", nextFollowUpOn?, lostReason?}) => Promise<string>} enquiries.logFollowUp
  */
 

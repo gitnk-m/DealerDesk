@@ -6,6 +6,7 @@ import { navFor } from "@/app/navigation";
 import { ROLE_LABELS } from "@/domain/constants";
 import { Logo } from "@/components/Logo";
 import { ChangePasswordDialog } from "@/features/auth/ChangePasswordDialog";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
@@ -21,7 +22,7 @@ const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 
 /** Logo, navigation for the user's role, and the user menu. Used in the sidebar and the phone menu. */
-export function SidebarContent({ onNavigate }) {
+export function SidebarContent({ onNavigate, showBell = false }) {
   const { profile, dealer, signOut } = useAuth();
   const sections = navFor(profile.role);
   const [changingPassword, setChangingPassword] = React.useState(false);
@@ -29,7 +30,10 @@ export function SidebarContent({ onNavigate }) {
 
   return (
     <div className="flex h-full flex-col gap-7 bg-sidebar px-4 py-6">
-      <div className="px-2"><Logo /></div>
+      <div className="flex items-center justify-between gap-2 pl-2">
+        <Logo />
+        {showBell && <NotificationBell />}
+      </div>
       <nav aria-label="Main" className="flex flex-col gap-5">
         {sections.map((section, i) => (
           <div key={section.title ?? i} className="flex flex-col gap-1">
@@ -83,7 +87,7 @@ export function SidebarContent({ onNavigate }) {
 export function AppSidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-62 shrink-0 overflow-y-auto md:block">
-      <SidebarContent />
+      <SidebarContent showBell />
     </aside>
   );
 }

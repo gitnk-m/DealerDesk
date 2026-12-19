@@ -1,7 +1,7 @@
 -- New enquiry: customer and enquiry saved together; ownership and privacy rules.
 begin;
 \ir _fixtures.sql
-select plan(14);
+select plan(17);
 
 -- Exec One adds a new customer with an enquiry
 select tests.login('30000000-0000-0000-0000-0000000000a2');
@@ -21,6 +21,15 @@ select lives_ok($$ select public.create_enquiry('50000000-0000-0000-0000-0000000
   'Executive adds a second enquiry for their own customer');
 select is((select count(*)::int from public.enquiries where customer_id = '50000000-0000-0000-0000-000000000001'), 2,
   'The customer now has two enquiries');
+
+-- Edit what an open enquiry is about
+select lives_ok($$ update public.enquiries set variant_id = '40000000-0000-0000-0000-000000000003', colour = 'rebel red', source = 'referral'
+                   where id = '60000000-0000-0000-0000-000000000001' $$, 'Executive edits their open enquiry');
+select is((select colour || ' / ' || source from public.enquiries where id = '60000000-0000-0000-0000-000000000001'),
+  'Rebel Red / referral', 'The edit is saved and the colour tidied');
+select public.log_enquiry_follow_up('60000000-0000-0000-0000-000000000001', 'Bought elsewhere', 'lost', null, 'Price');
+select throws_ok($$ update public.enquiries set colour = 'Blue' where id = '60000000-0000-0000-0000-000000000001' $$,
+  '42501', 'This enquiry is closed and can''t be changed.', 'A closed enquiry cannot be edited');
 
 -- Someone else's customer
 select throws_ok($$ select public.create_enquiry('50000000-0000-0000-0000-000000000002', null,

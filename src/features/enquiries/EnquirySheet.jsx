@@ -1,4 +1,4 @@
-import { Phone, MessageSquarePlus, ClipboardCheck, CalendarClock, XCircle, CircleDot } from "lucide-react";
+import { Phone, MessageSquarePlus, ClipboardCheck, Pencil, CalendarClock, XCircle, CircleDot } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Text, Heading } from "@/components/ui/typography";
@@ -21,7 +21,7 @@ function Row({ label, children }) {
 }
 
 /** One enquiry: customer, interest, and every follow-up. The owner (or admin) logs follow-ups here. */
-export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner, onLogFollowUp }) {
+export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner, onLogFollowUp, onEdit, onBook }) {
   const { data: logs = [], isLoading } = useFollowUps(open ? enquiry?.id : null);
   if (!enquiry) return null;
   const isOpen = enquiry.status === "open";
@@ -70,15 +70,21 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
           </section>
         </SheetBody>
         {isOpen && canWrite && (
-          <SheetFooter>
-            <Button variant="outline" disabled title="Bookings come in the next step">
-              <ClipboardCheck aria-hidden="true" />
-              Book (coming soon)
+          <SheetFooter className="sm:justify-between">
+            <Button variant="ghost" onClick={onEdit}>
+              <Pencil aria-hidden="true" />
+              Edit enquiry
             </Button>
-            <Button onClick={onLogFollowUp}>
-              <MessageSquarePlus aria-hidden="true" />
-              Log follow-up
-            </Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button variant="outline" onClick={onBook}>
+                <ClipboardCheck aria-hidden="true" />
+                Book
+              </Button>
+              <Button onClick={onLogFollowUp}>
+                <MessageSquarePlus aria-hidden="true" />
+                Log follow-up
+              </Button>
+            </div>
           </SheetFooter>
         )}
         {!isOpen && (

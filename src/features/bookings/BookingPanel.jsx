@@ -1,0 +1,130 @@
+import * as React from "react";
+import { Phone, Lock, Unlock, XCircle, CalendarDays, Receipt, PackageCheck } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Mono, Text } from "@/components/ui/typography";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { useAuth } from "@/app/auth";
+import { formatDate } from "@/lib/dates";
+import { useLastDefined } from "@/lib/use-last-defined";
+import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog } from "./BookingActionDialogs";
+
+function Row({ label, children }) {
+  return (
+    <div className="grid grid-cols-[8.5rem_1fr] gap-3 border-b py-2.5 last:border-b-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="text-sm">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * A booking's details and its actions: block, release, cancel, change delivery date.
+ * The panel steps aside while an action dialog is open.
+ */
+export function BookingPanel({ bookingId, onClose, bookings, available }) {
+  const { profile, access } = useAuth();
+  const [action, setAction] = React.useState(null); // block | release | cancel | delivery
+  const current = bookings.find((b) => b.id === bookingId);
+  const b = useLastDefined(current);
+  const shownAction = useLastDefined(action ?? undefined);
+  const canWrite = access === "full" && (profile.role === "admin" || b?.ownerId === profile.id);
+  const active = b && (b.status === "needs_vehicle" || b.status === "vehicle_blocked");
+  const closeAction = (o) => !o && setAction(null);
+
+  return (
+    <>
+      {b && (
+        <Sheet open={Boolean(current) && !action} onOpenChange={(o) => !o && onClose()}>
+          <SheetContent size="lg">
+            <SheetHeader>
+              <SheetTitle>{b.customerName}</SheetTitle>
+              <SheetDescription>{b.modelName} · {b.variantName} · {b.colour}</SheetDescription>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <StatusBadge type="booking" status={b.status} />
+                {b.status === "needs_vehicle" && available > 0 && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-foreground">
+                    <PackageCheck aria-hidden="true" className="size-3.5" /> {available} matching in stock
+                  </span>
+                )}
+              </div>
+            </SheetHeader>
+            <SheetBody className="flex flex-col gap-5">
+              <dl>
+                <Row label="Mobile">
+                  <a href={`tel:+91${b.customerMobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
+                    <Phone aria-hidden="true" className="size-3.5" />
+                    +91 {b.customerMobile}
+                  </a>
+                </Row>
+                <Row label="Booked">{b.modelName} · {b.variantName} · {b.colour}</Row>
+                <Row label="Booked on">{formatDate(b.bookedOn)}</Row>
+                <Row label="Expected delivery">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {b.expectedDeliveryOn ? formatDate(b.expectedDeliveryOn) : <span className="text-muted-foreground">Not set</span>}
+                    {active && canWrite && (
+                      <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setAction("delivery")}>
+                        <CalendarDays aria-hidden="true" />
+                        Change
+                      </Button>
+                    )}
+                  </span>
+                </Row>
+                {b.chassisNo && (
+                  <Row label={b.status === "retailed" ? "Vehicle" : "Blocked vehicle"}>
+                    <Mono>{b.chassisNo}</Mono>
+                    <span className="block text-xs text-muted-foreground">Engine {b.engineNo}</span>
+                  </Row>
+                )}
+                {profile.role === "admin" && <Row label="Executive">{b.ownerName}</Row>}
+                {b.status === "cancelled" && <Row label="Cancelled because">{b.cancelReason}</Row>}
+              </dl>
+              {b.status === "needs_vehicle" && (
+                <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">
+                  {available > 0
+                    ? "A matching bike is in stock. Block it so no one else takes it."
+                    : "No matching bike in stock yet. You'll get a notification when one is received."}
+                </Text>
+              )}
+            </SheetBody>
+            {active && canWrite && (
+              <SheetFooter className="sm:justify-between">
+                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                  <Button variant="ghost" className="text-destructive" onClick={() => setAction("cancel")}>
+                    <XCircle aria-hidden="true" />
+                    Cancel booking
+                  </Button>
+                  {b.status === "vehicle_blocked" && (
+                    <Button variant="outline" onClick={() => setAction("release")}>
+                      <Unlock aria-hidden="true" />
+                      Release vehicle
+                    </Button>
+                  )}
+                </div>
+                {b.status === "needs_vehicle" ? (
+                  <Button onClick={() => setAction("block")} disabled={!available}>
+                    <Lock aria-hidden="true" />
+                    Block vehicle
+                  </Button>
+                ) : (
+                  <Button disabled title="Retail comes in the next step">
+                    <Receipt aria-hidden="true" />
+                    Retail (coming soon)
+                  </Button>
+                )}
+              </SheetFooter>
+            )}
+          </SheetContent>
+        </Sheet>
+      )}
+      <BlockVehicleDialog open={action === "block"} onOpenChange={closeAction} booking={b} />
+      <BookingReasonDialog
+        open={action === "release" || action === "cancel"}
+        onOpenChange={closeAction}
+        booking={b}
+        mode={shownAction === "cancel" ? "cancel" : "release"}
+      />
+      <DeliveryDateDialog open={action === "delivery"} onOpenChange={closeAction} booking={b} />
+    </>
+  );
+}

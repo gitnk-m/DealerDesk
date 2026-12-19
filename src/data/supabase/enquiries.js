@@ -1,5 +1,6 @@
 import { supabase } from "./client";
 import { run } from "./run";
+import { DataError } from "@/data/errors";
 
 const SELECT = `id, customer_id, owner_id, model_id, variant_id, colour, source, status, lost_reason, next_follow_up_on,
   closed_at, created_at, version,
@@ -48,6 +49,15 @@ export const enquiries = {
         p_next_follow_up_on: nextFollowUpOn,
       })
     ),
+
+  /** Change what an open enquiry is about: model, variant, colour, source. Owner or admin. */
+  async update(id, version, { modelId, variantId = null, colour = null, source }) {
+    const rows = await run(
+      supabase.from("enquiries").update({ model_id: modelId, variant_id: variantId, colour, source })
+        .eq("id", id).eq("version", version).select("id")
+    );
+    if (!rows?.length) throw new DataError("This enquiry was changed by someone else. Close this and try again.", { code: "conflict" });
+  },
 
   /** outcome "follow_up" needs nextFollowUpOn; "lost" needs lostReason. */
   logFollowUp: (enquiryId, { note, outcome, nextFollowUpOn = null, lostReason = null }) =>

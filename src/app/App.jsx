@@ -13,6 +13,7 @@ import UsersPage from "@/features/users/UsersPage";
 import StockPage from "@/features/stock/StockPage";
 import EnquiriesPage from "@/features/enquiries/EnquiriesPage";
 import CustomersPage from "@/features/customers/CustomersPage";
+import BookingsPage from "@/features/bookings/BookingsPage";
 import Placeholder from "@/pages/Placeholder";
 import NotFound from "@/pages/NotFound";
 import ComponentGallery from "@/pages/ComponentGallery";
@@ -33,7 +34,7 @@ export default function App() {
               <Route element={<RequireRole roles={["admin", "executive"]} />}>
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="enquiries" element={<EnquiriesPage />} />
-                <Route path="bookings" element={<Placeholder title="Bookings" description="Bookings, blocking vehicles and retail." />} />
+                <Route path="bookings" element={<BookingsPage />} />
                 <Route path="stock" element={<StockPage />} />
                 <Route path="customers" element={<CustomersPage />} />
                 <Route path="services" element={<Placeholder title="Services" description="Service schedules and service follow-ups." />} />

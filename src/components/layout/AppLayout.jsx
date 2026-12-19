@@ -7,6 +7,7 @@ import { AppSidebar, SidebarContent } from "@/components/layout/AppSidebar";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 function SubscriptionBanner() {
   const { subscription, dealer, profile } = useAuth();
@@ -52,6 +53,7 @@ export function AppLayout() {
             <Menu aria-hidden="true" />
           </Button>
           <Logo className="text-xl" />
+          <NotificationBell className="ml-auto" />
         </header>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetContent side="left" className="w-72 border-none p-0 sm:max-w-72" closeClassName="text-white hover:bg-sidebar-accent hover:text-white">
