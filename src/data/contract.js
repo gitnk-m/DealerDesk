@@ -223,6 +223,7 @@
  * @property {Object} notifications
  * @property {() => Promise<Object[]>} notifications.list                   mine, newest 50
  * @property {(ids: string[]) => Promise<void>} notifications.markRead
+ * @property {() => Promise<number>} notifications.makeReminders          today's reminders; once a day per person
  * @property {(enquiryId: string, f: {note, outcome: "follow_up"|"lost", nextFollowUpOn?, lostReason?}) => Promise<string>} enquiries.logFollowUp
  */
 

@@ -10,11 +10,26 @@ import { useAuth } from "@/app/auth";
 import { data } from "@/data";
 import { cn } from "@/lib/utils";
 
+/** Where each daily reminder leads. */
+const REMINDER_LINKS = {
+  followups_due: "/enquiries?tab=due",
+  bikes_to_block: "/bookings?tab=needs_vehicle",
+  paperwork_pending: "/bookings?tab=paperwork",
+  services_to_call: "/services?tab=to_call",
+};
+
 /** Where a notification leads. */
-const linkFor = (n) => (n.entityType === "booking" && n.entityId ? `/bookings?open=${n.entityId}` : null);
+function linkFor(n) {
+  if (REMINDER_LINKS[n.kind]) return REMINDER_LINKS[n.kind];
+  if (n.entityType === "booking" && n.entityId) return `/bookings?open=${n.entityId}`;
+  if (n.entityType === "dealer" && n.entityId) return `/master/dealers/${n.entityId}`;
+  return null;
+}
 
 /**
  * Bell with the unread count; opens the latest notifications. Checks for new ones every minute.
+ * On the first open of the day it asks for today's reminders (follow-ups, bikes to block, paperwork,
+ * services, subscription warnings); the database makes them once per person per day.
  * tone "dark" for the navy sidebar and phone bar.
  */
 export function NotificationBell({ className }) {
@@ -22,16 +37,30 @@ export function NotificationBell({ className }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);
-  const enabled = profile.role !== "master";
+  const enabled = Boolean(profile);
+  const isMaster = profile?.role === "master";
+  // Today's reminders. Checked again every 30 minutes, so an app left open overnight gets the new day's.
+  useQuery({
+    queryKey: ["reminders"],
+    queryFn: async () => {
+      const made = await data.notifications.makeReminders();
+      if (made > 0) qc.invalidateQueries({ queryKey: ["notifications", "list"] });
+      return made;
+    },
+    enabled,
+    staleTime: 30 * 60_000,
+    refetchInterval: 30 * 60_000,
+    retry: false,
+  });
   const { data: items = [] } = useQuery({
-    queryKey: ["notifications"],
+    queryKey: ["notifications", "list"],
     queryFn: () => data.notifications.list(),
     enabled,
     refetchInterval: 60_000,
   });
   const markRead = useMutation({
     mutationFn: (ids) => data.notifications.markRead(ids),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["notifications", "list"] }),
   });
   if (!enabled) return null;
 
@@ -72,7 +101,9 @@ export function NotificationBell({ className }) {
           )}
         </div>
         {items.length === 0 ? (
-          <Text variant="small" tone="muted" className="px-4 py-6 text-center">Nothing yet. You'll be told here when a bike arrives for a waiting booking.</Text>
+          <Text variant="small" tone="muted" className="px-4 py-6 text-center">{isMaster
+            ? "Nothing yet. Subscription warnings for your dealers show here."
+            : "Nothing yet. Each day's reminders, and news like a bike arriving for a waiting booking, show here."}</Text>
         ) : (
           <ul className="max-h-96 overflow-y-auto">
             {items.map((n) => (

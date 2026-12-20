@@ -20,7 +20,7 @@ DealerDesk is sold to dealers on a **yearly subscription**. Each dealer is a sep
 
 ### Subscription lifecycle (Master side)
 ```
-Trial / Active → Expiring (reminders 30, 15, 7 days before) → Grace (read-only, 7 days) → Suspended (login blocked) → Renewed → Active
+Trial / Active → Expiring (warnings 30, 7, 1 days before, and once in grace) → Grace (read-only, 7 days) → Suspended (login blocked) → Renewed → Active
 ```
 
 ---
@@ -208,6 +208,14 @@ A bell icon and dashboard lists, worked out from dates and statuses:
 | Record moved to you | The receiving Executive |
 
 SMS, WhatsApp and push notifications to staff or customers can come later.
+
+### How the bell works — *approved 20/12/2026, built*
+- **Daily reminders**, one per topic: follow-ups due, waiting bookings with a bike in stock, sales waiting for paperwork, services to call about. Each opens the matching tab (Enquiries *Due*, Bookings *Needs vehicle* / *Paperwork pending*, Services *To call*).
+- Executives get reminders for their own records. The Admin gets whole-team reminders ("across the team").
+- A topic with nothing due gets no reminder. Each day's reminders replace the day before's.
+- Reminders are made on the **first app open each day**, once per person per day.
+- **Subscription warnings** at 30, 7 and 1 days before the end date, and once in the grace period, each shown only once. Dealer Admins see "Contact Trulle Tech to renew." Master gets one per dealer, opening that dealer's page.
+- Instant notices (matching bike added to stock, record moved to you) still arrive as they happen.
 
 ---
 
