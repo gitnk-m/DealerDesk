@@ -16,6 +16,8 @@ import { formatDate } from "@/lib/dates";
 import { useDealer, useDealerUsers, useSaveDealer } from "./queries";
 import { DealerFormDialog } from "./DealerFormDialog";
 import { AddAdminDialog } from "./AddAdminDialog";
+import { ActivityList } from "@/features/activity/ActivityList";
+import { useRecentActivity } from "@/features/activity/queries";
 
 /** Log the visit once per dealer per page load. Hidden from the dealer; only Master sees it. */
 function useRecordVisit(id) {
@@ -43,6 +45,7 @@ export default function DealerDetailPage() {
   useRecordVisit(dealerId);
   const dealerQuery = useDealer(dealerId);
   const usersQuery = useDealerUsers(dealerId);
+  const recent = useRecentActivity(dealerId);
   const save = useSaveDealer();
   const [editing, setEditing] = React.useState(false);
   const [addingAdmin, setAddingAdmin] = React.useState(false);
@@ -197,6 +200,20 @@ export default function DealerDetailPage() {
               </TableBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent activity</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ActivityList
+            entries={recent.data?.entries}
+            loading={recent.isLoading}
+            error={recent.error}
+            moreTo={`/master/activity?dealer=${dealer.id}`}
+          />
         </CardContent>
       </Card>
 

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, RefreshCw, Bike } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text } from "@/components/ui/typography";
@@ -33,7 +34,9 @@ export default function StockPage() {
   const canEdit = profile.role === "admin" && access === "full";
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useVehicles();
   const [receiving, setReceiving] = React.useState(false);
-  const [openId, setOpenId] = React.useState(null);
+  // ?open=<id> (e.g. from the activity log) opens that record on arrival
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = React.useState(() => params.get("open"));
   const [action, setAction] = React.useState(null); // "edit" | "return" | "remove"
 
   // keep the shown vehicle fresh after changes; keep the last one while panels close

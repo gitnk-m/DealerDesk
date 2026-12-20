@@ -15,7 +15,7 @@ import StockPage from "@/features/stock/StockPage";
 import EnquiriesPage from "@/features/enquiries/EnquiriesPage";
 import CustomersPage from "@/features/customers/CustomersPage";
 import BookingsPage from "@/features/bookings/BookingsPage";
-import Placeholder from "@/pages/Placeholder";
+import ActivityPage from "@/features/activity/ActivityPage";
 import NotFound from "@/pages/NotFound";
 import ComponentGallery from "@/pages/ComponentGallery";
 
@@ -46,13 +46,13 @@ export default function App() {
                 <Route path="vendors" element={<VendorsPage />} />
                 <Route path="financiers" element={<FinanciersPage />} />
                 <Route path="users" element={<UsersPage />} />
-                <Route path="activity" element={<Placeholder title="Activity log" description="Everything that happened in your dealership." />} />
+                <Route path="activity" element={<ActivityPage />} />
               </Route>
 
               <Route path="master" element={<RequireRole roles={["master"]} />}>
                 <Route path="dealers" element={<DealersPage />} />
                 <Route path="dealers/:dealerId" element={<DealerDetailPage />} />
-                <Route path="activity" element={<Placeholder title="Activity log" description="Activity across all dealers." />} />
+                <Route path="activity" element={<ActivityPage />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

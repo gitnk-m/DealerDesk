@@ -220,6 +220,9 @@
  * @property {(serviceId: string, f: {note, outcome: "follow_up"|"done"|"skipped", nextFollowUpOn?, doneOn?, kmReading?, skipReason?}) => Promise<string>} services.logFollowUp
  * @property {(dealerId: string) => Promise<number>} services.reminderDays   days before due that a service becomes Due
  * @property {(days: number) => Promise<void>} services.setReminderDays    Admin only, 0 to 60
+ * @property {Object} activity
+ * @property {(q: {from?: string, to?: string, dealerId?: string, before?: number}) => Promise<{entries: Object[], hasMore: boolean}>} activity.list
+ *           newest first, 200 at a time; admin: own dealership without Master visits; Master: all dealers
  * @property {Object} notifications
  * @property {() => Promise<Object[]>} notifications.list                   mine, newest 50
  * @property {(ids: string[]) => Promise<void>} notifications.markRead

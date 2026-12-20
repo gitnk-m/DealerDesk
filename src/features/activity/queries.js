@@ -1,0 +1,85 @@
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { data } from "@/data";
+
+export const activityKeys = {
+  list: (q) => ["activity", "list", q],
+  recent: (dealerId) => ["activity", "recent", dealerId],
+};
+
+/** The log for a date range (and, for Master, one dealer), loaded 200 at a time with "Show older entries". */
+export const useActivity = ({ from, to, dealerId }) =>
+  useInfiniteQuery({
+    queryKey: activityKeys.list({ from, to, dealerId }),
+    queryFn: ({ pageParam }) => data.activity.list({ from, to, dealerId, before: pageParam }),
+    initialPageParam: null,
+    getNextPageParam: (last) => (last.hasMore ? last.entries[last.entries.length - 1].id : undefined),
+  });
+
+/** The latest entries for one dealer (Master's dealer page). */
+export const useRecentActivity = (dealerId) =>
+  useQuery({
+    queryKey: activityKeys.recent(dealerId),
+    queryFn: () => data.activity.list({ dealerId }),
+    enabled: Boolean(dealerId),
+  });
+
+// Kinds group the actions for the Kind filter and badge.
+export const KINDS = {
+  sales: { label: "Sales", tone: "success" },
+  bookings: { label: "Bookings", tone: "info" },
+  stock: { label: "Stock", tone: "warning" },
+  services: { label: "Services", tone: "info" },
+  people: { label: "Users and logins", tone: "neutral" },
+  settings: { label: "Settings", tone: "neutral" },
+  dealerdesk: { label: "DealerDesk", tone: "destructive" },
+  other: { label: "Other", tone: "neutral" },
+};
+
+const ACTIONS = {
+  enquiry_lost: { kind: "sales", label: "Enquiry lost" },
+  retailed: { kind: "sales", label: "Retailed" },
+  insurance_saved: { kind: "sales", label: "Insurance saved" },
+  registration_saved: { kind: "sales", label: "Registration saved" },
+  retail_returned: { kind: "sales", label: "Bike returned" },
+  booking_created: { kind: "bookings", label: "Booking made" },
+  booking_cancelled: { kind: "bookings", label: "Booking cancelled" },
+  vehicle_blocked: { kind: "bookings", label: "Bike blocked" },
+  vehicle_released: { kind: "bookings", label: "Bike released" },
+  vehicle_removed: { kind: "stock", label: "Bike removed" },
+  vehicle_returned_to_vendor: { kind: "stock", label: "Returned to vendor" },
+  service_done: { kind: "services", label: "Service done" },
+  service_skipped: { kind: "services", label: "Service skipped" },
+  login: { kind: "people", label: "Signed in" },
+  user_added: { kind: "people", label: "User added" },
+  user_enabled: { kind: "people", label: "User turned on" },
+  user_disabled: { kind: "people", label: "User turned off" },
+  customer_moved: { kind: "people", label: "Customer moved" },
+  master_created: { kind: "people", label: "Master set up" },
+  model_created: { kind: "settings", label: "Model added" },
+  service_schedule_changed: { kind: "settings", label: "Service schedule changed" },
+  service_reminder_changed: { kind: "settings", label: "Service reminder changed" },
+  dealer_created: { kind: "settings", label: "Dealer created" },
+  subscription_changed: { kind: "settings", label: "Subscription changed" },
+  master_access: { kind: "dealerdesk", label: "DealerDesk opened the data" },
+};
+
+export const actionInfo = (action) => ACTIONS[action] ?? { kind: "other", label: "Other" };
+export const kindOf = (e) => actionInfo(e.action).kind;
+
+/** Where an entry leads, or null. Master only goes to the dealer's page; staff go to the record. */
+export function entryLink(e, role) {
+  if (role === "master") return e.dealerId ? `/master/dealers/${e.dealerId}` : null;
+  const id = e.entityId;
+  switch (e.entityType) {
+    case "enquiry": return id && `/enquiries?open=${id}`;
+    case "booking": return id && `/bookings?open=${id}`;
+    case "retail": return id && `/bookings?sale=${id}`;
+    case "vehicle_service": return id && `/services?open=${id}`;
+    case "customer": return id && `/customers?open=${id}`;
+    case "vehicle": return id && `/stock?open=${id}`;
+    case "model": return "/catalogue";
+    case "profile": return e.action === "login" ? null : "/users";
+    case "dealer": return e.action === "service_reminder_changed" ? "/services" : null;
+    default: return null;
+  }
+}

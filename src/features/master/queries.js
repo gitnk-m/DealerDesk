@@ -9,7 +9,7 @@ export const dealerKeys = {
   users: (id) => ["dealers", "users", id],
 };
 
-export const useDealers = () => useQuery({ queryKey: dealerKeys.list(), queryFn: () => data.dealers.list() });
+export const useDealers = (options = {}) => useQuery({ queryKey: dealerKeys.list(), queryFn: () => data.dealers.list(), ...options });
 
 export const useDealer = (id) => useQuery({ queryKey: dealerKeys.detail(id), queryFn: () => data.dealers.get(id), enabled: !!id });
 

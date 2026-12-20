@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useSearchParams } from "react-router-dom";
 import { RefreshCw, Users } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text } from "@/components/ui/typography";
@@ -20,7 +21,9 @@ export default function CustomersPage() {
   const isAdmin = profile.role === "admin";
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useCustomers();
   const { data: enquiries = [] } = useEnquiries();
-  const [openId, setOpenId] = React.useState(null);
+  // ?open=<id> (e.g. from the activity log) opens that record on arrival
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = React.useState(() => params.get("open"));
   const [action, setAction] = React.useState(null); // "edit" | "enquiry"
   const [enquiryId, setEnquiryId] = React.useState(null);
   const [saleId, setSaleId] = React.useState(null);
