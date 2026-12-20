@@ -122,7 +122,7 @@ export default function LoginPage() {
         </Card>
 
         <Text variant="small" tone="muted" className="text-center">
-          Forgot your password? Ask your dealership's admin to reset it.
+          Forgot your password? Your admin can reset it. Admins, contact Trulle Tech.
           <br />
           By Trulle Tech
         </Text>

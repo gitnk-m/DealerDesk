@@ -168,6 +168,7 @@
  * @property {(user: NewUser) => Promise<{id: string}>} users.create
  * @property {(dealerId?: string) => Promise<UserWithCount[]>} users.listWithCounts
  * @property {(id: string, active: boolean) => Promise<void>} users.setActive
+ * @property {(userId: string, password: string) => Promise<void>} users.resetPassword   Admin: own executives; Master: dealer admins
  * @property {Object} catalogue                                     reads: everyone; writes: Admin only
  * @property {() => Promise<Object[]>} catalogue.tree             manufacturers → models (services, variants)
  * @property {Function} catalogue.createManufacturer   (dealerId, name)

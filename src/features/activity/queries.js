@@ -53,6 +53,7 @@ const ACTIONS = {
   user_added: { kind: "people", label: "User added" },
   user_enabled: { kind: "people", label: "User turned on" },
   user_disabled: { kind: "people", label: "User turned off" },
+  password_reset: { kind: "people", label: "Password reset" },
   customer_moved: { kind: "people", label: "Customer moved" },
   master_created: { kind: "people", label: "Master set up" },
   model_created: { kind: "settings", label: "Model added" },

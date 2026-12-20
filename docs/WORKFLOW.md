@@ -236,6 +236,13 @@ flowchart LR
 
 ---
 
+### Passwords — *admin reset approved 20/12/2026, built*
+- Everyone can change their own password (user menu → Change password).
+- **Forgot password:** there is no email link. An **Admin resets an Executive's** password (Users → ⋯ → Reset password), and **Master resets a dealer's Admin** (dealer page → Reset password). The new temporary password is shown once, to pass on; the person should change it after signing in.
+- Nobody resets their own password this way. Admins can't reset during the read-only grace period.
+- Every reset is written to the activity log ("Password reset for …"). The password itself is never stored or logged by DealerDesk.
+- Runs in the `reset-password` server function (Supabase Edge Function), which holds the rules.
+
 ## 10. Ownership, moving records and the activity log
 
 - Every customer has an **owner Executive**. Their enquiries, bookings, retailed vehicles, insurance and registration tasks, and service follow-ups all go with the customer.
@@ -243,7 +250,7 @@ flowchart LR
 - **Activity log** (Admin and Master can read it; nobody can edit or delete it). It records:
   - record moves: who moved what, from whom, to whom, when and why
   - creates and status changes: enquiry lost or booked, vehicle blocked or released, retail, insurance, registration, service done
-  - user changes: Executive added, disabled or re-enabled
+  - user changes: Executive added, disabled or re-enabled, password reset
   - Master opening a dealer's data (**visible to Master only**, hidden from the dealer's Admin)
   - logins
 

@@ -4,6 +4,20 @@ import { run } from "./run";
 import { DataError, toDataError } from "@/data/errors";
 import { toCamel } from "@/data/mappers";
 
+/** Call a server function; its { error } message becomes the DataError shown to the user. */
+async function invoke(name, body) {
+  const { data, error } = await supabase.functions.invoke(name, { body });
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const reply = await error.context.json().catch(() => null);
+      if (reply?.error) throw new DataError(reply.error, { code: String(error.context.status) });
+      if (error.context.status === 404) throw new DataError("This isn't set up on the server yet. Contact Trulle Tech.", { code: "404" });
+    }
+    throw toDataError(error);
+  }
+  return toCamel(data);
+}
+
 const COLUMNS = "id, dealer_id, role, full_name, email, mobile, active, created_at";
 
 export const users = {
@@ -30,17 +44,12 @@ export const users = {
    * Create a login. Master passes dealerId (creates an Admin); an Admin leaves it out (creates an Executive).
    * Runs on the server (create-user function), which checks the caller's role and the executive limit.
    */
-  async create({ dealerId, fullName, email, password, mobile }) {
-    const { data, error } = await supabase.functions.invoke("create-user", {
-      body: { dealerId, fullName, email, password, mobile: mobile || undefined },
-    });
-    if (error) {
-      if (error instanceof FunctionsHttpError) {
-        const body = await error.context.json().catch(() => null);
-        if (body?.error) throw new DataError(body.error, { code: String(error.context.status) });
-      }
-      throw toDataError(error);
-    }
-    return toCamel(data);
-  },
+  create: ({ dealerId, fullName, email, password, mobile }) =>
+    invoke("create-user", { dealerId, fullName, email, password, mobile: mobile || undefined }),
+
+  /**
+   * Set a new temporary password for someone else (Admin: their executives; Master: dealer admins).
+   * Runs on the server (reset-password function), which checks who may reset whom and logs it.
+   */
+  resetPassword: (userId, password) => invoke("reset-password", { userId, password }),
 };

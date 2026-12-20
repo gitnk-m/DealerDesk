@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, PauseCircle, PlayCircle, UserPlus, Users, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, PauseCircle, PlayCircle, UserPlus, Users, RefreshCw, KeyRound } from "lucide-react";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -16,6 +16,8 @@ import { formatDate } from "@/lib/dates";
 import { useDealer, useDealerUsers, useSaveDealer } from "./queries";
 import { DealerFormDialog } from "./DealerFormDialog";
 import { AddAdminDialog } from "./AddAdminDialog";
+import { ResetPasswordDialog } from "@/features/users/ResetPasswordDialog";
+import { useLastDefined } from "@/lib/use-last-defined";
 import { ActivityList } from "@/features/activity/ActivityList";
 import { useRecentActivity } from "@/features/activity/queries";
 
@@ -50,6 +52,8 @@ export default function DealerDetailPage() {
   const [editing, setEditing] = React.useState(false);
   const [addingAdmin, setAddingAdmin] = React.useState(false);
   const [confirmSuspend, setConfirmSuspend] = React.useState(false);
+  const [resetting, setResetting] = React.useState(null);
+  const shownReset = useLastDefined(resetting);
 
   const back = (
     <Button asChild variant="ghost" size="sm" className="self-start">
@@ -182,6 +186,7 @@ export default function DealerDetailPage() {
                   <TableHead className="hidden sm:table-cell">Email</TableHead>
                   <TableHead className="hidden sm:table-cell">Mobile</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -195,6 +200,14 @@ export default function DealerDetailPage() {
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{u.email}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{u.mobile ? `+91 ${u.mobile}` : ""}</TableCell>
                     <TableCell><StatusBadge type="user" status={u.active ? "active" : "disabled"} /></TableCell>
+                    <TableCell className="text-right">
+                      {u.role === "admin" && (
+                        <Button variant="ghost" onClick={() => setResetting(u)} aria-label={`Reset password for ${u.fullName}`}>
+                          <KeyRound aria-hidden="true" />
+                          <span className="max-sm:sr-only">Reset password</span>
+                        </Button>
+                      )}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -219,6 +232,7 @@ export default function DealerDetailPage() {
 
       <DealerFormDialog open={editing} onOpenChange={setEditing} dealer={dealer} />
       <AddAdminDialog open={addingAdmin} onOpenChange={setAddingAdmin} dealer={dealer} />
+      <ResetPasswordDialog open={!!resetting} onOpenChange={(o) => !o && setResetting(null)} user={shownReset} />
       <ConfirmDialog
         open={confirmSuspend}
         onOpenChange={setConfirmSuspend}

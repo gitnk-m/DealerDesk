@@ -1,5 +1,5 @@
 import * as React from "react";
-import { RefreshCw, UserPlus, Users, ArrowRightLeft, UserX, UserCheck } from "lucide-react";
+import { RefreshCw, UserPlus, Users, ArrowRightLeft, UserX, UserCheck, KeyRound } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { ROLE_LABELS } from "@/domain/constants";
 import { AddLoginDialog } from "./AddLoginDialog";
 import { MoveCustomersDialog } from "./MoveCustomersDialog";
+import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { useUsers, useCreateExecutive, useSetActive } from "./queries";
 
 export default function UsersPage() {
@@ -23,6 +24,8 @@ export default function UsersPage() {
   const [adding, setAdding] = React.useState(false);
   const [moving, setMoving] = React.useState(null); // { from, forDisable }
   const [toggling, setToggling] = React.useState(null); // user row
+  const [resetting, setResetting] = React.useState(null); // user row
+  const shownReset = useLastDefined(resetting);
 
   const shownToggle = useLastDefined(toggling);
   const shownMove = useLastDefined(moving);
@@ -81,6 +84,12 @@ export default function UsersPage() {
                   icon: ArrowRightLeft,
                   disabled: !canWrite || u.customers === 0,
                   onSelect: () => setMoving({ from: u, forDisable: false }),
+                },
+                isExecutive && {
+                  label: "Reset password",
+                  icon: KeyRound,
+                  disabled: !canWrite,
+                  onSelect: () => setResetting(u),
                 },
                 isExecutive && u.active && {
                   label: "Disable login",
@@ -174,6 +183,7 @@ export default function UsersPage() {
         title="Add executive"
         description={`${activeExecutives} of ${limit} executives in use. They will see only their own customers.`}
       />
+      <ResetPasswordDialog open={!!resetting} onOpenChange={(o) => !o && setResetting(null)} user={shownReset} />
       <MoveCustomersDialog
         open={!!moving}
         onOpenChange={(o) => !o && setMoving(null)}
