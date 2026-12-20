@@ -140,7 +140,7 @@ export default function BookingsPage() {
       { accessorKey: "chassisNo", header: "Chassis no.", meta: { variant: "mono" } },
       ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
       { accessorKey: "retailDate", header: "Retailed", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
-      { accessorKey: "paperworkStatus", header: "Waiting for", cell: ({ getValue }) => <StatusBadge type="paperwork" status={getValue()} /> },
+      { accessorKey: "paperworkStatus", header: "Waiting for", meta: { mobile: "badge" }, cell: ({ getValue }) => <StatusBadge type="paperwork" status={getValue()} /> },
     ],
     [isAdmin]
   );
@@ -163,6 +163,7 @@ export default function BookingsPage() {
         id: "state",
         accessorFn: saleState,
         header: "Status",
+        meta: { mobile: "badge" },
         cell: ({ row }) =>
           row.original.status === "returned" ? (
             <StatusBadge type="sale" status="returned" />
@@ -179,7 +180,7 @@ export default function BookingsPage() {
   const tableFor = (value) => {
     if (value === "retailed") {
       return (
-        <Card className="p-4">
+        <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
           <DataTable
             columns={salesColumns}
             data={sales}
@@ -201,7 +202,7 @@ export default function BookingsPage() {
     }
     if (value === "paperwork") {
       return (
-        <Card className="p-4">
+        <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
           <DataTable
             columns={paperworkColumns}
             data={pendingPaperwork}
@@ -220,7 +221,7 @@ export default function BookingsPage() {
     }
     const data = value === "all" ? openBookings : withStock.filter((b) => b.status === value);
     return (
-      <Card className="p-4">
+      <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
         <DataTable
           columns={columns}
           data={data}

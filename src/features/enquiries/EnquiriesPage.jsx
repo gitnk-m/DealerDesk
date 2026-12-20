@@ -177,7 +177,7 @@ export default function EnquiriesPage() {
             </Card>
           </TabsContent>
           <TabsContent value="all">
-            <Card className="p-4">
+            <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
               <DataTable
                 columns={columns}
                 data={rows}

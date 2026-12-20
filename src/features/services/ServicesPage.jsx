@@ -121,7 +121,7 @@ export default function ServicesPage() {
 
   const statusOptions = (keys) => keys.map((k) => ({ value: k, label: STATUS_LABELS.service[k] }));
   const table = (data, keys, empty) => (
-    <Card className="p-4">
+    <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
       <DataTable
         columns={columns}
         data={data}

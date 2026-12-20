@@ -63,7 +63,7 @@ export default function CustomersPage() {
         </Text>
       </div>
 
-      <Card className="p-4">
+      <Card className="p-4 max-md:border-0 max-md:bg-transparent max-md:p-0">
         {isError ? (
           <EmptyState
             title="Couldn't load the customers"

@@ -2,7 +2,7 @@ import * as React from "react";
 import {
   flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, MoreHorizontal, SearchX } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, MoreHorizontal, SearchX, SlidersHorizontal } from "lucide-react";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { SearchInput } from "@/components/ui/input";
 import { SimpleSelect } from "@/components/ui/select";
@@ -12,7 +12,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogBody, DialogFooter, DialogClose,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useIsPhone } from "@/lib/use-media-query";
 
 const ALL = "__all__";
 const cellVariant = {
@@ -32,6 +36,13 @@ const cellVariant = {
  * emptyState: { icon, title, description, action } shown when there is no data at all.
  * onRowClick(row.original): makes rows open on click or Enter. rowLabel(row) names the row for screen readers.
  * initialHidden: column ids to hide while still searching and filtering on them.
+ *
+ * On phones (under 768px) each row shows as a card, with no sideways scrolling:
+ *   the first column is the card's title, a column with id "status" becomes the badge at its top right,
+ *   a column with id "actions" its "…" menu, and every other column a labelled line.
+ *   meta.mobile: "title" | "badge" | "menu" | "hide" overrides that; meta.mobileLabel renames a line.
+ *   meta.sortKind: "date" | "number" | "text" words the Sort choices (guessed from the column id otherwise).
+ *   Filters move behind a Filters button, sorting into a Sort dropdown, and pages into Show more.
  */
 function DataTable({
   columns,
@@ -53,6 +64,10 @@ function DataTable({
   const [sorting, setSorting] = React.useState([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [columnFilters, setColumnFilters] = React.useState([]);
+  const isPhone = useIsPhone();
+  const [limit, setLimit] = React.useState(pageSize);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  React.useEffect(() => setLimit(pageSize), [pageSize, globalFilter, columnFilters, sorting]);
 
   const table = useReactTable({
     data,
@@ -95,6 +110,36 @@ function DataTable({
   };
 
   const showToolbar = searchable || filters.length > 0 || toolbar;
+
+  if (isPhone) {
+    return (
+      <PhoneList
+        table={table}
+        loading={loading}
+        searchable={searchable}
+        searchLabel={searchLabel}
+        searchPlaceholder={searchPlaceholder}
+        globalFilter={globalFilter}
+        setGlobalFilter={setGlobalFilter}
+        filters={filters}
+        filtersOpen={filtersOpen}
+        setFiltersOpen={setFiltersOpen}
+        columnFilters={columnFilters}
+        sorting={sorting}
+        setSorting={setSorting}
+        toolbar={toolbar}
+        isFiltered={isFiltered}
+        clearFilters={clearFilters}
+        emptyState={emptyState}
+        onRowClick={onRowClick}
+        rowLabel={rowLabel}
+        limit={limit}
+        setLimit={setLimit}
+        pageSize={pageSize}
+        className={className}
+      />
+    );
+  }
 
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -260,6 +305,247 @@ function DataTable({
             </Button>
           </div>
         </nav>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Phone layout: one card per row
+// ---------------------------------------------------------------------------
+
+const headerText = (column) => {
+  const meta = column.columnDef.meta || {};
+  if (meta.mobileLabel) return meta.mobileLabel;
+  return typeof column.columnDef.header === "string" ? column.columnDef.header : "";
+};
+
+/** What a column becomes on a card: title, badge, menu, hide, or a labelled line. */
+function cardRole(column, index) {
+  const meta = column.columnDef.meta || {};
+  if (meta.mobile) return meta.mobile;
+  if (column.id === "actions") return "menu";
+  if (column.id === "status") return "badge";
+  if (index === 0) return "title";
+  return "line";
+}
+
+function sortKind(column) {
+  const meta = column.columnDef.meta || {};
+  if (meta.sortKind) return meta.sortKind;
+  if (/(On|Date|At)$/.test(column.id)) return "date";
+  if (meta.align === "right") return "number";
+  return "text";
+}
+
+const SORT_WORDS = {
+  date: ["oldest first", "newest first"],
+  number: ["lowest first", "highest first"],
+  text: ["A to Z", "Z to A"],
+};
+const DEFAULT_SORT = "__default__";
+
+function PhoneList({
+  table, loading, searchable, searchLabel, searchPlaceholder, globalFilter, setGlobalFilter, filters, filtersOpen, setFiltersOpen,
+  columnFilters, sorting, setSorting, toolbar, isFiltered, clearFilters, emptyState, onRowClick, rowLabel, limit, setLimit, pageSize, className,
+}) {
+  const all = table.getPrePaginationRowModel().rows;
+  const shown = all.slice(0, limit);
+  const columns = table.getVisibleLeafColumns();
+
+  const sortOptions = [
+    { value: DEFAULT_SORT, label: "Default order" },
+    ...columns
+      .filter((c) => c.getCanSort() && headerText(c) && ["title", "line"].includes(cardRole(c, columns.indexOf(c))))
+      .flatMap((c) => {
+        const [up, down] = SORT_WORDS[sortKind(c)];
+        return [
+          { value: `${c.id}:asc`, label: `${headerText(c)}, ${up}` },
+          { value: `${c.id}:desc`, label: `${headerText(c)}, ${down}` },
+        ];
+      }),
+  ];
+  const sortValue = sorting[0] ? `${sorting[0].id}:${sorting[0].desc ? "desc" : "asc"}` : DEFAULT_SORT;
+
+  const activeFilters = columnFilters.length;
+
+
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      {searchable && (
+        <SearchInput
+          aria-label={searchLabel}
+          placeholder={searchPlaceholder}
+          value={globalFilter}
+          onChange={(e) => setGlobalFilter(e.target.value)}
+          wrapperClassName="w-full"
+        />
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {filters.length > 0 && (
+          <Button variant="outline" size="sm" className="h-10" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog">
+            <SlidersHorizontal aria-hidden="true" />
+            Filters{activeFilters ? ` · ${activeFilters}` : ""}
+          </Button>
+        )}
+        {sortOptions.length > 1 && (
+          <SimpleSelect
+            aria-label="Sort"
+            className="h-10 min-w-0 flex-1"
+            value={sortValue}
+            onValueChange={(v) => {
+              if (v === DEFAULT_SORT) return setSorting([]);
+              const [id, dir] = v.split(":");
+              setSorting([{ id, desc: dir === "desc" }]);
+            }}
+            options={sortOptions}
+          />
+        )}
+        {toolbar && <div className="flex items-center gap-2">{toolbar}</div>}
+      </div>
+      {isFiltered && (
+        <div className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+          <span aria-live="polite">{all.length} {all.length === 1 ? "match" : "matches"}</span>
+          <Button variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>
+        </div>
+      )}
+
+      {loading ? (
+        <ul className="flex flex-col gap-2" aria-busy="true">
+          {Array.from({ length: 3 }, (_, i) => (
+            <li key={i} className="flex flex-col gap-2 rounded-lg border bg-card p-4">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-3 w-56" />
+              <Skeleton className="h-3 w-32" />
+            </li>
+          ))}
+        </ul>
+      ) : all.length === 0 ? (
+        <div className="rounded-lg border bg-card">
+          {isFiltered || !emptyState ? (
+            <EmptyState
+              icon={SearchX}
+              title={isFiltered ? "No matches" : "Nothing here yet"}
+              description={isFiltered ? "Try a different search or clear the filters." : undefined}
+              action={isFiltered ? <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}
+            />
+          ) : (
+            <EmptyState {...emptyState} />
+          )}
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {shown.map((row) => {
+            const cells = row.getVisibleCells();
+            const part = (role) => cells.filter((c) => cardRole(c.column, columns.indexOf(c.column)) === role);
+            const render = (c) => flexRender(c.column.columnDef.cell, c.getContext());
+            const [title] = part("title");
+            const badges = part("badge");
+            const menus = part("menu");
+            // a line with nothing in it (no mobile number, no address) is left off the card
+            const lines = part("line").filter((c) => {
+              const v = c.getValue();
+              return !(v == null || (typeof v === "string" && !v.trim()));
+            });
+            return (
+              <li key={row.id}>
+                {/* The title is the card's button; it stretches over the whole card, so a tap anywhere opens the row.
+                    The "…" menu sits above it as its own button. */}
+                <div
+                  className={cn(
+                    "relative flex flex-col gap-2 rounded-lg border bg-card p-4 text-sm",
+                    onRowClick && "cursor-pointer transition-colors hover:bg-accent active:bg-accent has-[[data-card-open]:focus-visible]:outline-2 has-[[data-card-open]:focus-visible]:outline-ring"
+                  )}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1 font-semibold break-words [&_*]:whitespace-normal">
+                      {onRowClick ? (
+                        <button
+                          type="button"
+                          data-card-open=""
+                          onClick={() => onRowClick(row.original)}
+                          aria-label={rowLabel ? rowLabel(row.original) : undefined}
+                          className="w-full cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg"
+                        >
+                          {title && render(title)}
+                        </button>
+                      ) : (
+                        title && render(title)
+                      )}
+                    </div>
+                    {badges.map((c) => <div key={c.id} className="shrink-0">{render(c)}</div>)}
+                    {menus.map((c) => <div key={c.id} className="relative z-10 -mt-1 -mr-2 shrink-0">{render(c)}</div>)}
+                  </div>
+                  {lines.length > 0 && (
+                    <dl className="flex flex-col gap-1">
+                      {lines.map((c) => {
+                        const meta = c.column.columnDef.meta || {};
+                        const label = headerText(c.column);
+                        return (
+                          <div key={c.id} className="flex gap-3 text-[13px]">
+                            {label && <dt className="w-24 shrink-0 text-muted-foreground">{label}</dt>}
+                            <dd className={cn("min-w-0 flex-1 break-words [&_*]:whitespace-normal", cellVariant[meta.variant], meta.variant === "muted" && "text-foreground")}>
+                              {render(c)}
+                            </dd>
+                          </div>
+                        );
+                      })}
+                    </dl>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {!loading && all.length > shown.length && (
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <span className="text-[13px] text-muted-foreground" aria-live="polite">
+            Showing {shown.length} of {all.length}
+          </span>
+          <Button variant="outline" className="w-full" onClick={() => setLimit((n) => n + pageSize)}>
+            Show {Math.min(pageSize, all.length - shown.length)} more
+          </Button>
+        </div>
+      )}
+
+      {filters.length > 0 && (
+        <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <DialogContent size="sm">
+            <DialogHeader>
+              <DialogTitle>Filters</DialogTitle>
+              <DialogDescription>Show only the rows you need.</DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-4">
+              {filters.map((f) => {
+                const column = table.getColumn(f.columnId);
+                const current = column?.getFilterValue();
+                const id = `phone-filter-${f.columnId}`;
+                return (
+                  <div key={f.columnId} className="flex flex-col gap-1.5">
+                    <label htmlFor={id} className="text-[13px] font-medium">{f.label}</label>
+                    <SimpleSelect
+                      id={id}
+                      className="w-full"
+                      value={current ?? ALL}
+                      onValueChange={(v) => column?.setFilterValue(v === ALL ? undefined : v)}
+                      options={[{ value: ALL, label: `All ${f.label.toLowerCase()}` }, ...f.options]}
+                    />
+                  </div>
+                );
+              })}
+            </DialogBody>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => columnFilters.length && table.resetColumnFilters()} disabled={!activeFilters}>
+                Clear filters
+              </Button>
+              <DialogClose asChild>
+                <Button variant="navy">Show {all.length} {all.length === 1 ? "result" : "results"}</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );
