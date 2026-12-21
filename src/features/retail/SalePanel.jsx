@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Phone, ShieldCheck, FileBadge, Undo2, ChevronRight } from "lucide-react";
+import { Phone, ShieldCheck, FileBadge, Undo2, ChevronRight, Pencil, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { useAuth } from "@/app/auth";
 import { formatDate } from "@/lib/dates";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useRetailServices } from "./queries";
-import { InsuranceDialog, RegistrationDialog, CustomerReturnDialog } from "./SaleDialogs";
+import { formatAadhaar, detailsMissing } from "@/domain/customer-details";
+import { InsuranceDialog, RegistrationDialog, CustomerReturnDialog, SaleDetailsDialog } from "./SaleDialogs";
 
 function Row({ label, children }) {
   return (
@@ -50,11 +51,63 @@ function Services({ saleId, open, onOpenService }) {
   );
 }
 
+/** Customer details (kept on the customer) and the sale's nominee and RTO code. */
+function SaleDetails({ sale, canEdit, onEdit }) {
+  const c = sale.customer ?? {};
+  const missing = detailsMissing(sale);
+  return (
+    <section aria-labelledby="sale-details" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <Heading level={3} id="sale-details">Customer and nominee</Heading>
+        {canEdit && !missing && (
+          <Button variant="outline" onClick={onEdit}>
+            <Pencil aria-hidden="true" />
+            Edit details
+          </Button>
+        )}
+      </div>
+      {missing ? (
+        <div className="flex flex-col items-start gap-3 rounded-md border border-dashed px-3 py-3">
+          <Text variant="small" tone="muted">
+            Details missing. This sale was recorded before address, Aadhaar, nominee and RTO code were taken.
+          </Text>
+          {canEdit && (
+            <Button variant="outline" onClick={onEdit}>
+              <Plus aria-hidden="true" />
+              Add details
+            </Button>
+          )}
+        </div>
+      ) : (
+        <dl className="rounded-md border px-3">
+          <Row label="Address">
+            <span className="whitespace-pre-line">{c.address}</span>
+            {c.pincode && <> · {c.pincode}</>}
+          </Row>
+          <Row label="Guardian">{c.guardianRelation} {c.guardianName}</Row>
+          <Row label="Date of birth">{formatDate(c.dob)}</Row>
+          <Row label="Aadhaar no."><Mono>{formatAadhaar(c.aadhaar)}</Mono></Row>
+          <Row label="PAN">{c.pan ? <Mono>{c.pan}</Mono> : <span className="text-muted-foreground">Not given</span>}</Row>
+          <Row label="Secondary mobile">
+            {c.altMobile ? (
+              <a href={`tel:+91${c.altMobile}`} className="inline-flex items-center gap-1 text-brand-orange-deep underline-offset-4 hover:underline">
+                <Phone aria-hidden="true" className="size-3.5" />+91 {c.altMobile.slice(0, 5)} {c.altMobile.slice(5)}
+              </a>
+            ) : <span className="text-muted-foreground">Not given</span>}
+          </Row>
+          <Row label="Nominee">{sale.nomineeName} · {sale.nomineeRelation} · born {formatDate(sale.nomineeDob)}</Row>
+          <Row label="RTO office"><Mono>{sale.rtoCode}</Mono></Row>
+        </dl>
+      )}
+    </section>
+  );
+}
+
 /** One sale: vehicle, invoice, payment, paperwork and services. Paperwork in order: insurance, then registration. */
 export function SalePanel({ saleId, onClose, sales }) {
   const { profile, access } = useAuth();
   const navigate = useNavigate();
-  const [action, setAction] = React.useState(null); // insurance | registration | return
+  const [action, setAction] = React.useState(null); // insurance | registration | return | details
   const current = sales.find((r) => r.id === saleId);
   const s = useLastDefined(current);
   if (!s) return null;
@@ -88,6 +141,8 @@ export function SalePanel({ saleId, onClose, sales }) {
               <Row label="Payment">{s.paymentMethod === "finance" ? `Finance · ${s.financierName}` : "Cash"}</Row>
               {profile.role === "admin" && <Row label="Executive">{s.ownerName}</Row>}
             </dl>
+
+            <SaleDetails sale={s} canEdit={active && canWrite} onEdit={() => setAction("details")} />
 
             <section aria-labelledby="sale-paperwork" className="flex flex-col gap-2">
               <Heading level={3} id="sale-paperwork">Paperwork</Heading>
@@ -139,6 +194,7 @@ export function SalePanel({ saleId, onClose, sales }) {
       <InsuranceDialog open={action === "insurance"} onOpenChange={closeAction} sale={s} />
       <RegistrationDialog open={action === "registration"} onOpenChange={closeAction} sale={s} />
       <CustomerReturnDialog open={action === "return"} onOpenChange={closeAction} sale={s} />
+      <SaleDetailsDialog open={action === "details"} onOpenChange={closeAction} sale={s} sales={sales} />
     </>
   );
 }

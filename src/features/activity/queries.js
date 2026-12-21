@@ -40,6 +40,7 @@ const ACTIONS = {
   retailed: { kind: "sales", label: "Retailed" },
   insurance_saved: { kind: "sales", label: "Insurance saved" },
   registration_saved: { kind: "sales", label: "Registration saved" },
+  sale_details_saved: { kind: "sales", label: "Sale details saved" },
   retail_returned: { kind: "sales", label: "Bike returned" },
   booking_created: { kind: "bookings", label: "Booking made" },
   booking_cancelled: { kind: "bookings", label: "Booking cancelled" },

@@ -19,3 +19,12 @@ export const formatDate = (value) => {
 
 /** Same day next year, used for renewals. */
 export const plusOneYear = (date) => (date ? addYears(date, 1) : null);
+
+/** Typed "DD/MM/YYYY" -> Date, or null when it isn't a real date. */
+export const parseDMY = (text) => {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(text ?? "").trim());
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(y, mo - 1, d);
+  return date.getFullYear() === y && date.getMonth() === mo - 1 && date.getDate() === d ? date : null;
+};

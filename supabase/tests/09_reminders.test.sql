@@ -23,7 +23,7 @@ select public.create_enquiry('50000000-0000-0000-0000-000000000001', null, '4000
 select public.create_booking((select id from public.enquiries where customer_id = '50000000-0000-0000-0000-000000000001' and status = 'open'),
                              '40000000-0000-0000-0000-000000000003', 'Pearl White', null, '70000000-0000-0000-0000-0000000000c2');
 select public.record_retail((select id from public.bookings where vehicle_id = '70000000-0000-0000-0000-0000000000c2'),
-                            'INV-RM1', public.today_ist() - 40, 'cash');
+                            'INV-RM1', public.today_ist() - 40, 'cash', p_details => tests.details());
 -- clear the stock-arrival messages so only reminders are counted
 select tests.login(null);
 delete from public.notifications where reminder_on is null;

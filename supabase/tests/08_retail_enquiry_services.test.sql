@@ -15,7 +15,7 @@ select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0
 select is((select status from public.enquiries where id = '60000000-0000-0000-0000-000000000001'), 'booked',
   'Before retail the enquiry is Booked');
 select lives_ok($$ select public.record_retail((select id from public.bookings where vehicle_id = '70000000-0000-0000-0000-0000000000f8'),
-                            'INV-S1', public.today_ist() - 40, 'cash') $$, 'Exec retails the booking');
+                            'INV-S1', public.today_ist() - 40, 'cash', p_details => tests.details()) $$, 'Exec retails the booking');
 create temp table s1 as select id from public.retails where invoice_no = 'INV-S1';
 grant select on s1 to authenticated;
 

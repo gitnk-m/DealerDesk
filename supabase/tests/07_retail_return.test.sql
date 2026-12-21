@@ -12,7 +12,7 @@ select tests.login('30000000-0000-0000-0000-0000000000a2');
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003',
                              'Pearl White', null, '70000000-0000-0000-0000-0000000000f1');
 select public.record_retail((select id from public.bookings where vehicle_id = '70000000-0000-0000-0000-0000000000f1'),
-                            'INV-R1', public.today_ist() - 20, 'cash');
+                            'INV-R1', public.today_ist() - 20, 'cash', p_details => tests.details());
 select public.save_insurance((select id from public.retails where invoice_no = 'INV-R1'), 'New India', 'pol-1', public.today_ist() - 20);
 create temp table r1 as select id from public.retails where invoice_no = 'INV-R1';
 grant select on r1 to authenticated;
@@ -62,7 +62,7 @@ select lives_ok($$ select public.create_booking(
   'The returned bike can be booked again');
 select lives_ok($$ select public.record_retail(
     (select id from public.bookings where vehicle_id = '70000000-0000-0000-0000-0000000000f1' and status = 'vehicle_blocked'),
-    'INV-R2', public.today_ist(), 'cash') $$, 'And retailed again');
+    'INV-R2', public.today_ist(), 'cash', p_details => tests.details()) $$, 'And retailed again');
 select is((select count(*)::int from public.retails where vehicle_id = '70000000-0000-0000-0000-0000000000f1'), 2,
   'The bike now has two sales: the returned one and the new one');
 select is((select returned_by_customer from public.vehicles where id = '70000000-0000-0000-0000-0000000000f1'), true,

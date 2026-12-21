@@ -11,9 +11,10 @@ import { Text } from "@/components/ui/typography";
 import { toast } from "@/components/ui/toaster";
 import { toISODate, fromISODate } from "@/lib/dates";
 import { useRetailChange, cleanReg, REGISTRATION } from "./queries";
+import { SaleDetailsSections, detailsFrom, validateDetails, toDetails, lastRtoCode } from "./DetailsFields";
 
 /** One small form: fields, validation, save. `fields` render the inputs; validate returns { field: message }. */
-function SaleForm({ open, onOpenChange, title, description, submitLabel, destructive, initial, validate, save, done, children }) {
+function SaleForm({ open, onOpenChange, title, description, submitLabel, destructive, initial, validate, save, done, size = "sm", children }) {
   const change = useRetailChange();
   const [values, setValues] = React.useState(initial);
   const [errors, setErrors] = React.useState({});
@@ -46,7 +47,7 @@ function SaleForm({ open, onOpenChange, title, description, submitLabel, destruc
   }
   return (
     <Dialog open={open} onOpenChange={change.isPending ? undefined : onOpenChange}>
-      <DialogContent size="sm">
+      <DialogContent size={size}>
         <form onSubmit={submit} noValidate className="contents">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
@@ -109,16 +110,49 @@ export function RegistrationDialog({ open, onOpenChange, sale }) {
       title="Save registration"
       description={`${sale.customerName} · ${sale.chassisNo}`}
       submitLabel="Save registration"
-      initial={{ reg: "" }}
-      validate={(v) => (REGISTRATION.test(cleanReg(v.reg)) ? {} : { reg: "Enter a valid registration number, like TN25AB1234." })}
+      initial={{ reg: sale.rtoCode ?? "" }}
+      validate={(v) => {
+        const reg = cleanReg(v.reg);
+        if (!REGISTRATION.test(reg)) return { reg: "Enter a valid registration number, like TN25AB1234." };
+        if (sale.rtoCode && !reg.startsWith(sale.rtoCode)) return { reg: `The registration number must start with the RTO code ${sale.rtoCode}.` };
+        return {};
+      }}
       save={(d, v) => d.retails.saveRegistration(sale.id, cleanReg(v.reg))}
       done="Registration saved. Paperwork complete."
     >
       {({ values, set, errors }) => (
-        <FormField label="Registration no." required hint="For example TN25AB1234. Spaces and hyphens are removed." error={errors.reg} id="sale-reg">
+        <FormField
+          label="Registration no."
+          required
+          hint={sale.rtoCode ? `Starts with the RTO code ${sale.rtoCode}. Spaces and hyphens are removed.` : "For example TN25AB1234. Spaces and hyphens are removed."}
+          error={errors.reg}
+          id="sale-reg"
+        >
           <Input value={values.reg} onChange={(e) => set("reg")(e.target.value)} maxLength={16} className="font-mono uppercase" autoComplete="off" autoFocus />
         </FormField>
       )}
+    </SaleForm>
+  );
+}
+
+/** Add (sales recorded before details were taken) or correct the customer and nominee details. */
+export function SaleDetailsDialog({ open, onOpenChange, sale, sales = [] }) {
+  if (!sale) return null;
+  const adding = !sale.nomineeName;
+  return (
+    <SaleForm
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={adding ? "Add sale details" : "Edit sale details"}
+      description={`${sale.customerName} · ${sale.chassisNo}. Customer details are saved on the customer too.`}
+      submitLabel="Save details"
+      initial={detailsFrom(sale.customer, sale, lastRtoCode(sales))}
+      validate={(v) => validateDetails(v, { mobile: sale.customerMobile })}
+      save={(d, v) => d.retails.saveDetails(sale.id, toDetails(v))}
+      done="Sale details saved"
+    >
+      {({ values, set, errors }) => <SaleDetailsSections values={values} set={set} errors={errors} idPrefix="sale-" />}
     </SaleForm>
   );
 }

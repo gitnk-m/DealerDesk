@@ -1,10 +1,11 @@
 import { Phone, Pencil, Plus, ChevronRight } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Heading, Text } from "@/components/ui/typography";
+import { Heading, Mono, Text } from "@/components/ui/typography";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
 import { DueLabel } from "@/features/enquiries/DueLabel";
+import { formatAadhaar } from "@/domain/customer-details";
 
 function Row({ label, children }) {
   return (
@@ -33,7 +34,24 @@ export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales =
                 +91 {customer.mobile}
               </a>
             </Row>
-            {customer.address && <Row label="Address"><span className="whitespace-pre-line">{customer.address}</span></Row>}
+            {customer.altMobile && (
+              <Row label="Secondary mobile">
+                <a href={`tel:+91${customer.altMobile}`} className="inline-flex items-center gap-1.5 text-brand-orange-deep underline-offset-4 hover:underline">
+                  <Phone aria-hidden="true" className="size-3.5" />
+                  +91 {customer.altMobile.slice(0, 5)} {customer.altMobile.slice(5)}
+                </a>
+              </Row>
+            )}
+            {(customer.address || customer.pincode) && (
+              <Row label="Address">
+                <span className="whitespace-pre-line">{customer.address}</span>
+                {customer.pincode && <>{customer.address ? " · " : ""}{customer.pincode}</>}
+              </Row>
+            )}
+            {customer.guardianName && <Row label="Guardian">{customer.guardianRelation} {customer.guardianName}</Row>}
+            {customer.dob && <Row label="Date of birth">{formatDate(customer.dob)}</Row>}
+            {customer.aadhaar && <Row label="Aadhaar no."><Mono>{formatAadhaar(customer.aadhaar)}</Mono></Row>}
+            {customer.pan && <Row label="PAN"><Mono>{customer.pan}</Mono></Row>}
             {customer.notes && <Row label="Notes"><span className="whitespace-pre-line">{customer.notes}</span></Row>}
             {showOwner && <Row label="Executive">{customer.ownerName}</Row>}
           </dl>

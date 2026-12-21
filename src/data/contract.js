@@ -64,6 +64,20 @@
  * @property {string} password              at least 8 characters
  * @property {string} [mobile]
  *
+ * @typedef {Object} SaleDetails          taken at retail; all required except pan and altMobile
+ * @property {string} address
+ * @property {string} pincode             6 digits
+ * @property {"S/O"|"D/O"|"W/O"|"C/O"} guardianRelation
+ * @property {string} guardianName
+ * @property {string} dob                 "YYYY-MM-DD", 18 or older
+ * @property {string} aadhaar             12 digits, checksum checked
+ * @property {string} [pan]               ABCDE1234F
+ * @property {string} [altMobile]         10 digits, not the main mobile
+ * @property {string} nomineeName
+ * @property {string} nomineeRelation     Spouse, Father, Mother, Son, Daughter, Brother, Sister or Other
+ * @property {string} nomineeDob          "YYYY-MM-DD"
+ * @property {string} rtoCode             RTO office code, like TN25
+ *
  * @typedef {Object} UserWithCount        a login with how many customers it owns
  * @property {string} id
  * @property {Role} role
@@ -184,7 +198,7 @@
  * @property {Object} customers
  * @property {() => Promise<Customer[]>} customers.list                      executive: own; admin: all
  * @property {(ownerId: string) => Promise<Object[]>} customers.listByOwner
- * @property {(id: string, version: number, c: {name, mobile, address, notes}) => Promise<void>} customers.update
+ * @property {(id: string, version: number, c: {name, mobile, address, notes, pincode?, guardianRelation?, guardianName?, dob?, aadhaar?, pan?, altMobile?}) => Promise<void>} customers.update
  * @property {(customerId: string, toOwnerId: string, reason: string) => Promise<void>} customers.move        Admin only
  * @property {(fromOwnerId: string, toOwnerId: string, reason: string) => Promise<number>} customers.moveAll  Admin only
  * @property {PartnerList} vendors
@@ -211,7 +225,8 @@
  * @property {Object} retails
  * @property {() => Promise<Object[]>} retails.list                         executive: own; admin: all; returned included
  * @property {(retailId: string) => Promise<Object[]>} retails.services     service schedule with status
- * @property {(bookingId: string, r: {invoiceNo, retailDate, paymentMethod: "cash"|"finance", financierId?}) => Promise<string>} retails.record
+ * @property {(bookingId: string, r: {invoiceNo, retailDate, paymentMethod: "cash"|"finance", financierId?, details: SaleDetails}) => Promise<string>} retails.record
+ * @property {(retailId: string, details: SaleDetails) => Promise<void>} retails.saveDetails   active sale; owner or admin
  * @property {(retailId: string, i: {insurer, policyNo, insuranceStart}) => Promise<void>} retails.saveInsurance
  * @property {(retailId: string, registrationNo: string) => Promise<void>} retails.saveRegistration   after insurance
  * @property {(retailId: string, returnedOn: string, reason: string) => Promise<void>} retails.returnFromCustomer   Admin only

@@ -124,8 +124,14 @@ stateDiagram-v2
 1. **Retail:** record invoice no., retail date and **payment method**, as references only with no amount. The vehicle becomes **Retailed** and is **added to the customer's profile** ("My vehicles").
    - **Payment method** is required: **Cash** (the customer pays in full, by any means) or **Finance**.
    - If **Finance**, the **financier** is required and is picked from the dealer's financier list. Nothing else is entered: no amounts, no loan number.
+   - **Customer and nominee details** are required at retail (*approved 21/12/2026, built*):
+     - **On the customer** (kept for their next purchase, and pre-filled from it): address with a separate **6-digit pincode**; **guardian** as S/O, D/O, W/O or C/O plus a name; **date of birth** (18 or older); **Aadhaar** (12 digits, checked for typing mistakes, stored and shown in full); **PAN** (optional, like ABCDE1234F); **secondary mobile** (optional, different from the main one).
+     - **On the sale:** the **nominee** for the insurance (name; relation: Spouse, Father, Mother, Son, Daughter, Brother, Sister or Other; date of birth) and the **RTO office code**, like TN25 (pre-filled with the code the person used last).
+     - The sale's Executive or the Admin can correct them from the sale while it is active. **Edit customer** shows the customer fields too, optional there.
+     - Sales recorded before this change show **Details missing** with an **Add details** button. Nothing forces them.
+     - Aadhaar and PAN are seen only by those who can see the customer (owner Executive, Admin, Master) and are **never written to the activity log or notifications**. Storing full Aadhaar numbers carries UIDAI/DPDP duties: take the customer's consent and use it only for registration and insurance.
 2. **Insurance pending:** the app keeps notifying until insurance details are entered (insurer, policy no., start date). These are typed in, with no file upload.
-3. **Registration pending:** only after insurance is in (this order is fixed), the app keeps notifying until the **registration number** is entered.
+3. **Registration pending:** only after insurance is in (this order is fixed), the app keeps notifying until the **registration number** is entered. It must start with the sale's RTO office code (the box starts with it filled in).
 4. When both are done, the vehicle's paperwork is complete.
 
 ```

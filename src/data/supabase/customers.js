@@ -8,7 +8,7 @@ export const customers = {
   /** Customers the user may see (an executive: their own; an admin: everyone's), by name. */
   async list() {
     const rows = await run(
-      supabase.from("customers").select("id, owner_id, name, mobile, address, notes, created_at, version, owner:profiles(full_name)")
+      supabase.from("customers").select("id, owner_id, name, mobile, address, notes, pincode, guardian_relation, guardian_name, dob, aadhaar, pan, alt_mobile, created_at, version, owner:profiles(full_name)")
         .is("deleted_at", null).order("name")
     );
     return rows.map(flat);
@@ -18,12 +18,16 @@ export const customers = {
   listByOwner: (ownerId) =>
     run(supabase.from("customers").select("id, name, mobile").eq("owner_id", ownerId).is("deleted_at", null).order("name")),
 
-  /** Owner or admin: change name, mobile, address or notes. */
-  async update(id, version, { name, mobile, address, notes }) {
+  /** Owner or admin: change name, mobile, address, notes and the details taken at retail (all optional here). */
+  async update(id, version, { name, mobile, address, notes, pincode, guardianRelation, guardianName, dob, aadhaar, pan, altMobile }) {
     let rows;
     try {
       rows = await run(
-        supabase.from("customers").update({ name, mobile, address: address || null, notes: notes || null })
+        supabase.from("customers").update({
+          name, mobile, address: address || null, notes: notes || null,
+          pincode: pincode || null, guardian_relation: guardianRelation || null, guardian_name: guardianName || null,
+          dob: dob || null, aadhaar: aadhaar || null, pan: pan || null, alt_mobile: altMobile || null,
+        })
           .eq("id", id).eq("version", version).select("id")
       );
     } catch (e) {

@@ -79,9 +79,9 @@ select is((select status from public.vehicles where id = '70000000-0000-0000-000
 
 -- ---------- Retail, insurance, registration (Exec One) ----------
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select throws_ok($$ select public.record_retail((select id from public.bookings limit 1), 'INV-1', public.today_ist() + 1, 'cash') $$,
+select throws_ok($$ select public.record_retail((select id from public.bookings limit 1), 'INV-1', public.today_ist() + 1, 'cash', p_details => tests.details()) $$,
   '23514', 'The retail date can''t be in the future.', 'Retail date cannot be in the future');
-select lives_ok($$ select public.record_retail((select id from public.bookings limit 1), 'inv-1001', public.today_ist() - 40, 'finance', '46000000-0000-0000-0000-00000000000a') $$, 'Executive records the retail');
+select lives_ok($$ select public.record_retail((select id from public.bookings limit 1), 'inv-1001', public.today_ist() - 40, 'finance', '46000000-0000-0000-0000-00000000000a', p_details => tests.details()) $$, 'Executive records the retail');
 select is((select status from public.vehicles where id = '70000000-0000-0000-0000-000000000001'), 'retailed', 'Vehicle is retailed');
 select is((select paperwork_status from public.retails), 'insurance_pending', 'Paperwork starts at "insurance pending"');
 select is((select count(*)::int from public.vehicle_services), 2, 'Services are created from the model''s schedule');

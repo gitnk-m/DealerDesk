@@ -12,6 +12,19 @@ end $$;
 grant usage on schema tests to authenticated;
 grant execute on function tests.login(uuid) to authenticated;
 
+-- Valid customer and nominee details for record_retail / save_sale_details. Pass changes to override a field.
+create or replace function tests.details(p_changes jsonb default '{}'::jsonb) returns jsonb language sql as $$
+  select jsonb_build_object(
+    'address', '12, Gandhi Road, Arani', 'pincode', '632301',
+    'guardian_relation', 'S/O', 'guardian_name', 'Kumar R',
+    'dob', (public.today_ist() - interval '30 years')::date::text,
+    'aadhaar', '200415225920', 'pan', null, 'alt_mobile', null,
+    'nominee_name', 'Lakshmi K', 'nominee_relation', 'Spouse',
+    'nominee_dob', (public.today_ist() - interval '28 years')::date::text,
+    'rto_code', 'TN25') || p_changes
+$$;
+grant execute on function tests.details(jsonb) to authenticated;
+
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'master@dealerdesk.test'),
   ('30000000-0000-0000-0000-0000000000a1', 'admin@a.test'),
