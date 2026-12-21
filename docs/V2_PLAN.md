@@ -1,6 +1,6 @@
 # DealerDesk version 2: spare parts and workshop (draft for discussion)
 
-Status: **draft, 20/12/2026.** This describes how version 2 would work, as workflow and screens only. Nothing is decided or scheduled until the owner approves it. The open questions at the end need answers first.
+Status: **draft, 20/12/2026; decisions added 21/12/2026.** This describes how version 2 would work, as workflow and screens only. Nothing is scheduled until the owner approves it. Section 6 lists what is decided and what is still open.
 
 ## 1. What version 2 adds
 
@@ -29,23 +29,23 @@ They connect to version 1:
   - **unit** (piece, set, litre)
   - **rack/bin location** (optional)
   - **reorder level**: when stock falls to this number, the part is "Low stock"
-  - **selling price**: see open question 1
+  - **selling price**: one current price, edited by Admin when it changes. Each bill keeps the price it was sold at, so old bills never change
 - Parts can be hidden when no longer sold, but never deleted, so their history stays.
 
 ### 2.2 Parts arriving (stock in)
 
 1. Parts arrive from a vendor (the same vendor list as bikes, which gains a "supplies parts" option).
-2. Admin (or the parts person, see question 3) records a **parts receipt**: vendor, vendor's invoice number, date received, then one line per part with the quantity.
+2. Admin (or the parts person, if that role is added: see section 6) records a **parts receipt**: vendor, vendor's invoice number, date received, then one line per part with the quantity.
 3. Stock goes up for each part. Every movement is kept in the part's **stock history** (in, sold, used on job card, returned, adjusted), so the current stock can always be explained.
 
-**Corrections:** when a physical count doesn't match, or parts are damaged, Admin records an **adjustment** with a reason (count correction, damaged, lost, returned to vendor). Adjustments are written to the activity log.
+**Corrections:** when a physical count doesn't match, or parts are damaged, Admin records an **adjustment** with a reason (count correction, damaged, lost, returned to vendor). Adjustments are written to the activity log. There is no separate stock-take screen; adjustments are enough.
 
 ### 2.3 Counter sale of parts
 
-1. Open **New parts sale**. Add the customer by mobile number: an existing customer is found automatically, otherwise a name and mobile are entered. A sale without customer details is allowed for small cash sales (see question 4).
-2. Add parts by searching part number or name. The screen shows stock in hand, and doesn't allow selling more than that (see question 5).
+1. Open **New parts sale**. Add the customer by mobile number: an existing customer is found automatically, otherwise a name and mobile are entered. A sale without customer details is allowed: the bill shows **Walk-in customer**.
+2. Add parts by searching part number or name. The screen shows stock in hand. Selling more than that is **blocked** until the missing receipt or an adjustment is entered.
 3. Choose the payment: cash, UPI or card.
-4. Save. This gives a **bill number** (per dealer, in sequence), stock goes down, and the bill can be printed or shared (see question 2).
+4. Save. This gives a **bill number** (per dealer, in sequence) and stock goes down. The bill is a **simple bill**, with parts, quantities, prices and the total but no GST breakdown, and it can be printed or shared.
 5. **Returns:** a bill can take back some or all of its parts within a set number of days. The parts go back into stock, and the return is logged.
 
 ### 2.4 Service: the job card
@@ -54,27 +54,29 @@ They connect to version 1:
 - Search by **registration number, chassis number or mobile number**.
   - **Found, sold by this dealer:** shows the customer, the bike, the next scheduled service (e.g. "2nd free service, due 14/01/2027") and the service history.
   - **Found, serviced here before (sold elsewhere):** shows its history.
-  - **Not found:** add the bike quickly (registration, model from the catalogue or typed in, colour, customer name and mobile).
+  - **Not found:** add it as an outside bike. **Registration, chassis and engine numbers are all required**, plus the model (from the catalogue or typed in), colour, and the customer's name and mobile.
 - Open a **job card** with:
   - **kilometre reading**
   - **job type**: Free service, Paid service, Repair, Accident, Warranty
   - **customer's complaints**: typed, one per line
   - **promised date and time**
-  - **assigned mechanic**: see question 3
+  - Mechanics are **not recorded** on the job card.
 - If a scheduled service is due or overdue, the job card is linked to it automatically. The person at the desk can change this.
 
 **2. Work in progress**
 - **Work done:** lines such as "General service", "Brake adjustment", "Clutch cable replaced", each with a labour charge (or none for free work).
-- **Parts used:** chosen from the parts list, and they come out of stock when added. A part taken off the job card goes back into stock.
+- **Parts used:** chosen from the parts list, and they come out of stock when added. Using more than the stock in hand is **blocked**, the same as at the counter. A part taken off the job card goes back into stock.
 - **Notes for the customer:** e.g. "Front tyre wearing out, change within 1,000 km".
 - **Status:** Open → In progress → Ready for delivery.
 
 **3. Delivery (closing)**
-- Bill the customer for the parts and labour that aren't free (see question 2).
+- Bill the customer for the parts and labour that aren't free, with a **simple bill** (no GST breakdown).
 - Record the payment.
 - Mark the job card **Delivered**. It can't be changed after that, except by Admin, and that change is logged.
 - If it was linked to a scheduled service, that service becomes **Done**, with the date and kilometre reading from the job card.
 - The bike's next service due is shown on the delivery slip.
+
+**Walk-in only:** there are no service appointments in version 2. Customers are called from the Services list and come in when they can.
 
 **Customer calls stay as they are:** the Services screen from version 1 still lists who to call. It gains a "came in" shortcut that opens a job card for that bike.
 
@@ -123,7 +125,7 @@ New items in the sidebar, as a new **Workshop and parts** group:
 | Reopen a delivered job card | Yes | No | No | No |
 | See a bike's service history | Yes | Own customers | Yes | No |
 
-Version 1's rule that executives see only their own customers stays for sales. Workshop staff need to see any bike that comes in, so service history would be visible to the workshop whoever owns the customer. See question 3.
+Version 1's rule that executives see only their own customers stays for sales. Workshop staff need to see any bike that comes in, so service history would be visible to the workshop whoever owns the customer. This is still open: see section 6.
 
 ## 5. Links between the parts
 
@@ -152,19 +154,29 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 - A scheduled service can be closed by at most one job card.
 - Stock is always the sum of its movements: received, sold, used on job cards, returned and adjusted.
 
-## 6. Open questions (to answer before planning the build)
+## 6. Decisions and open questions
 
-1. **Money.** Version 1 keeps no money amounts. Parts sales and job cards need prices, labour charges, totals and payments. Do we now keep money in the app, at least for parts and workshop bills?
-2. **Bills and tax.** Do bills need to be **GST tax invoices** (GSTIN, HSN codes, tax split)? Or are they simple estimates while the real invoice is made in Tally or the OEM system? Is a printed **A4 job card** needed (the brand guidelines mention one)?
-3. **New roles.** Should we add **Service staff** and **Parts staff** logins, and do they count toward the 5-executive limit or have their own limit? Are mechanics logins, or just names picked on a job card?
-4. **Walk-in parts customers.** Can a counter sale be made without a customer name and mobile?
-5. **Selling more than the stock shown.** Block it, or allow it with a warning (in case a receipt wasn't entered yet)?
-6. **Outside bikes.** For bikes not sold here, is a registration number enough, or do we also need chassis and engine numbers?
-7. **Warranty jobs.** Do warranty claims to the maker need tracking (claim number, status), or only the job type "Warranty"?
-8. **Parts prices.** One selling price per part, or prices that change by date (new price list from the maker)?
-9. **Bookings for service.** Do customers book a service slot in advance, or do they just walk in?
-10. **Stock count.** Is a periodic full stock count (stock-take) screen needed, or are adjustments enough?
-11. **Customer messages.** Should "Bike ready for delivery" messages be sent by SMS or WhatsApp? That depends on the messaging work planned for a later version.
+### Decided (21/12/2026)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Money in the app | **Everywhere.** Version 2 keeps money amounts for parts bills and job cards, and **also adds them to bike bookings and sales** (for example price, down payment and finance amount). This reverses version 1's "no money amounts" rule, so the bike-sale money details need their own plan. |
+| 2 | Kind of bill | **Simple bill first:** parts, labour and total, without a GST breakdown. The tax invoice stays in Tally or the maker's system for now. |
+| 3 | Mechanics on job cards | **Not recorded.** |
+| 4 | Walk-in parts customers | **Allowed**, and the bill shows "Walk-in customer". |
+| 5 | Using more than the stock shown | **Blocked** until the receipt or an adjustment is entered. |
+| 6 | Outside bikes | **Registration, chassis and engine numbers** are all required. |
+| 7 | Parts prices | **One current price per part.** Bills keep the price they were sold at. |
+| 8 | Service appointments | **Walk-in only** for now. |
+| 9 | Stock count | **Adjustments are enough**, with no stock-take screen. |
+| 10 | "Bike ready" messages | **Later**, with the SMS/WhatsApp work. Staff call from the job card for now. |
+
+### Still open
+
+- **New roles (to discuss later):** whether to add Service and Parts staff logins, or a combined Workshop role. The question includes whether they count toward the 5-executive limit, and whether workshop staff may see any bike's service history whatever customer owns it. Section 4's table stays a proposal until then.
+- **Warranty jobs:** whether marking the job type "Warranty" is enough, or whether claims with the maker (claim number, status) need tracking.
+- **Money in bike sales:** what amounts to keep (ex-showroom price, discounts, accessories, insurance and registration charges, down payment, finance amount), and whether payments are tracked as receipts.
+- **Printed job card:** whether an A4 job card print is needed, which the brand guidelines mention.
 
 ## 7. Not in version 2 (unless decided otherwise)
 
@@ -172,5 +184,8 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 - Barcode scanning.
 - Online payments.
 - Accounts and Tally export.
+- GST tax invoices (simple bills first).
+- Service appointments.
+- Stock-take screen.
 - Mechanic pay or incentives.
 - The storage-saving items discussed on 20/12/2026: activity log retention, cleaning up old notifications and reviewing unused indexes. These would be planned separately, together with moving to the Supabase Pro plan and backups.
