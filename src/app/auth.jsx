@@ -33,9 +33,7 @@ export function AuthProvider({ children }) {
   });
 
   const signIn = React.useCallback(async (credentials) => {
-    const s = await data.auth.signIn(credentials);
-    data.auth.recordLogin().catch(() => {}); // a disabled login is refused here; the profile check shows why
-    return s;
+    return data.auth.signIn(credentials);
   }, []);
 
   const signOut = React.useCallback(async () => {

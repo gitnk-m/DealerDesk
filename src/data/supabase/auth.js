@@ -33,7 +33,4 @@ export const auth = {
     }
     await run(supabase.auth.updateUser({ password: newPassword }));
   },
-  async recordLogin() {
-    await run(supabase.rpc("record_login"));
-  },
 };

@@ -258,10 +258,10 @@ flowchart LR
   - creates and status changes: enquiry lost or booked, vehicle blocked or released, retail, insurance, registration, service done
   - user changes: Executive added, disabled or re-enabled, password reset
   - Master opening a dealer's data (**visible to Master only**, hidden from the dealer's Admin)
-  - logins
+  - Sign-ins are **not** logged (*decided 21/12/2026*): they were most of the log's growth and told the dealer little. Entries written before then were deleted.
 
 ### Activity log screen — *approved 20/12/2026, built*
-- **Admin** (Manage → Activity log): the dealership's entries, newest first. Each line shows when, what happened, who did it, and its kind (Sales, Bookings, Stock, Services, Users and logins, Settings). Filters: dates (last 30 days to start with), kind and person. Tapping an entry opens its record where there is one. Changes made by Master (e.g. a renewal) show **DealerDesk** as the person.
+- **Admin** (Manage → Activity log): the dealership's entries, newest first. Each line shows when, what happened, who did it, and its kind (Sales, Bookings, Stock, Services, Users, Settings). Filters: dates (last 30 days to start with), kind and person. Tapping an entry opens its record where there is one. Changes made by Master (e.g. a renewal) show **DealerDesk** as the person.
 - **Master** (Activity log): every dealer, with a Dealer filter and column, including DealerDesk's own visits. Each dealer's page shows its 10 latest entries, with a link to see all.
 - Entries load 200 at a time; "Load older entries" fetches more. There is no export.
 

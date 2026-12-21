@@ -29,7 +29,7 @@ export const KINDS = {
   bookings: { label: "Bookings", tone: "info" },
   stock: { label: "Stock", tone: "warning" },
   services: { label: "Services", tone: "info" },
-  people: { label: "Users and logins", tone: "neutral" },
+  people: { label: "Users", tone: "neutral" },
   settings: { label: "Settings", tone: "neutral" },
   dealerdesk: { label: "DealerDesk", tone: "destructive" },
   other: { label: "Other", tone: "neutral" },
@@ -50,7 +50,6 @@ const ACTIONS = {
   vehicle_returned_to_vendor: { kind: "stock", label: "Returned to vendor" },
   service_done: { kind: "services", label: "Service done" },
   service_skipped: { kind: "services", label: "Service skipped" },
-  login: { kind: "people", label: "Signed in" },
   user_added: { kind: "people", label: "User added" },
   user_enabled: { kind: "people", label: "User turned on" },
   user_disabled: { kind: "people", label: "User turned off" },
@@ -80,7 +79,7 @@ export function entryLink(e, role) {
     case "customer": return id && `/customers?open=${id}`;
     case "vehicle": return id && `/stock?open=${id}`;
     case "model": return "/catalogue";
-    case "profile": return e.action === "login" ? null : "/users";
+    case "profile": return "/users";
     case "dealer": return e.action === "service_reminder_changed" ? "/services" : null;
     default: return null;
   }

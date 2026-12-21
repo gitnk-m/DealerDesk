@@ -486,7 +486,7 @@ begin
           'MDEMO26A' || lpad(v_n::text, 9, '0'), 'DMENG' || lpad(v_n::text, 7, '0'), d, v_admin.id);
 
   -- ---------------------------------------------------------------------------------------------
-  -- 7. A customer moved between executives, and recent sign-ins
+  -- 7. A customer moved between executives
   -- ---------------------------------------------------------------------------------------------
   insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, details, created_at)
   select v_dealer, v_admin.id, 'admin', 'customer_moved', 'customer', c.id,
@@ -494,13 +494,6 @@ begin
          jsonb_build_object('from_owner_id', v_owners[3], 'to_owner_id', v_owners[1]),
          ((d - 30) + time '10:00') at time zone 'Asia/Kolkata'
     from public.customers c where c.dealer_id = v_dealer and c.name = 'Manoj Kumar';
-
-  for i in 1 .. 4 loop
-    insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, created_at)
-    select v_dealer, v_owners[i], v_roles[i], 'login', 'profile', v_owners[i], format('%s signed in', v_names[i]),
-           ((d - g) + (time '09:00' + make_interval(mins => 7 * i))) at time zone 'Asia/Kolkata'
-      from generate_series(1, 6) g;
-  end loop;
 
   -- ---------------------------------------------------------------------------------------------
   -- 8. Switch the triggers back on

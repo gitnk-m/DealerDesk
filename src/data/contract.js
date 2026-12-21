@@ -167,7 +167,6 @@
  * @property {() => Promise<void>} auth.signOut
  * @property {() => Promise<Session|null>} auth.getSession
  * @property {(cb: (session: Session|null) => void) => (() => void)} auth.onAuthChange   returns unsubscribe
- * @property {() => Promise<void>} auth.recordLogin       writes "signed in" to the activity log
  * @property {(p: {currentPassword: string, newPassword: string}) => Promise<void>} auth.changePassword
  * @property {Object} me
  * @property {(userId: string) => Promise<Me>} me.get
