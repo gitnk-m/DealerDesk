@@ -117,7 +117,7 @@ export function AddLoginDialog({ open, onOpenChange, mutation, who, title, descr
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={create.isPending}>Cancel</Button>
+                <Button type="button" variant="ghost" disabled={create.isPending}>Cancel</Button>
               </DialogClose>
               <Button type="submit" loading={create.isPending}>Create login</Button>
             </DialogFooter>

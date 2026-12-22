@@ -3,7 +3,7 @@ import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, Refre
 import { useAuth } from "@/app/auth";
 import { ROLE_LABELS } from "@/domain/constants";
 import { statusLabel } from "@/domain/statuses";
-import { Heading, Text } from "@/components/ui/typography";
+import { Heading, Text, Mono } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -132,7 +132,7 @@ export default function DashboardPage() {
                 to: `/bookings?sale=${r.id}`,
                 name: r.customerName,
                 mobile: r.customerMobile,
-                line: `${r.modelName} · ${r.chassisNo}` + (isAdmin ? ` · ${r.ownerName}` : ""),
+                line: <>{r.modelName} · <Mono>{r.chassisNo}</Mono>{isAdmin && ` · ${r.ownerName}`}</>,
                 when: <Note tone="accent">{statusLabel("paperwork", r.paperworkStatus)} · retailed {formatDate(r.retailDate)}</Note>,
               }))}
             />
@@ -147,7 +147,7 @@ export default function DashboardPage() {
                 to: `/services?open=${s.id}`,
                 name: `${s.customerName} · ${serviceLine(s)}`,
                 mobile: s.customerMobile,
-                line: `${vehicleLine(s)} · ${s.registrationNo || s.chassisNo}` + (isAdmin ? ` · ${s.ownerName}` : ""),
+                line: <>{vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono>{isAdmin && ` · ${s.ownerName}`}</>,
                 when: <ServiceDueLabel service={s} />,
               }))}
             />

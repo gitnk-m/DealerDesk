@@ -110,7 +110,7 @@ export function LogServiceCallDialog({ open, onOpenChange, service }) {
                 </FormField>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Quick dates">
                   {QUICK.map((q) => (
-                    <Button key={q.days} type="button" variant="outline" size="sm" onClick={() => { setNext(addDays(new Date(), q.days)); clear("next"); }}>
+                    <Button key={q.days} type="button" variant="outline" onClick={() => { setNext(addDays(new Date(), q.days)); clear("next"); }}>
                       {q.label}
                     </Button>
                   ))}
@@ -140,7 +140,7 @@ export function LogServiceCallDialog({ open, onOpenChange, service }) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" variant={outcome === "skipped" ? "destructive" : "default"} loading={change.isPending}>
               {SUBMIT[outcome]}

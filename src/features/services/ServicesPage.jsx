@@ -18,6 +18,7 @@ import { useServices, useReminderDays, callState, callDate, vehicleLine, service
 import { ServiceDueLabel } from "./ServiceDueLabel";
 import { ServicePanel } from "./ServicePanel";
 import { ReminderDaysDialog } from "./ReminderDaysDialog";
+import { formatMobile } from "@/lib/utils";
 
 const ALL = "all";
 const byCallDate = (a, b) => callDate(a).localeCompare(callDate(b)) || a.customerName.localeCompare(b.customerName);
@@ -34,7 +35,7 @@ function ServiceItem({ service: s, showOwner, onOpen }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-sm font-semibold">{s.customerName} <span className="font-normal text-muted-foreground">· {serviceLine(s)}</span></span>
           <span className="truncate text-[13px] text-muted-foreground">
-            {vehicleLine(s)} · {s.registrationNo || s.chassisNo}
+            {vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono>
             {showOwner && ` · ${s.ownerName}`}
           </span>
           <ServiceDueLabel service={s} />
@@ -90,7 +91,7 @@ export default function ServicesPage() {
         cell: ({ row }) => (
           <span className="flex flex-col">
             <span>{row.original.customerName}</span>
-            <span className="text-xs font-normal text-muted-foreground">+91 {row.original.customerMobile}</span>
+            <span className="text-xs font-normal text-muted-foreground">{formatMobile(row.original.customerMobile)}</span>
           </span>
         ),
       },
@@ -160,7 +161,7 @@ export default function ServicesPage() {
           <BellRing aria-hidden="true" className="size-4" />
           <span>Services show as due {reminderDays} {reminderDays === 1 ? "day" : "days"} before the due date.</span>
           {isAdmin && access === "full" && (
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setEditingDays(true)}>Change</Button>
+            <Button variant="link" size="sm" className="h-10 px-0" onClick={() => setEditingDays(true)}>Change</Button>
           )}
         </div>
       )}

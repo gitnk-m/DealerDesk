@@ -10,21 +10,33 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+// Only the DealerDesk app may call this from a browser. Add an address (comma separated) in the
+// function's ALLOWED_ORIGINS secret, e.g. when the app moves to its own domain.
+const ORIGINS = new Set([
+  "https://dealerdesk-trulle.netlify.app",
+  "http://localhost:5173",
+  "http://localhost:4173",
+  ...(Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+]);
+const corsFor = (req: Request) => {
+  const origin = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://dealerdesk-trulle.netlify.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
 };
 
-const reply = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
-const fail = (status: number, error: string) => reply(status, { error });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MOBILE = /^[6-9][0-9]{9}$/;
 
 Deno.serve(async (req) => {
+  const cors = corsFor(req);
+  const reply = (status: number, body: Record<string, unknown>) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const fail = (status: number, error: string) => reply(status, { error });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "Use POST.");
 
@@ -121,7 +133,10 @@ Deno.serve(async (req) => {
   });
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return fail(400, profileError.message);
+    // The details stay in the function's logs; the browser gets a plain message.
+    console.error("create-user: profile insert failed", profileError);
+    const limit = /active executives/i.test(profileError.message ?? "");
+    return fail(limit ? 409 : 400, limit ? profileError.message : "The login could not be set up. Please try again.");
   }
 
   return reply(201, { id: created.user.id, email, role, dealerId });

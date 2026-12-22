@@ -41,11 +41,11 @@ const DatePicker = React.forwardRef(
             autoFocus
           />
           <div className="flex justify-between gap-2 border-t px-1 pt-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => pick(new Date())}>
+            <Button type="button" variant="ghost" onClick={() => pick(new Date())}>
               Today
             </Button>
             {clearable && value && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => pick(null)}>
+              <Button type="button" variant="ghost" onClick={() => pick(null)}>
                 Clear
               </Button>
             )}

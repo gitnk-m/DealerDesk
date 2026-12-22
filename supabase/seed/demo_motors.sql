@@ -56,11 +56,12 @@ begin
   -- ---------------------------------------------------------------------------------------------
   -- 1. Checks
   -- ---------------------------------------------------------------------------------------------
-  select id into v_dealer from public.dealers where lower(trim(name)) = 'demo motors' and deleted_at is null;
+  select id into v_dealer from public.dealers where lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = 'demo motors' and deleted_at is null;
   if v_dealer is null then
-    raise exception 'No dealer named "Demo Motors". As Master, add it first, then run this again.';
+    raise exception 'No dealer named "Demo Motors". Dealers found: %. As Master, add it (or fix its name), then run this again.',
+      coalesce((select string_agg('"' || name || '"', ', ' order by name) from public.dealers where deleted_at is null), 'none');
   end if;
-  if (select count(*) from public.dealers where lower(trim(name)) = 'demo motors' and deleted_at is null) > 1 then
+  if (select count(*) from public.dealers where lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = 'demo motors' and deleted_at is null) > 1 then
     raise exception 'There is more than one dealer named "Demo Motors". Keep one and run this again.';
   end if;
 

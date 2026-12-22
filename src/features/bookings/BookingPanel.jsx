@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/dates";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { RetailDialog } from "@/features/retail/RetailDialog";
 import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog } from "./BookingActionDialogs";
+import { formatMobile } from "@/lib/utils";
 
 function Row({ label, children }) {
   return (
@@ -56,7 +57,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                 <Row label="Mobile">
                   <a href={`tel:+91${b.customerMobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
                     <Phone aria-hidden="true" className="size-3.5" />
-                    +91 {b.customerMobile}
+                    {formatMobile(b.customerMobile)}
                   </a>
                 </Row>
                 <Row label="Booked">{b.modelName} · {b.variantName} · {b.colour}</Row>
@@ -65,7 +66,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                   <span className="flex flex-wrap items-center gap-2">
                     {b.expectedDeliveryOn ? formatDate(b.expectedDeliveryOn) : <span className="text-muted-foreground">Not set</span>}
                     {active && canWrite && (
-                      <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setAction("delivery")}>
+                      <Button variant="link" size="sm" className="h-10 px-0" onClick={() => setAction("delivery")}>
                         <CalendarDays aria-hidden="true" />
                         Change
                       </Button>
@@ -75,7 +76,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                 {b.chassisNo && (
                   <Row label={b.status === "retailed" ? "Vehicle" : "Booked vehicle"}>
                     <Mono>{b.chassisNo}</Mono>
-                    <span className="block text-xs text-muted-foreground">Engine {b.engineNo}</span>
+                    <span className="block text-xs text-muted-foreground">Engine <Mono>{b.engineNo}</Mono></span>
                   </Row>
                 )}
                 {profile.role === "admin" && <Row label="Executive">{b.ownerName}</Row>}

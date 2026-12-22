@@ -115,7 +115,7 @@ export default function CataloguePage() {
                 <h2 className="font-display text-lg font-semibold">{maker.name}</h2>
                 {canEdit && (
                   <div className="flex items-center gap-1">
-                    <Button variant="outline" size="sm" onClick={() => setDialog({ type: "model", maker })}>
+                    <Button variant="outline" onClick={() => setDialog({ type: "model", maker })}>
                       <Plus aria-hidden="true" />
                       Add model
                     </Button>
@@ -179,7 +179,7 @@ export default function CataloguePage() {
                           <button
                             key={v.id}
                             type="button"
-                            className="cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-ring"
+                            className="-my-2 inline-flex min-h-10 cursor-pointer items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"
                             aria-label={`Edit variant ${v.name}`}
                             onClick={() => setDialog({ type: "variant", maker, model, variant: v })}
                           >
@@ -190,7 +190,7 @@ export default function CataloguePage() {
                         )
                       )}
                       {canEdit && (
-                        <Button variant="ghost" size="sm" onClick={() => setDialog({ type: "variant", maker, model })}>
+                        <Button variant="ghost" onClick={() => setDialog({ type: "variant", maker, model })}>
                           <Plus aria-hidden="true" />
                           Variant
                         </Button>

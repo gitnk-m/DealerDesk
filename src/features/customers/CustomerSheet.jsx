@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
 import { DueLabel } from "@/features/enquiries/DueLabel";
 import { formatAadhaar } from "@/domain/customer-details";
+import { formatMobile } from "@/lib/utils";
 
 function Row({ label, children }) {
   return (
@@ -31,14 +32,14 @@ export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales =
             <Row label="Mobile">
               <a href={`tel:+91${customer.mobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
                 <Phone aria-hidden="true" className="size-3.5" />
-                +91 {customer.mobile}
+                {formatMobile(customer.mobile)}
               </a>
             </Row>
             {customer.altMobile && (
               <Row label="Secondary mobile">
                 <a href={`tel:+91${customer.altMobile}`} className="inline-flex items-center gap-1.5 text-brand-orange-deep underline-offset-4 hover:underline">
                   <Phone aria-hidden="true" className="size-3.5" />
-                  +91 {customer.altMobile.slice(0, 5)} {customer.altMobile.slice(5)}
+                  {formatMobile(customer.altMobile)}
                 </a>
               </Row>
             )}

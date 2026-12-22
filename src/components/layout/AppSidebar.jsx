@@ -19,7 +19,7 @@ function ServicesToCall() {
   const n = data.filter((s) => ["overdue", "due"].includes(callState(s))).length;
   if (!n) return null;
   return (
-    <span className="ml-auto rounded-full bg-brand-orange px-2 py-0.5 text-[11px] font-bold text-[#0b1220]">
+    <span className="ml-auto rounded-full bg-brand-orange px-2 py-0.5 text-[11px] font-bold text-ink">
       {n}
       <span className="sr-only"> to call</span>
     </span>
@@ -72,7 +72,7 @@ export function SidebarContent({ onNavigate, showBell = false }) {
       <div className="mt-auto border-t border-sidebar-border pt-3">
         <DropdownMenu>
           <DropdownMenuTrigger ref={menuTrigger} className="flex w-full cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-left hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-brand-orange">
-            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-orange text-xs font-bold text-[#0b1220]">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-orange text-xs font-bold text-ink">
               {initials(profile.fullName)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col text-xs text-sidebar-foreground">

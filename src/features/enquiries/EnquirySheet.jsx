@@ -10,6 +10,7 @@ import { statusLabel } from "@/domain/statuses";
 import { format } from "date-fns";
 import { useFollowUps } from "./queries";
 import { DueLabel } from "./DueLabel";
+import { formatMobile } from "@/lib/utils";
 
 /** Follow-up entries that close or change the enquiry, rather than plan the next call. */
 const FOLLOW_UP_KINDS = {
@@ -72,7 +73,7 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
             <Row label="Mobile">
               <a href={`tel:+91${enquiry.customerMobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
                 <Phone aria-hidden="true" className="size-3.5" />
-                +91 {enquiry.customerMobile}
+                {formatMobile(enquiry.customerMobile)}
               </a>
             </Row>
             <Row label="Interested in">{interest}</Row>

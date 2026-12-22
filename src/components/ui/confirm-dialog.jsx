@@ -41,7 +41,7 @@ function ConfirmDialog({
         {children && <div className="px-5 py-2">{children}</div>}
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={loading}>{cancelLabel}</Button>
+            <Button variant="ghost" disabled={loading}>{cancelLabel}</Button>
           </DialogClose>
           <Button variant={destructive ? "destructive" : "default"} loading={loading} onClick={onConfirm}>
             {confirmLabel}

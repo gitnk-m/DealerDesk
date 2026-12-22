@@ -132,7 +132,7 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
                       <FinancierPicker value={financierId} onChange={(v) => { setFinancierId(v); clear("financier"); }} />
                     </FormField>
                     {profile.role === "admin" ? (
-                      <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setAddingFinancier(true)}>
+                      <Button type="button" variant="ghost" className="self-start" onClick={() => setAddingFinancier(true)}>
                         <Plus aria-hidden="true" />
                         Add financier
                       </Button>
@@ -147,7 +147,7 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+                <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
               </DialogClose>
               <Button type="submit" loading={change.isPending}>Record retail</Button>
             </DialogFooter>

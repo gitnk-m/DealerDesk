@@ -146,7 +146,7 @@ export function ModelDialog({ open, onOpenChange, manufacturer, model, pending, 
                 </div>
               ))}
               {errors.steps && <Text variant="small" className="text-destructive">{errors.steps}</Text>}
-              <Button type="button" id="model-add-service" variant="outline" size="sm" className="self-start" onClick={add}>
+              <Button type="button" id="model-add-service" variant="outline" className="self-start" onClick={add}>
                 <Plus aria-hidden="true" />
                 Add service
               </Button>
@@ -154,7 +154,7 @@ export function ModelDialog({ open, onOpenChange, manufacturer, model, pending, 
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={pending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={pending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={pending}>{isNew ? "Add model" : "Save changes"}</Button>
           </DialogFooter>

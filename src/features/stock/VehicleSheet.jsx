@@ -8,6 +8,7 @@ import { useRetails } from "@/features/retail/queries";
 import { useBookings } from "@/features/bookings/queries";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
+import { formatMobile } from "@/lib/utils";
 
 const NOTES = {
   blocked: "Booked for a customer. Release it from the booking before it can be edited or returned.",
@@ -26,7 +27,7 @@ function CallLink({ mobile }) {
   return (
     <a href={`tel:+91${mobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
       <Phone aria-hidden="true" className="size-3.5" />
-      +91 {mobile}
+      {formatMobile(mobile)}
     </a>
   );
 }

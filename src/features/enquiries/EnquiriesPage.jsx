@@ -16,6 +16,7 @@ import { useEnquiries, dueState, todayISO } from "./queries";
 import { NewEnquiryDialog } from "./NewEnquiryDialog";
 import { EnquiryPanel } from "./EnquiryPanel";
 import { DueLabel } from "./DueLabel";
+import { formatMobile } from "@/lib/utils";
 
 const options = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
@@ -85,7 +86,7 @@ export default function EnquiriesPage() {
         cell: ({ row }) => (
           <span className="flex flex-col">
             <span>{row.original.customerName}</span>
-            <span className="text-xs font-normal text-muted-foreground">+91 {row.original.customerMobile}</span>
+            <span className="text-xs font-normal text-muted-foreground">{formatMobile(row.original.customerMobile)}</span>
           </span>
         ),
       },

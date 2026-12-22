@@ -28,14 +28,14 @@
     "react": "^18.3.1",
     "react-day-picker": "^9.14.0",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.8",
     "sonner": "^2.0.8",
     "tailwind-merge": "^2.5.5"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.1.11",
-    "@vitejs/plugin-react": "^4.3.4",
-    "tailwindcss": "4.1.11",
-    "vite": "^5.4.11"
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "4.3.5",
+    "vite": "^8.4.5"
   }
 }

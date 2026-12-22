@@ -92,7 +92,7 @@ export function ReturnVehicleDialog({ open, onOpenChange, vehicle, mode = "retur
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Keep in stock</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Keep in stock</Button>
             </DialogClose>
             <Button type="submit" variant="destructive" loading={change.isPending}>{copy.confirm}</Button>
           </DialogFooter>

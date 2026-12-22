@@ -56,7 +56,7 @@ function SaleForm({ open, onOpenChange, title, description, submitLabel, destruc
           <DialogBody className="flex flex-col gap-4">{children({ values, set, errors })}</DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" variant={destructive ? "destructive" : "default"} loading={change.isPending}>{submitLabel}</Button>
           </DialogFooter>

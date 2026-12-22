@@ -117,7 +117,7 @@ export function MoveCustomersDialog({ open, onOpenChange, from, people, forDisab
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={move.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={move.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={move.isPending}>Move customers</Button>
           </DialogFooter>

@@ -82,7 +82,7 @@ export function ResetPasswordDialog({ user, open, onOpenChange }) {
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={reset.isPending}>Cancel</Button>
+                <Button type="button" variant="ghost" disabled={reset.isPending}>Cancel</Button>
               </DialogClose>
               <Button type="submit" loading={reset.isPending}>Reset password</Button>
             </DialogFooter>

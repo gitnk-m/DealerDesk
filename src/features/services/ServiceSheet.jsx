@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/dates";
 import { format } from "date-fns";
 import { useServiceFollowUps, vehicleLine, serviceLine, isOpen } from "./queries";
 import { ServiceDueLabel } from "./ServiceDueLabel";
+import { formatMobile } from "@/lib/utils";
 
 const CALL_KINDS = {
   done: { title: "Service done", icon: CheckCircle2, tone: "success" },
@@ -63,7 +64,7 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, showOwn
             <Row label="Mobile">
               <a href={`tel:+91${s.customerMobile}`} className="inline-flex items-center gap-1.5 font-medium text-brand-orange-deep underline-offset-4 hover:underline">
                 <Phone aria-hidden="true" className="size-3.5" />
-                +91 {s.customerMobile}
+                {formatMobile(s.customerMobile)}
               </a>
             </Row>
             <Row label="Bike">{vehicleLine(s)}</Row>

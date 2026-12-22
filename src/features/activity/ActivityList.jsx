@@ -32,7 +32,7 @@ export function ActivityList({ entries, loading, error, limit = 10, moreTo }) {
         })}
       </ul>
       {moreTo && (
-        <Button asChild variant="link" size="sm" className="h-auto self-start px-0">
+        <Button asChild variant="link" size="sm" className="h-10 self-start px-0">
           <Link to={moreTo}>See all activity</Link>
         </Button>
       )}

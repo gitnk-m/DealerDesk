@@ -49,7 +49,7 @@ export function BlockVehicleDialog({ open, onOpenChange, booking }) {
           <VehicleChoice vehicles={matches} value={vehicleId} onChange={setVehicleId} allowNone={false} />
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild><Button variant="outline" disabled={change.isPending}>Cancel</Button></DialogClose>
+          <DialogClose asChild><Button variant="ghost" disabled={change.isPending}>Cancel</Button></DialogClose>
           <Button
             loading={change.isPending}
             disabled={!matches.some((v) => v.id === vehicleId)}
@@ -122,7 +122,7 @@ export function BookingReasonDialog({ open, onOpenChange, booking, mode }) {
             </FormField>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline" disabled={change.isPending}>{copy.keep}</Button></DialogClose>
+            <DialogClose asChild><Button type="button" variant="ghost" disabled={change.isPending}>{copy.keep}</Button></DialogClose>
             <Button type="submit" variant="destructive" loading={change.isPending}>{copy.confirm}</Button>
           </DialogFooter>
         </form>
@@ -153,7 +153,7 @@ export function DeliveryDateDialog({ open, onOpenChange, booking }) {
           </FormField>
         </DialogBody>
         <DialogFooter>
-          <DialogClose asChild><Button variant="outline" disabled={change.isPending}>Cancel</Button></DialogClose>
+          <DialogClose asChild><Button variant="ghost" disabled={change.isPending}>Cancel</Button></DialogClose>
           <Button
             loading={change.isPending}
             onClick={() => run((d) => d.bookings.setExpectedDelivery(booking.id, booking.version, toISODate(date)), "Expected delivery saved")}

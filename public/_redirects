@@ -1,0 +1,2 @@
+# Netlify: every app address (e.g. /stock, /bookings?open=...) serves the app, so refreshing a page works.
+/*    /index.html    200

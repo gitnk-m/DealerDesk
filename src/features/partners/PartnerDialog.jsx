@@ -120,7 +120,7 @@ export function PartnerDialog({ open, onOpenChange, config, partner, onSaved }) 
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={save.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={save.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={save.isPending}>{isNew ? `Add ${config.noun}` : "Save changes"}</Button>
           </DialogFooter>

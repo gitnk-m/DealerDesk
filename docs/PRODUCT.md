@@ -1,83 +1,51 @@
-# DealerDesk: product brief (draft)
+# DealerDesk: product brief
 
-Status: **draft for discussion**, December 2026. Section 1 records what exists today. Sections 2 to 5 were early proposals: the agreed business workflow is in [WORKFLOW.md](WORKFLOW.md), which replaces them where they differ.
+Status: **version 1 built, December 2026.** It is live at <https://dealerdesk-trulle.netlify.app/> and with the first dealer for testing. The agreed business rules are in [WORKFLOW.md](WORKFLOW.md), the technical stack is in [STACK.md](STACK.md), and the next version is planned in [V2_PLAN.md](V2_PLAN.md).
 
 ---
 
-## 1. What we have
-
-### Product definition (from the brand guidelines and README)
-- **What:** a dealer management app for **two-wheeler showrooms**. It covers vehicle stock, sales and bookings, deliveries and reports, so the showroom runs from a single desk.
+## 1. What DealerDesk is
+- **What:** a dealer management app for small **two-wheeler showrooms**. It covers enquiries, stock, bookings, retail, paperwork and service follow-up, so the showroom runs from a single desk.
 - **Tagline:** "Your showroom, in one place." By **Trulle Tech**, Arani, Tamil Nadu.
-- **Users:** dealer principals and owners, showroom managers, sales and delivery staff.
-- **Feel:** trustworthy (money and stock are involved), modern (clean SaaS look), fast (busy showroom floor, touch laptops).
-- **First customer, as the sidebar shows:** GN Ragav Motors.
+- **First customer:** GN Ragav Motors.
+- **Feel:** trustworthy, modern and fast on a busy showroom floor. It works on computers and phones.
+- **Model:** one multi-dealer service (SaaS). Each dealer's data is kept fully separate by the database.
 
-### Code (`main`, 1 commit)
-| Area | State |
+## 2. Who uses it
+| Role | What they do |
 | --- | --- |
-| Stack | Vite + React 18 (JS), Tailwind v4, shadcn/ui, React Router, lucide icons |
-| Backend | Firebase Auth + Firestore initialised from `.env.local`. **Not connected**: there are no keys and no reads or writes |
-| Layout | Navy sidebar + top search bar (search does nothing yet) |
-| Routes | Dashboard, Vehicle stock, Sales & bookings, Deliveries, Customers, Reports, Settings |
-| Screens | **Vehicle stock** layout only (KPI tiles, stock table, today's deliveries), with placeholder data. Every other page is an empty placeholder |
-| Components | Button, Badge, Input, Card, Table, StatCard, Logo |
-| Helpers | `formatINR()` with lakh/crore grouping |
-| Not present | Auth screens, roles, forms, dialogs, data model, tests, deployment |
+| **Master** (Trulle Tech) | Adds dealers and their first admin, and manages subscriptions. Opening a dealer's data is logged, and the dealer does not see these entries. |
+| **Admin** (dealer owner or manager) | Sees the whole dealership. Sets up the catalogue, vendors, financiers and users (up to 5 executives), moves records between executives, returns bikes, and reads the activity log and the dashboard analysis. |
+| **Executive** (sales staff) | Works only on their own customers, enquiries, bookings, sales and services. |
 
-### Design system (`docs/design-system/`, brand PDF)
-- "Navy Command" theme: navy `#0F2A4A` sidebar, light workspace, one orange (`#C2410C`) main action per screen. Dark mode tokens exist.
-- Space Grotesk for headings and numbers, Inter for the UI, mono for chassis, engine and invoice numbers.
-- Indian conventions: ₹ 12,40,000, DD/MM/YYYY dates, +91 mobiles, showroom vocabulary (chassis no., engine no., PDI, godown, RTO).
-- Controls are at least 40 px tall (48 px at the delivery desk). Statuses always appear as words.
-- **Not yet designed:** dialog, dropdown, tabs, date picker, toast, empty state, booking form, invoice screens, mobile layout.
-- The brand deliverables also mention an **Android app**, **A4 invoice and job card** print templates, and a **Tamil** font fallback.
+## 3. What version 1 does
+| Area | What is built |
+| --- | --- |
+| **Sign-in** | Email and password. There is no self sign-up; the admin resets staff passwords. |
+| **Catalogue** | Each dealer builds its own: brands, models (with their free-service schedule) and variants with colours. |
+| **Vendors and stock** | Bikes are received from a named vendor with chassis and engine numbers. Stock tabs: In showroom (In stock and Booked), Retailed, All stock. A bike can be returned to the vendor. |
+| **Enquiries** | Customer, interest and follow-ups with next dates. An enquiry is closed as booked or lost (with a reason). |
+| **Bookings** | A booking waits for a bike, a matching bike is booked for it, then it is retailed or cancelled. |
+| **Retail** | Cash or finance (with financier), invoice number, and the customer and nominee details needed for insurance and RTO (address, pincode, guardian, date of birth, Aadhaar, PAN, second mobile, nominee, RTO code). |
+| **Paperwork** | Insurance, then registration, tracked to Complete. The registration number must start with the RTO code. |
+| **Customer return** | Admin only. It ends reminders and cancels pending services. |
+| **Services** | A service schedule is made from the model when a bike is retailed. Calls are due and overdue by date. |
+| **Notifications** | An in-app bell for follow-ups, paperwork and services that are due. |
+| **Dashboard** | Summary counts and This month (compared with the same days of last month) for everyone. Executives get Today's work. Admins get Analysis (sales per month, enquiry funnel, lost reasons, after-retail status, top models, cash and finance, by executive, stock age). Stock in showroom by brand and model. |
+| **Activity log** | Who did what, kept permanently, for the admin. Sign-ins are not logged. |
 
----
+**Not in version 1 (decided):** money amounts, prices and invoices; in-transit stock; file uploads; more than one showroom per dealer; spare parts and workshop job cards (planned for version 2); WhatsApp or SMS; Tamil.
 
-## 2. What we want: proposed vehicle lifecycle
+## 4. How it is built (summary)
+- **App:** React 18 and Vite, Tailwind v4 and shadcn/ui, following the "Navy Command" design system in `docs/design-system/`.
+- **Backend:** Supabase (Postgres, Auth, Edge Functions) in Mumbai. Row-level security in the database enforces dealer and executive separation. Every status change runs through a checked server action.
+- **Hosting:** Netlify, as a static site.
+- **Tests:** database tests (pgTAP) for every rule and action, and browser checks with sample data.
 
-This is the core of the product. Every screen is a view of a vehicle or a booking somewhere along this path:
-
-```
-Ordered from OEM → In transit → Received at godown → PDI done → In stock
-      → Booked (advance paid) → Invoiced → Insured → RTO registered → Delivered
-```
-
-Proposed screens per stage:
-- **Vehicle stock:** receive vehicles (GRN), record PDI, search and filter by model, colour and status, and see the stock value.
-- **Sales & bookings:** create a booking with customer, model and colour, price breakup, advance, finance or cash, and exchange. Allot a chassis to it, then invoice it.
-- **Deliveries:** a checklist covering payment cleared, insurance, RTO/HSRP and accessories fitted, then confirm delivery.
-- **Customers:** contact details plus booking and vehicle history.
-- **Dashboard:** today's numbers and what needs action, such as overdue deliveries and ageing stock.
-- **Reports:** sales by model and salesperson, stock ageing, collections.
-- **Settings:** showroom details, model and price master, users and roles.
-
-## 3. Proposed core data (Firestore collections)
-- `models`: OEM, model, variant, colours, ex-showroom price, GST rate, and RTO/insurance defaults
-- `vehicles`: chassis no., engine no., model and colour, status, location (showroom or godown), received date, PDI
-- `customers`: name, mobile, address, ID details
-- `bookings`: customer, model and colour, allotted vehicle, price breakup, payments, finance, exchange, salesperson, status
-- `payments`: receipts against bookings (cash, UPI, finance disbursement)
-- `deliveries`: checklist, date, staff
-- `users`: role (owner, manager, sales, delivery, accounts)
-
-## 4. Open questions (need answers)
-1. **Scope of the first release.** Which screens must work for GN Ragav Motors on day one?
-2. **Brands.** Is it a single-OEM showroom or multi-brand? This decides how the model master is built.
-3. **Branches.** Is it one showroom (plus a godown), or several branches and sub-dealers?
-4. **Users and roles.** Who logs in, and what should each role be blocked from (for example, sales can't see cost or margin)?
-5. **Money.** Do we need GST tax invoices and receipts generated in the app, or is billing done elsewhere (Tally, OEM DMS) so we only track it? Is a Tally export needed?
-6. **Finance and exchange.** Do we track financer, down payment, EMI and hypothecation, and exchange vehicle valuation?
-7. **RTO and insurance.** Do we only track status, or also store the documents and numbers (registration no., policy no.)?
-8. **Service and workshop.** The brand pack mentions job cards. Is service in scope, and if so, when?
-9. **Platform.** Desktop web first. When should mobile or Android come in, and does it need to work offline?
-10. **Language.** English only for now, with Tamil later?
-11. **Existing data.** Is current stock and customer data in Excel or another system that needs importing?
-12. **Hosting.** Firebase project owner, region, and whether it is one app per dealer or one multi-dealer SaaS.
-
-## 5. Out of scope (proposed, for now)
-Spares and accessories inventory, full accounting, OEM DMS integration, WhatsApp/SMS messaging, and online payments.
-
-## 6. Later versions
-- **Dropped sales follow-ups:** a list of every sales follow-up that was dropped (for example enquiries marked lost, or follow-ups not done), so they can be reviewed later. Details to be agreed. *(Asked for 19/12/2026, planned for a later version.)*
+## 5. Open items
+- **Existing data:** current stock and customers will be imported once the real data is available. Otherwise the dealer enters them in the app.
+- **Security and design review:** findings and fixes are tracked in [REVIEW.md](REVIEW.md).
+- **Later versions:**
+  - Spare parts and workshop (see [V2_PLAN.md](V2_PLAN.md)).
+  - A list of dropped sales follow-ups for review (asked for 19/12/2026).
+  - A dark theme switch (the design system has one; the app doesn't offer it yet).

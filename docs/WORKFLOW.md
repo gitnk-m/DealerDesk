@@ -262,6 +262,7 @@ flowchart LR
 - Everyone can change their own password (user menu → Change password).
 - **Forgot password:** there is no email link. An **Admin resets an Executive's** password (Users → ⋯ → Reset password), and **Master resets a dealer's Admin** (dealer page → Reset password). The new temporary password is shown once, to pass on; the person should change it after signing in.
 - Nobody resets their own password this way. Admins can't reset during the read-only grace period.
+- After a reset, the person is signed out of every device (within the hour, when their current sign-in token runs out).
 - Every reset is written to the activity log ("Password reset for …"). The password itself is never stored or logged by DealerDesk.
 - Runs in the `reset-password` server function (Supabase Edge Function), which holds the rules.
 

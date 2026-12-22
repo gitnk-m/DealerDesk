@@ -15,6 +15,7 @@ import { useRetails } from "@/features/retail/queries";
 import { SalePanel } from "@/features/retail/SalePanel";
 import { CustomerSheet } from "./CustomerSheet";
 import { EditCustomerDialog } from "./EditCustomerDialog";
+import { formatMobile } from "@/lib/utils";
 
 export default function CustomersPage() {
   const { profile, access } = useAuth();
@@ -42,7 +43,7 @@ export default function CustomersPage() {
   const columns = React.useMemo(
     () => [
       { accessorKey: "name", header: "Name", meta: { variant: "strong" } },
-      { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => `+91 ${getValue()}` },
+      { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => formatMobile(getValue()) },
       { accessorKey: "address", header: "Address", meta: { variant: "muted", className: "max-w-56 truncate" } },
       ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
       { accessorKey: "openEnquiries", header: "Open enquiries", meta: { align: "right" } },
@@ -84,7 +85,7 @@ export default function CustomersPage() {
             filters={isAdmin ? [{ columnId: "ownerName", label: "Executives", options: ownerOptions }] : []}
             pageSize={20}
             onRowClick={(c) => setOpenId(c.id)}
-            rowLabel={(c) => `${c.name}, +91 ${c.mobile}`}
+            rowLabel={(c) => `${c.name}, ${formatMobile(c.mobile)}`}
             emptyState={{ icon: Users, title: "No customers yet", description: "Customers are added from Enquiries, with New enquiry." }}
           />
         )}

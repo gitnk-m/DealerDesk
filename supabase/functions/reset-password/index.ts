@@ -8,22 +8,34 @@
 // written to the activity log as "Password reset for <name>".
 //
 // It runs with the service role (needed to change another login's password), so it checks the
-// caller's role itself.
+// caller's role itself. After a reset, the person is signed out of every device.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+// Only the DealerDesk app may call this from a browser. Add an address (comma separated) in the
+// function's ALLOWED_ORIGINS secret, e.g. when the app moves to its own domain.
+const ORIGINS = new Set([
+  "https://dealerdesk-trulle.netlify.app",
+  "http://localhost:5173",
+  "http://localhost:4173",
+  ...(Deno.env.get("ALLOWED_ORIGINS") ?? "").split(",").map((o) => o.trim()).filter(Boolean),
+]);
+const corsFor = (req: Request) => {
+  const origin = req.headers.get("Origin") ?? "";
+  return {
+    "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://dealerdesk-trulle.netlify.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  };
 };
 
-const reply = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
-const fail = (status: number, error: string) => reply(status, { error });
 
 Deno.serve(async (req) => {
+  const cors = corsFor(req);
+  const reply = (status: number, body: Record<string, unknown>) =>
+    new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+  const fail = (status: number, error: string) => reply(status, { error });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return fail(405, "Use POST.");
 
@@ -80,6 +92,10 @@ Deno.serve(async (req) => {
     const weak = /weak|short|password/i.test(updateError.message ?? "");
     return fail(400, weak ? "This password is too weak. Try a longer one." : "The password could not be changed.");
   }
+
+  // Sign the person out of every device, so a lost phone loses access with the old password.
+  const { error: signOutError } = await admin.rpc("end_user_sessions", { p_user_id: target.id });
+  if (signOutError) console.error("reset-password: could not end sessions", signOutError);
 
   await admin.rpc("log_activity", {
     p_dealer_id: target.dealer_id,

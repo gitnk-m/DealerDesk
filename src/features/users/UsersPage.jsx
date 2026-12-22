@@ -15,6 +15,7 @@ import { AddLoginDialog } from "./AddLoginDialog";
 import { MoveCustomersDialog } from "./MoveCustomersDialog";
 import { ResetPasswordDialog } from "./ResetPasswordDialog";
 import { useUsers, useCreateExecutive, useSetActive } from "./queries";
+import { formatMobile } from "@/lib/utils";
 
 export default function UsersPage() {
   const { profile, dealer, access } = useAuth();
@@ -58,7 +59,7 @@ export default function UsersPage() {
         accessorKey: "mobile",
         header: "Mobile",
         meta: { variant: "muted" },
-        cell: ({ getValue }) => (getValue() ? `+91 ${getValue()}` : ""),
+        cell: ({ getValue }) => formatMobile(getValue()),
       },
       { accessorKey: "customers", header: "Customers", meta: { align: "right" } },
       {

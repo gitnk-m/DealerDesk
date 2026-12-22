@@ -53,7 +53,7 @@ export function ReminderDaysDialog({ open, onOpenChange, days }) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={change.isPending}>Save</Button>
           </DialogFooter>

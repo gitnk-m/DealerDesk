@@ -20,6 +20,7 @@ import { STATUS_LABELS } from "@/domain/statuses";
 import { useVehicles } from "@/features/stock/queries";
 import { ColourPicker } from "@/features/stock/ColourPicker";
 import { useCustomers, useModelOptions, useSalesChange, inDaysISO } from "./queries";
+import { formatMobile } from "@/lib/utils";
 
 const ANY = "__any__";
 const SOURCES = Object.entries(STATUS_LABELS.source).map(([value, label]) => ({ value, label }));
@@ -172,7 +173,7 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
                 <CheckCircle2 aria-hidden="true" className="size-5 shrink-0 text-success-foreground" />
                 <div className="min-w-0">
                   <Text variant="label">{presetCustomer ? found.name : `Already your customer: ${found.name}`}</Text>
-                  <Text variant="small" tone="muted">+91 {found.mobile}{found.address ? ` · ${found.address}` : ""}</Text>
+                  <Text variant="small" tone="muted">{formatMobile(found.mobile)}{found.address ? ` · ${found.address}` : ""}</Text>
                 </div>
               </div>
             )}
@@ -231,7 +232,7 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={change.isPending}>
               Save enquiry

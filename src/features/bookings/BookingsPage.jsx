@@ -16,6 +16,7 @@ import { useRetails } from "@/features/retail/queries";
 import { SalePanel } from "@/features/retail/SalePanel";
 import { useBookings, matchingStock } from "./queries";
 import { BookingPanel } from "./BookingPanel";
+import { formatMobile } from "@/lib/utils";
 
 const TABS = [
   { value: "needs_vehicle", label: "Needs vehicle" },
@@ -78,7 +79,7 @@ export default function BookingsPage() {
         cell: ({ row }) => (
           <span className="flex flex-col">
             <span>{row.original.customerName}</span>
-            <span className="text-xs font-normal text-muted-foreground">+91 {row.original.customerMobile}</span>
+            <span className="text-xs font-normal text-muted-foreground">{formatMobile(row.original.customerMobile)}</span>
           </span>
         ),
       },
@@ -132,7 +133,7 @@ export default function BookingsPage() {
         cell: ({ row }) => (
           <span className="flex flex-col">
             <span>{row.original.customerName}</span>
-            <span className="text-xs font-normal text-muted-foreground">+91 {row.original.customerMobile}</span>
+            <span className="text-xs font-normal text-muted-foreground">{formatMobile(row.original.customerMobile)}</span>
           </span>
         ),
       },

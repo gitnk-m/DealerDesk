@@ -9,7 +9,7 @@ const DialogClose = DialogPrimitive.Close;
 const DialogPortal = DialogPrimitive.Portal;
 
 const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
-  <DialogPrimitive.Overlay ref={ref} className={cn("dd-overlay fixed inset-0 z-50 bg-[#0b1220]/55", className)} {...props} />
+  <DialogPrimitive.Overlay ref={ref} className={cn("dd-overlay fixed inset-0 z-50 bg-ink/55", className)} {...props} />
 ));
 DialogOverlay.displayName = "DialogOverlay";
 

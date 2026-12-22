@@ -139,7 +139,7 @@ export function DealerFormDialog({ open, onOpenChange, dealer, onSaved }) {
               <FormField label="End date" required error={errors.end} id="dealer-end">
                 <DatePicker value={values.end} onChange={set("end")} minDate={values.start ?? undefined} clearable={false} />
               </FormField>
-              <Button type="button" variant="ghost" size="sm" className="self-start" onClick={addYear}>
+              <Button type="button" variant="ghost" className="self-start" onClick={addYear}>
                 <CalendarPlus aria-hidden="true" />
                 Add 1 year
               </Button>
@@ -163,7 +163,7 @@ export function DealerFormDialog({ open, onOpenChange, dealer, onSaved }) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={save.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={save.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={save.isPending}>{isNew ? "Add dealer" : "Save changes"}</Button>
           </DialogFooter>

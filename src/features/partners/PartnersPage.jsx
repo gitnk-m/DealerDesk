@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toaster";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { usePartners, useSavePartner } from "./queries";
 import { PartnerDialog } from "./PartnerDialog";
+import { formatMobile } from "@/lib/utils";
 
 /**
  * The vendor list and the financier list: same screen, different wording.
@@ -45,7 +46,7 @@ export function PartnersPage({ config }) {
         ),
       },
       { accessorKey: "contactPerson", header: "Contact person" },
-      { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => (getValue() ? `+91 ${getValue()}` : "") },
+      { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => formatMobile(getValue()) },
       { accessorKey: "city", header: "City", meta: { variant: "muted" } },
       ...(config.withGstin ? [{ accessorKey: "gstin", header: "GSTIN", meta: { variant: "mono" } }] : []),
       {

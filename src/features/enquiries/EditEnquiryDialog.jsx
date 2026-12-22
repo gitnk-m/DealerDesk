@@ -92,7 +92,7 @@ export function EditEnquiryDialog({ open, onOpenChange, enquiry }) {
             </FieldGroup>
           </DialogBody>
           <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button></DialogClose>
+            <DialogClose asChild><Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button></DialogClose>
             <Button type="submit" loading={change.isPending}>Save changes</Button>
           </DialogFooter>
         </form>

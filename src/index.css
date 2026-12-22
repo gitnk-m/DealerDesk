@@ -44,6 +44,9 @@
   --info: #dbeafe;
   --info-foreground: #1e40af;
 
+  /* Near-black ink: text on orange badges, and the dialog shade. Same in light and dark. */
+  --ink: #0b1220;
+
   --chart-1: #0f2a4a;
   --chart-2: #e8611a;
   --chart-3: #4f7cb8;
@@ -146,6 +149,7 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-ink: var(--ink);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

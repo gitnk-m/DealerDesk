@@ -20,7 +20,7 @@ export function VehicleChoice({ vehicles, value, onChange, allowNone = true, id 
           key={v.id}
           value={v.id}
           label={<span className="font-mono tracking-wide">{v.chassisNo}</span>}
-          description={`Engine ${v.engineNo} · received ${formatDate(v.receivedOn)} from ${v.vendorName}`}
+          description={<>Engine <span className="font-mono">{v.engineNo}</span> · received {formatDate(v.receivedOn)} from {v.vendorName}</>}
         />
       ))}
       {allowNone && <RadioOption value={NO_VEHICLE} label="Don't block one now" description="The booking waits as Needs vehicle." />}

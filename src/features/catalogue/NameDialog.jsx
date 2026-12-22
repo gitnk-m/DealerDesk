@@ -59,7 +59,7 @@ export function NameDialog({ open, onOpenChange, title, description, label, plac
               </Button>
             )}
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={pending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={pending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={pending}>{submitLabel}</Button>
           </DialogFooter>

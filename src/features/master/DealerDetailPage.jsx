@@ -20,6 +20,7 @@ import { ResetPasswordDialog } from "@/features/users/ResetPasswordDialog";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { ActivityList } from "@/features/activity/ActivityList";
 import { useRecentActivity } from "@/features/activity/queries";
+import { formatMobile } from "@/lib/utils";
 
 /** Log the visit once per dealer per page load. Hidden from the dealer; only Master sees it. */
 function useRecordVisit(id) {
@@ -56,7 +57,7 @@ export default function DealerDetailPage() {
   const shownReset = useLastDefined(resetting);
 
   const back = (
-    <Button asChild variant="ghost" size="sm" className="self-start">
+    <Button asChild variant="ghost" className="self-start">
       <Link to="/master/dealers">
         <ArrowLeft aria-hidden="true" />
         All dealers
@@ -198,7 +199,7 @@ export default function DealerDetailPage() {
                     </TableCell>
                     <TableCell>{ROLE_LABELS[u.role]}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{u.email}</TableCell>
-                    <TableCell className="hidden text-muted-foreground sm:table-cell">{u.mobile ? `+91 ${u.mobile}` : ""}</TableCell>
+                    <TableCell className="hidden text-muted-foreground sm:table-cell">{formatMobile(u.mobile)}</TableCell>
                     <TableCell><StatusBadge type="user" status={u.active ? "active" : "disabled"} /></TableCell>
                     <TableCell className="text-right">
                       {u.role === "admin" && (

@@ -85,7 +85,7 @@ export function NotificationBell({ className }) {
         >
           {unread.length ? <BellRing aria-hidden="true" /> : <Bell aria-hidden="true" />}
           {unread.length > 0 && (
-            <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-[11px] font-bold text-[#0b1220]">
+            <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-orange px-1 text-[11px] font-bold text-ink">
               {unread.length > 9 ? "9+" : unread.length}
             </span>
           )}
@@ -95,7 +95,7 @@ export function NotificationBell({ className }) {
         <div className="flex items-center justify-between border-b px-4 py-3">
           <Text variant="label">Notifications</Text>
           {unread.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => markRead.mutate(unread.map((n) => n.id))}>
+            <Button variant="ghost" onClick={() => markRead.mutate(unread.map((n) => n.id))}>
               Mark all read
             </Button>
           )}

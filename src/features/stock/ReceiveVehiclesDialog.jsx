@@ -120,7 +120,7 @@ export function ReceiveVehiclesDialog({ open, onOpenChange, vehicles }) {
                   <FormField label="Vendor" required error={errors.vendor} id="receive-vendor">
                     <VendorPicker value={vendorId} onChange={(v) => { setVendorId(v); clear("vendor"); }} />
                   </FormField>
-                  <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setAddingVendor(true)}>
+                  <Button type="button" variant="ghost" className="self-start" onClick={() => setAddingVendor(true)}>
                     <Plus aria-hidden="true" />
                     Add vendor
                   </Button>
@@ -142,7 +142,7 @@ export function ReceiveVehiclesDialog({ open, onOpenChange, vehicles }) {
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon-sm"
+                          size="icon"
                           aria-label={`Remove bike ${i + 1}`}
                           onClick={() => { setItems((l) => l.filter((_, j) => j !== i)); setErrors({}); }}
                         >
@@ -178,7 +178,7 @@ export function ReceiveVehiclesDialog({ open, onOpenChange, vehicles }) {
                     </FormField>
                   </div>
                 ))}
-                <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => setItems((l) => [...l, newItem(l.at(-1))])}>
+                <Button type="button" variant="outline" className="self-start" onClick={() => setItems((l) => [...l, newItem(l.at(-1))])}>
                   <Plus aria-hidden="true" />
                   Add another bike
                 </Button>
@@ -187,7 +187,7 @@ export function ReceiveVehiclesDialog({ open, onOpenChange, vehicles }) {
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
-                <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+                <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
               </DialogClose>
               <Button type="submit" loading={change.isPending}>
                 {items.length === 1 ? "Add to stock" : `Add ${items.length} bikes to stock`}

@@ -23,7 +23,7 @@ export function WorkList({ title, icon: Icon, items, total, seeAllTo, empty, loa
           {!loading && <span className="text-sm font-normal text-muted-foreground">({count})</span>}
         </CardTitle>
         {!loading && count > 0 && (
-          <Link to={seeAllTo} className="text-[13px] font-medium text-brand-orange-deep underline-offset-4 hover:underline">
+          <Link to={seeAllTo} className="-my-2 flex min-h-10 items-center px-1 text-[13px] font-medium text-brand-orange-deep underline-offset-4 hover:underline">
             See all<span className="sr-only">: {title}</span>
           </Link>
         )}

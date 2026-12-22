@@ -394,7 +394,7 @@ function DialogsSection() {
                 )}
               </DialogBody>
               <DialogFooter>
-                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
                 <DialogClose asChild><Button onClick={() => toast.success("Follow-up logged")}>Save follow-up</Button></DialogClose>
               </DialogFooter>
             </DialogContent>

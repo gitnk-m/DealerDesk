@@ -92,7 +92,7 @@ export function ChangePasswordDialog({ open, onOpenChange, returnFocusRef }) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={saving}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={saving}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={saving}>Change password</Button>
           </DialogFooter>

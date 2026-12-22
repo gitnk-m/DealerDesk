@@ -1,6 +1,6 @@
 # DealerDesk review: security, weak spots and visual match (20/12/2026)
 
-Scope: the database (tables, access rules, functions), the two server functions, the app code, its packages, and every screen at computer (1280 px) and phone (390 px) widths as admin and executive. Nothing was changed. Each item needs the owner's approval before it is fixed.
+Scope: the database (tables, access rules, functions), the two server functions, the app code, its packages, and every screen at computer (1280 px) and phone (390 px) widths as admin and executive. Nothing was changed during the review. See the outcome below.
 
 Severity: **High** = fix before real customers use it · **Medium** = fix soon · **Low** = tidy-up · **Info** = for going live.
 
@@ -26,6 +26,31 @@ Severity: **High** = fix before real customers use it · **Medium** = fix soon �
   - No sideways scrolling on any screen at 390 px.
   - Dates are always DD/MM/YYYY.
   - No errors in the browser.
+
+## Outcome (22/12/2026)
+
+All findings were fixed except S1, which the owner accepted. Approved 22/12/2026.
+
+| # | Outcome |
+|---|---|
+| S1 | **Accepted as is.** Only Trulle Tech holds the Master login. Opening a dealer from the Master screens is still logged. Revisit if Trulle Tech adds staff. |
+| S2 | **Fixed.** React Router 7.18, Vite 8 with the React plugin 6, Tailwind 4.3.5. `npm audit` reports no known problems. Node 22 is pinned in `.nvmrc` for Netlify builds. |
+| S3 | **Done by the owner** in the Supabase dashboard. |
+| S4 | **Fixed.** A reset now ends all the person's sessions (`end_user_sessions()`), so other devices are signed out within the hour. |
+| S5 | **Fixed.** Only active logins can edit their own profile. |
+| S6 | **Fixed.** Subscription status is only answered for your own dealer, or for Master and the server functions. |
+| S7 | **Fixed.** The add-user function returns a plain message and keeps the detail in its logs. |
+| S8 | **Fixed.** Execute on `check_retail_active()` is removed. |
+| S9 | **Fixed.** `public/_headers` sets the security headers on Netlify: content security policy, no framing, referrer policy, HSTS and permissions policy. Both server functions accept browser calls only from `https://dealerdesk-trulle.netlify.app` and local testing; more addresses can be added in their `ALLOWED_ORIGINS` secret. |
+| W1 | **Fixed.** `scripts/functions-test.sh` runs saved tests for both server functions against a stand-in Supabase (9 tests). |
+| W2 | **Fixed.** The demo script ignores extra spaces and case, and lists the dealer names it found. |
+| V1, V2 | **Fixed.** Those controls are 40 px. On phones, table row menus are 40 px too. |
+| V3 | **Fixed.** One `formatMobile()` shows +91 98431 22075 everywhere. |
+| V4 | **Fixed** the design system's way: Cancel and Go back in dialogs are ghost buttons. |
+| V5 | **Fixed.** Invoice, policy, engine, chassis and registration numbers use the mono font. |
+| V6 | **Fixed.** The `--ink` token replaces the typed colour. |
+
+Also fixed: refreshing a page on Netlify no longer shows "Page not found" (`public/_redirects`).
 
 ## Findings
 

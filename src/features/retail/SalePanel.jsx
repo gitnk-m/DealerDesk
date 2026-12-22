@@ -12,6 +12,7 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { useRetailServices } from "./queries";
 import { formatAadhaar, detailsMissing } from "@/domain/customer-details";
 import { InsuranceDialog, RegistrationDialog, CustomerReturnDialog, SaleDetailsDialog } from "./SaleDialogs";
+import { formatMobile } from "@/lib/utils";
 
 function Row({ label, children }) {
   return (
@@ -91,7 +92,7 @@ function SaleDetails({ sale, canEdit, onEdit }) {
           <Row label="Secondary mobile">
             {c.altMobile ? (
               <a href={`tel:+91${c.altMobile}`} className="inline-flex items-center gap-1 text-brand-orange-deep underline-offset-4 hover:underline">
-                <Phone aria-hidden="true" className="size-3.5" />+91 {c.altMobile.slice(0, 5)} {c.altMobile.slice(5)}
+                <Phone aria-hidden="true" className="size-3.5" />{formatMobile(c.altMobile)}
               </a>
             ) : <span className="text-muted-foreground">Not given</span>}
           </Row>
@@ -132,12 +133,12 @@ export function SalePanel({ saleId, onClose, sales }) {
               <Row label="Customer">
                 {s.customerName}
                 <a href={`tel:+91${s.customerMobile}`} className="ml-2 inline-flex items-center gap-1 text-brand-orange-deep underline-offset-4 hover:underline">
-                  <Phone aria-hidden="true" className="size-3.5" />+91 {s.customerMobile}
+                  <Phone aria-hidden="true" className="size-3.5" />{formatMobile(s.customerMobile)}
                 </a>
               </Row>
               <Row label="Chassis no."><Mono>{s.chassisNo}</Mono></Row>
               <Row label="Engine no."><Mono>{s.engineNo}</Mono></Row>
-              <Row label="Invoice">{s.invoiceNo} · {formatDate(s.retailDate)}</Row>
+              <Row label="Invoice"><Mono>{s.invoiceNo}</Mono> · {formatDate(s.retailDate)}</Row>
               <Row label="Payment">{s.paymentMethod === "finance" ? `Finance · ${s.financierName}` : "Cash"}</Row>
               {profile.role === "admin" && <Row label="Executive">{s.ownerName}</Row>}
             </dl>
@@ -148,7 +149,7 @@ export function SalePanel({ saleId, onClose, sales }) {
               <Heading level={3} id="sale-paperwork">Paperwork</Heading>
               <dl className="rounded-md border px-3">
                 <Row label="Insurance">
-                  {s.insurer ? `${s.insurer} · policy ${s.policyNo} · from ${formatDate(s.insuranceStart)}` : <span className="text-muted-foreground">{active ? "Not saved yet" : "Not saved"}</span>}
+                  {s.insurer ? <>{s.insurer} · policy <Mono>{s.policyNo}</Mono> · from {formatDate(s.insuranceStart)}</> : <span className="text-muted-foreground">{active ? "Not saved yet" : "Not saved"}</span>}
                 </Row>
                 <Row label="Registration">
                   {s.registrationNo ? <Mono>{s.registrationNo}</Mono> : <span className="text-muted-foreground">{!active ? "Not saved" : s.insurer ? "Not saved yet" : "After insurance"}</span>}

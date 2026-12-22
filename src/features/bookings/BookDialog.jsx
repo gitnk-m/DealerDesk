@@ -112,7 +112,7 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline" disabled={change.isPending}>Cancel</Button>
+              <Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button>
             </DialogClose>
             <Button type="submit" loading={change.isPending}>
               {vehicleId !== NO_VEHICLE && matches.length ? "Book and block" : "Book"}
