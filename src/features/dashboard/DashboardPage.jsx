@@ -16,6 +16,7 @@ import { DashCard } from "./DashCard";
 import { StockInShowroom } from "./StockInShowroom";
 import { Analysis } from "./Analysis";
 import { ThisMonth } from "./ThisMonth";
+import { DashboardSearch } from "./DashboardSearch";
 import { WorkList } from "./WorkList";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -39,6 +40,8 @@ export default function DashboardPage() {
           {format(new Date(), "EEEE, dd/MM/yyyy")} · {ROLE_LABELS[profile.role]} · {dealer?.name}
         </Text>
       </div>
+
+      <DashboardSearch customers={d.customers} vehicles={d.lists.vehicles} sales={d.lists.sales} loading={loading} />
 
       {d.error && (
         <Card className="p-4">

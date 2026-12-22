@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useEnquiries, dueState, todayISO } from "@/features/enquiries/queries";
+import { useEnquiries, useCustomers, dueState, todayISO } from "@/features/enquiries/queries";
 import { useBookings, matchingStock } from "@/features/bookings/queries";
 import { useVehicles } from "@/features/stock/queries";
 import { useRetails } from "@/features/retail/queries";
@@ -18,7 +18,8 @@ export function useDashboard() {
   const vehicles = useVehicles();
   const sales = useRetails();
   const services = useServices();
-  const queries = [enquiries, bookings, vehicles, sales, services];
+  const customers = useCustomers(); // for the search only
+  const queries = [enquiries, bookings, vehicles, sales, services, customers];
   const isLoading = queries.some((q) => q.isLoading);
   const failed = queries.find((q) => q.isError);
 
@@ -49,6 +50,7 @@ export function useDashboard() {
     return {
       today,
       lists: { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], vehicles: stock },
+      customers: customers.data ?? [],
       followUps,
       followUpsOverdue: followUps.filter((e) => dueState(e, today) === "overdue").length,
       waiting,
@@ -59,7 +61,7 @@ export function useDashboard() {
       servicesOverdue: toCall.filter((s) => callState(s, today) === "overdue").length,
       thisMonth,
     };
-  }, [enquiries.data, bookings.data, vehicles.data, sales.data, services.data]);
+  }, [enquiries.data, bookings.data, vehicles.data, sales.data, services.data, customers.data]);
 
   return { ...result, isLoading, error: failed?.error ?? null, refetch: () => queries.forEach((q) => q.refetch()) };
 }
