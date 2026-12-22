@@ -9,7 +9,7 @@ import { STATUS_LABELS } from "@/domain/statuses";
 const TONES = {
   vehicle: {
     in_stock: ["In stock", "success"],
-    blocked: ["Blocked", "warning"],
+    blocked: ["Booked", "warning"],
     retailed: ["Retailed", "info"],
     returned_to_vendor: ["Returned to vendor", "neutral"],
   },
@@ -22,7 +22,7 @@ const TONES = {
   },
   booking: {
     needs_vehicle: ["Needs vehicle", "warning"],
-    vehicle_blocked: ["Vehicle blocked", "info"],
+    vehicle_blocked: ["Vehicle booked", "info"],
     retailed: ["Retailed", "success"],
     cancelled: ["Cancelled", "neutral"],
     returned: ["Returned", "neutral"],

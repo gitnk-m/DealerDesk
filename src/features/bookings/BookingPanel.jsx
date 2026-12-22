@@ -73,7 +73,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                   </span>
                 </Row>
                 {b.chassisNo && (
-                  <Row label={b.status === "retailed" ? "Vehicle" : "Blocked vehicle"}>
+                  <Row label={b.status === "retailed" ? "Vehicle" : "Booked vehicle"}>
                     <Mono>{b.chassisNo}</Mono>
                     <span className="block text-xs text-muted-foreground">Engine {b.engineNo}</span>
                   </Row>

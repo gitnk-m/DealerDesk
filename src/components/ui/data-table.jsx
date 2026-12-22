@@ -36,6 +36,7 @@ const cellVariant = {
  * emptyState: { icon, title, description, action } shown when there is no data at all.
  * onRowClick(row.original): makes rows open on click or Enter. rowLabel(row) names the row for screen readers.
  * initialHidden: column ids to hide while still searching and filtering on them.
+ * initialFilters: [{ id: columnId, value }] applied when the table first shows (e.g. from a link).
  *
  * On phones (under 768px) each row shows as a card, with no sideways scrolling:
  *   the first column is the card's title, a column with id "status" becomes the badge at its top right,
@@ -59,11 +60,12 @@ function DataTable({
   onRowClick,
   rowLabel,
   initialHidden = [],
+  initialFilters = [],
   className,
 }) {
   const [sorting, setSorting] = React.useState([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
-  const [columnFilters, setColumnFilters] = React.useState([]);
+  const [columnFilters, setColumnFilters] = React.useState(initialFilters);
   const isPhone = useIsPhone();
   const [limit, setLimit] = React.useState(pageSize);
   const [filtersOpen, setFiltersOpen] = React.useState(false);

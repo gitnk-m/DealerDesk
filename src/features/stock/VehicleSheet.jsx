@@ -10,7 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
 
 const NOTES = {
-  blocked: "Blocked for a booking. Release it from the booking before it can be edited or returned.",
+  blocked: "Booked for a customer. Release it from the booking before it can be edited or returned.",
 };
 
 function Row({ label, children }) {
@@ -41,7 +41,7 @@ function VehicleCustomer({ vehicle, showOwner, onLeave }) {
   const retails = useRetails();
   const bookings = useBookings();
   const query = sold ? retails : bookings;
-  const title = sold ? "Sold to" : "Blocked for";
+  const title = sold ? "Sold to" : "Booked for";
 
   if (query.isLoading) {
     return (
@@ -57,7 +57,7 @@ function VehicleCustomer({ vehicle, showOwner, onLeave }) {
   if (!record) {
     return (
       <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">
-        {sold ? "Sold by another executive." : "Blocked by another executive."}
+        {sold ? "Sold by another executive." : "Booked by another executive."}
       </Text>
     );
   }

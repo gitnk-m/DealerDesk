@@ -53,21 +53,25 @@ Each physical vehicle is one record: **chassis no., engine no., manufacturer / m
 When a vehicle is received, the **vendor is required** and is picked from the dealer's vendor list (a new vendor can be added from the same screen by an Admin).
 
 ```
-In stock → Blocked (held for a booking) → Retailed (sold)
+In stock → Booked (held for a booking) → Retailed (sold)
             ↑            │
             └────────────┘  booking cancelled → back to In stock
 ```
 
 Vehicles appear in stock only once they are **in the showroom**. There is no transit or ordered status.
 
-Executives see every **In stock** vehicle, so they can block one. A vehicle Blocked or Retailed by another Executive shows only its status, never the customer.
+Executives see every **In stock** vehicle, so they can block one. A vehicle Booked or Retailed by another Executive shows only its status, never the customer.
+
+**Stock screen tabs** (*approved 22/12/2026, built*): **In showroom** (In stock and Booked: every bike physically here; opens first), **Retailed**, and **All stock** (everything, including bikes returned to the vendor). Each tab shows its count.
+
+**Wording** (*decided 22/12/2026*): a bike held for a booking is called **Booked** on screen (it was "Blocked"), and a booking with a bike is **Vehicle booked**. The action that holds a bike is still called *Block*.
 
 When a vehicle is added to stock, the app checks for bookings in **Needs vehicle** with the same variant and colour and **notifies** the user, so they can block it right away (see section 5).
 
 ### Returning a vehicle to the vendor (rare) — *approved 19/12/2026, built with the Stock screen*
 Sometimes a bike goes back to the vendor it came from (wrong variant or colour sent, damage on arrival, or the vendor takes it back).
 
-- **Admin only.** Only a vehicle that is **In stock** can be returned. A Blocked vehicle must first be released from its booking.
+- **Admin only.** Only a vehicle that is **In stock** can be returned. A Booked vehicle must first be released from its booking.
 - The Admin enters the **return date** and a **reason** (required). The vendor is the one the vehicle came from; it can't be changed here.
 - The vehicle leaves stock with the status **Returned to vendor**. Its record stays, so the history is never lost, and the return is written to the activity log.
 - If the same bike (same chassis no.) comes back later, it is received again as normal: the old record stays as history.
@@ -99,7 +103,7 @@ Open ──follow-up──▶ Open ──▶ Booked
 Created from an enquiry: **variant + colour wanted, booking date, expected delivery date**. No amounts are recorded.
 
 When the booking is saved, the app checks stock for an **In stock** vehicle of that variant and colour:
-- **Available:** the user picks the chassis and **blocks** it. Booking status becomes **Vehicle blocked**.
+- **Available:** the user picks the chassis and **blocks** it. Booking status becomes **Vehicle booked**.
 - **Not available:** booking status becomes **Needs vehicle**. When a matching vehicle is added to stock, the app notifies the user to block it.
 
 ```mermaid
@@ -115,7 +119,7 @@ stateDiagram-v2
 
 **Cancelling a booking** (*approved 19/12/2026*): the reason is required. The enquiry it came from changes to **Booking cancelled** and its history shows "Booking cancelled: reason". The enquiry is not reopened; if the customer comes back, add a new enquiry.
 
-**Bookings screen tabs:** Needs vehicle, Vehicle blocked, **Retailed**, Paperwork pending, All bookings. Once retailed, a booking moves to the Retailed tab as a sale and leaves the booking lists (All bookings shows waiting, blocked and cancelled ones). On the Stock screen, a blocked or retailed bike shows who it is blocked for or sold to, only to the executive who owns that customer, and to the Admin.
+**Bookings screen tabs:** Needs vehicle, Vehicle booked, **Retailed**, Paperwork pending, All bookings. Once retailed, a booking moves to the Retailed tab as a sale and leaves the booking lists (All bookings shows waiting, booked and cancelled ones). On the Stock screen, a booked or retailed bike shows who it is booked for or sold to, only to the executive who owns that customer, and to the Admin.
 
 ---
 
@@ -197,7 +201,18 @@ Upcoming → Due (reminder window) → Overdue
 - Four cards: **Follow-ups due**, **Bookings waiting** (and how many can be blocked now), **Paperwork pending** and **Services to call**. Each opens that screen at the right tab.
 - **Today's work**: up to five of the most urgent items in each group (follow-ups, bikes in stock to block, paperwork, services), each with a call button; tapping one opens it.
 - **This month**: enquiries, bookings, bikes retailed and services done. Counts only.
-- Executives see their own work. The Admin sees the whole dealership and a **By executive** table of each person's pending work.
+- Executives see their own work. The Admin sees the whole dealership.
+- **Stock in showroom** (*approved 22/12/2026, built*; Admin and Executives): In stock, Booked and Total by brand; each brand opens to its models. A model, or "See all", opens the Stock screen filtered to it.
+- **Admin dashboard** (*changed 22/12/2026*): no Today's work lists. Instead an **Analysis** section, with a period choice (this month, last 3 months, last 6 months). Counts only:
+  - **Sales per month** (always the last 6 months; bikes returned by the customer left out)
+  - **Enquiry funnel**: enquiries made in the period → booked → retailed, with %, plus lost and still open
+  - **Why enquiries were lost**, by reason
+  - **After retail status**: paperwork of the period's sales (Insurance pending, Registration pending, Complete), with the oldest wait in days. Services are not included.
+  - **Top models sold** (top 5, the rest as "Other models")
+  - **Cash and finance**, and finance sales by financier
+  - **By executive**: enquiries, bookings, retailed and conversion % (their enquiries from the period already retailed)
+  - **Stock age**: bikes in the showroom now, 0–30, 31–60, 61–90 and over 90 days since they arrived
+- Executives keep **Today's work** and have no charts.
 
 ## 8. Notifications (in the app)
 

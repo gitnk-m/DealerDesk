@@ -49,22 +49,9 @@ export function useDashboard() {
       servicesDone: (services.data ?? []).filter((s) => s.outcome === "done" && inMonth(s.doneOn)).length,
     };
 
-    // per executive, for the admin
-    const people = new Map();
-    const bump = (name, key) => {
-      if (!name) return;
-      const row = people.get(name) ?? { name, followUps: 0, overdue: 0, waiting: 0, paperwork: 0, services: 0 };
-      row[key] += 1;
-      people.set(name, row);
-    };
-    followUps.forEach((e) => { bump(e.ownerName, "followUps"); if (dueState(e, today) === "overdue") bump(e.ownerName, "overdue"); });
-    waiting.forEach((b) => bump(b.ownerName, "waiting"));
-    paperwork.forEach((r) => bump(r.ownerName, "paperwork"));
-    toCall.forEach((s) => bump(s.ownerName, "services"));
-    const byExecutive = [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
-
     return {
       today,
+      lists: { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], vehicles: stock },
       followUps,
       followUpsOverdue: followUps.filter((e) => dueState(e, today) === "overdue").length,
       waiting,
@@ -74,7 +61,6 @@ export function useDashboard() {
       toCall,
       servicesOverdue: toCall.filter((s) => callState(s, today) === "overdue").length,
       thisMonth,
-      byExecutive,
     };
   }, [enquiries.data, bookings.data, vehicles.data, sales.data, services.data]);
 

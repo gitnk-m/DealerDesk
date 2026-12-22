@@ -19,7 +19,7 @@ import { BookingPanel } from "./BookingPanel";
 
 const TABS = [
   { value: "needs_vehicle", label: "Needs vehicle" },
-  { value: "vehicle_blocked", label: "Vehicle blocked" },
+  { value: "vehicle_blocked", label: "Vehicle booked" },
   { value: "retailed", label: "Retailed" },
   { value: "paperwork", label: "Paperwork pending" },
   { value: "all", label: "All bookings" },
@@ -195,7 +195,7 @@ export default function BookingsPage() {
             pageSize={20}
             onRowClick={(r) => setSaleId(r.id)}
             rowLabel={(r) => `${r.customerName}, ${r.chassisNo}, invoice ${r.invoiceNo}`}
-            emptyState={{ icon: BadgeCheck, title: "No bikes retailed yet", description: "Retail a booking that has a vehicle blocked. It moves here." }}
+            emptyState={{ icon: BadgeCheck, title: "No bikes retailed yet", description: "Retail a booking that has a vehicle booked. It moves here." }}
           />
         </Card>
       );
@@ -238,7 +238,7 @@ export default function BookingsPage() {
           rowLabel={(b) => `${b.customerName}, ${b.modelName} ${b.variantName} ${b.colour}, ${statusLabel("booking", b.status)}`}
           emptyState={{
             icon: ClipboardCheck,
-            title: value === "needs_vehicle" ? "No bookings waiting for a vehicle" : value === "vehicle_blocked" ? "No vehicles blocked" : "No bookings yet",
+            title: value === "needs_vehicle" ? "No bookings waiting for a vehicle" : value === "vehicle_blocked" ? "No vehicles booked" : "No bookings yet",
             description: "Book from an open enquiry, in Enquiries.",
           }}
         />
@@ -262,8 +262,8 @@ export default function BookingsPage() {
         <Heading level={1}>Bookings</Heading>
         <Text tone="muted" className="mt-1">
           {isLoading || isError
-            ? "Bookings, blocked vehicles and retail."
-            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle blocked · ${soldCount} retailed · ${pendingPaperwork.length} paperwork pending`}
+            ? "Bookings, booked vehicles and retail."
+            : `${count("needs_vehicle")} waiting for a vehicle${ready ? ` (${ready} can be blocked now)` : ""} · ${count("vehicle_blocked")} with a vehicle booked · ${soldCount} retailed · ${pendingPaperwork.length} paperwork pending`}
         </Text>
       </div>
 
