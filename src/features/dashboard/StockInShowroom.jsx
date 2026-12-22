@@ -6,6 +6,12 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { stockByBrand } from "@/domain/analysis";
+import { SplitBar } from "@/components/charts/SplitBar";
+import { Legend } from "@/components/charts/Legend";
+
+const IN_STOCK = "var(--chart-3)";
+const BOOKED = "var(--chart-amber)";
+const split = (r) => [{ label: "In stock", value: r.inStock, color: IN_STOCK }, { label: "Booked", value: r.booked, color: BOOKED }];
 
 const stockLink = (params) => `/stock?${new URLSearchParams({ tab: "showroom", ...params })}`;
 
@@ -32,6 +38,7 @@ export function StockInShowroom({ vehicles, loading }) {
             <TableHeader>
               <TableRow>
                 <TableHead className="max-md:px-2"><span className="md:hidden">Brand</span><span className="max-md:hidden">Brand and model</span></TableHead>
+                <TableHead className="max-md:hidden">Split</TableHead>
                 <TableHead className="text-right max-md:px-2">In stock</TableHead>
                 <TableHead className="text-right max-md:px-2">Booked</TableHead>
                 <TableHead className="text-right max-md:px-2">Total</TableHead>
@@ -55,6 +62,7 @@ export function StockInShowroom({ vehicles, loading }) {
                           <span className="sr-only">{isOpen ? ", hide models" : ", show models"}</span>
                         </button>
                       </TableCell>
+                      <TableCell className="max-md:hidden"><SplitBar parts={split(b)} height="h-2" className="w-32" /></TableCell>
                       <TableCell className="max-md:px-2 text-right tabular-nums">{b.inStock}</TableCell>
                       <TableCell className="max-md:px-2 text-right tabular-nums">{b.booked}</TableCell>
                       <TableCell className="max-md:px-2 text-right font-semibold tabular-nums">{b.total}</TableCell>
@@ -69,6 +77,7 @@ export function StockInShowroom({ vehicles, loading }) {
                             {m.model}
                           </Link>
                         </TableCell>
+                        <TableCell className="max-md:hidden" />
                         <TableCell className="max-md:px-2 text-right tabular-nums">{m.inStock}</TableCell>
                         <TableCell className="max-md:px-2 text-right tabular-nums">{m.booked}</TableCell>
                         <TableCell className="max-md:px-2 text-right tabular-nums">{m.total}</TableCell>
@@ -76,7 +85,7 @@ export function StockInShowroom({ vehicles, loading }) {
                     ))}
                     {isOpen && (
                       <TableRow className="bg-muted/40">
-                        <TableCell colSpan={4} className="py-0 pl-9 max-md:pl-7">
+                        <TableCell colSpan={5} className="py-0 pl-9 max-md:pl-7">
                           <Link
                             to={stockLink({ brand: b.brand })}
                             className="flex min-h-10 items-center gap-1 text-[13px] font-medium text-brand-orange-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
@@ -92,6 +101,7 @@ export function StockInShowroom({ vehicles, loading }) {
               })}
               <TableRow className="border-t-2">
                 <TableCell className="font-semibold max-md:px-2">All brands</TableCell>
+                <TableCell className="max-md:hidden"><Legend className="text-xs" items={[{ label: "In stock", color: IN_STOCK }, { label: "Booked", color: BOOKED }]} /></TableCell>
                 <TableCell className="max-md:px-2 text-right font-semibold tabular-nums">{sum("inStock")}</TableCell>
                 <TableCell className="max-md:px-2 text-right font-semibold tabular-nums">{sum("booked")}</TableCell>
                 <TableCell className="max-md:px-2 text-right font-semibold tabular-nums">{sum("total")}</TableCell>

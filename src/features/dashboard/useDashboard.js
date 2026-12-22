@@ -4,6 +4,7 @@ import { useBookings, matchingStock } from "@/features/bookings/queries";
 import { useVehicles } from "@/features/stock/queries";
 import { useRetails } from "@/features/retail/queries";
 import { useServices, callState, callDate } from "@/features/services/queries";
+import { monthToDate } from "@/domain/analysis";
 
 const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
 
@@ -23,7 +24,6 @@ export function useDashboard() {
 
   const result = React.useMemo(() => {
     const today = todayISO();
-    const month = today.slice(0, 7);
     const enq = enquiries.data ?? [];
     const stock = vehicles.data ?? [];
 
@@ -41,13 +41,10 @@ export function useDashboard() {
       .filter((s) => ["overdue", "due"].includes(callState(s, today)))
       .sort((a, b) => (callState(a, today) === "overdue" ? 0 : 1) - (callState(b, today) === "overdue" ? 0 : 1) || callDate(a).localeCompare(callDate(b)));
 
-    const inMonth = (d) => Boolean(d) && d.slice(0, 7) === month;
-    const thisMonth = {
-      enquiries: enq.filter((e) => inMonth(e.createdAt)).length,
-      bookings: (bookings.data ?? []).filter((b) => inMonth(b.bookedOn)).length,
-      retailed: (sales.data ?? []).filter((r) => inMonth(r.retailDate)).length,
-      servicesDone: (services.data ?? []).filter((s) => s.outcome === "done" && inMonth(s.doneOn)).length,
-    };
+    const thisMonth = monthToDate(
+      { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], services: services.data ?? [] },
+      today
+    );
 
     return {
       today,

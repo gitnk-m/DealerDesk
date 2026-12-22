@@ -200,7 +200,8 @@ Upcoming → Due (reminder window) → Overdue
 ### Dashboard — *approved 19/12/2026, built*
 - Four cards: **Follow-ups due**, **Bookings waiting** (and how many can be blocked now), **Paperwork pending** and **Services to call**. Each opens that screen at the right tab.
 - **Today's work**: up to five of the most urgent items in each group (follow-ups, bikes in stock to block, paperwork, services), each with a call button; tapping one opens it.
-- **This month**: enquiries, bookings, bikes retailed and services done. Counts only.
+- **This month**: enquiries, bookings, bikes retailed and services done, so far this month. Each shows the change against the same days of last month (e.g. 1–22 November on 22 December), so the comparison is fair partway through a month. Bikes the customer returned are not counted as retailed. Counts only.
+- **Dashboard order** (*design approved 22/12/2026, see `docs/mockups/`*): summary cards, This month, then (Admin) Analysis, then Stock in showroom. Each chart has its own form: columns, funnel, ring, coloured tiles, ranked list, half-ring gauge, table, and age columns in deepening orange.
 - Executives see their own work. The Admin sees the whole dealership.
 - **Stock in showroom** (*approved 22/12/2026, built*; Admin and Executives): In stock, Booked and Total by brand; each brand opens to its models. A model, or "See all", opens the Stock screen filtered to it.
 - **Admin dashboard** (*changed 22/12/2026*): no Today's work lists. Instead an **Analysis** section, with a period choice (this month, last 3 months, last 6 months). Counts only:

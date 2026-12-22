@@ -49,6 +49,16 @@
   --chart-3: #4f7cb8;
   --chart-4: #f5a524;
   --chart-5: #9fb0c6;
+  /* Extra chart colours (dashboard). Checked for colour-blind separation and contrast; always shown with labels. */
+  --chart-aqua: #00b894;
+  --chart-amber: #f2a600;
+  /* Steps of one hue, for ordered values: funnel (blue, strongest first), stock age (orange, oldest strongest). */
+  --chart-blue-strong: #16365c;
+  --chart-blue-soft: #9dbbe0;
+  --chart-orange-1: #fbd5bf;
+  --chart-orange-2: #f4a275;
+  --chart-orange-3: #e8611a;
+  --chart-orange-4: #b4470f;
 }
 
 .dark {
@@ -87,6 +97,10 @@
   --info-foreground: #93c5fd;
   --chart-1: #93c5fd;
   --chart-5: #c9d3e0;
+  --chart-aqua: #00a888;
+  --chart-amber: #d28e05;
+  --chart-blue-strong: #2f5a91;
+  --chart-blue-soft: #9dbbe0;
 }
 
 @theme inline {
@@ -137,6 +151,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-aqua: var(--chart-aqua);
+  --color-chart-amber: var(--chart-amber);
 }
 
 @layer base {

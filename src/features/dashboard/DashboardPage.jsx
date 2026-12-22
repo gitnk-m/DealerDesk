@@ -15,6 +15,7 @@ import { useDashboard } from "./useDashboard";
 import { DashCard } from "./DashCard";
 import { StockInShowroom } from "./StockInShowroom";
 import { Analysis } from "./Analysis";
+import { ThisMonth } from "./ThisMonth";
 import { WorkList } from "./WorkList";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -29,16 +30,6 @@ export default function DashboardPage() {
   const firstName = profile.fullName.split(" ")[0];
   const d = useDashboard();
   const loading = d.isLoading;
-
-  const month = d.thisMonth;
-  const monthLine = loading
-    ? ""
-    : [
-        plural(month.enquiries, "enquiry", "enquiries"),
-        plural(month.bookings, "booking"),
-        `${month.retailed} retailed`,
-        plural(month.servicesDone, "service") + " done",
-      ].join(" · ");
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,16 +155,11 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <section aria-labelledby="this-month">
-        <Card className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-5 py-4">
-          <Heading level={3} id="this-month">This month</Heading>
-          <Text tone="muted">{monthLine}</Text>
-        </Card>
-      </section>
-
-      <StockInShowroom vehicles={d.lists.vehicles} loading={loading} />
+      <ThisMonth month={loading ? null : d.thisMonth} today={d.today} loading={loading} />
 
       {isAdmin && <Analysis today={d.today} {...d.lists} loading={loading} />}
+
+      <StockInShowroom vehicles={d.lists.vehicles} loading={loading} />
     </div>
   );
 }

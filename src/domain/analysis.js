@@ -170,3 +170,24 @@ export function stockAge(vehicles, today) {
 
 /** Share of a total as a whole percent ("0%" when the total is 0). */
 export const percent = (value, total) => `${total ? Math.round((value / total) * 100) : 0}%`;
+
+/**
+ * This month so far, next to the same days of last month (1st to today's day, cut to last month's length),
+ * so a comparison partway through the month is fair. Bikes returned by the customer are not counted as retailed.
+ * Returns { current, previous, previousMonth: "YYYY-MM", previousTo: "YYYY-MM-DD" }; each has enquiries,
+ * bookings, retailed and servicesDone.
+ */
+export function monthToDate({ enquiries, bookings, sales, services }, today) {
+  const from = `${today.slice(0, 7)}-01`;
+  const previousMonth = monthBack(today, 1);
+  const [y, m] = previousMonth.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const previousTo = `${previousMonth}-${String(Math.min(Number(today.slice(8, 10)), lastDay)).padStart(2, "0")}`;
+  const counts = (a, b) => ({
+    enquiries: enquiries.filter((e) => within(e.createdAt, a, b)).length,
+    bookings: bookings.filter((x) => within(x.bookedOn, a, b)).length,
+    retailed: sales.filter((s) => s.status !== "returned" && within(s.retailDate, a, b)).length,
+    servicesDone: services.filter((s) => s.outcome === "done" && within(s.doneOn, a, b)).length,
+  });
+  return { current: counts(from, today), previous: counts(`${previousMonth}-01`, previousTo), previousMonth, previousTo };
+}
