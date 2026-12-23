@@ -57,20 +57,20 @@ They connect to version 1:
   - **Not found:** add it as an outside bike. **Registration, chassis and engine numbers are all required**, plus the model (from the catalogue or typed in), colour, and the customer's name and mobile.
 - Open a **job card** with:
   - **kilometre reading**
-  - **job type**: Free service, Paid service, Repair, Accident, Warranty
+  - **job type**: Free service, Paid service, Repair, Accident, Warranty. This is a label only: every job card works the same way whatever its type
   - **customer's complaints**: typed, one per line
   - **promised date and time**
   - Mechanics are **not recorded** on the job card.
 - If a scheduled service is due or overdue, the job card is linked to it automatically. The person at the desk can change this.
 
 **2. Work in progress**
-- **Work done:** lines such as "General service", "Brake adjustment", "Clutch cable replaced", each with a labour charge (or none for free work).
-- **Parts used:** chosen from the parts list, and they come out of stock when added. Using more than the stock in hand is **blocked**, the same as at the counter. A part taken off the job card goes back into stock.
+- **Work done:** lines such as "General service", "Brake adjustment", "Clutch cable replaced", each with a labour charge set by the service person (it can be zero).
+- **Parts used:** chosen from the parts list, and they come out of stock when added. The price starts from the parts list, and the service person can change it on the job card, down to zero. Using more than the stock in hand is **blocked**, the same as at the counter. A part taken off the job card goes back into stock.
 - **Notes for the customer:** e.g. "Front tyre wearing out, change within 1,000 km".
 - **Status:** Open → In progress → Ready for delivery.
 
 **3. Delivery (closing)**
-- Bill the customer for the parts and labour that aren't free, with a **simple bill** (no GST breakdown).
+- Bill the customer for the parts and labour at the amounts on the job card, with a **simple bill** (no GST breakdown).
 - Record the payment.
 - Mark the job card **Delivered**. It can't be changed after that, except by Admin, and that change is logged.
 - If it was linked to a scheduled service, that service becomes **Done**, with the date and kilometre reading from the job card.
@@ -196,11 +196,11 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 | 13 | Counter sales of parts (23/12/2026) | **Service** makes the sale. **Backoffice** can view the bills and payments. |
 | 14 | Service follow-up calls (23/12/2026) | **One list shared** by Service and Backoffice, showing the last call and which login made it. |
 | 15 | Staff names (23/12/2026) | The Admin keeps a **list of staff names, without logins**. Sale picks who handled each enquiry and booking. |
+| 16 | Warranty and other job types (23/12/2026) | **Job type is a label only.** All job cards work the same, and the service person decides the labour and spare part charges on each one. No warranty claim tracking. |
 
 ### Still open
 
 - **Section 4's proposals:** the rows and cells marked *.
-- **Warranty jobs:** whether marking the job type "Warranty" is enough, or whether claims with the maker (claim number, status) need tracking.
 - **Money in bike sales:** what amounts to keep (ex-showroom price, discounts, accessories, insurance and registration charges, down payment, finance amount), and whether payments are tracked as receipts.
 - **Printed job card:** whether an A4 job card print is needed, which the brand guidelines mention.
 
