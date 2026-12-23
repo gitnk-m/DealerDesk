@@ -74,7 +74,7 @@ They connect to version 1:
 - Record the payment.
 - Mark the job card **Delivered**. It can't be changed after that, except by Admin, and that change is logged.
 - If it was linked to a scheduled service, that service becomes **Done**, with the date and kilometre reading from the job card.
-- The bike's next service due is shown on the delivery slip.
+- The bike's next service due is shown on the bill.
 
 **Walk-in only:** there are no service appointments in version 2. Customers are called from the Services list and come in when they can.
 
