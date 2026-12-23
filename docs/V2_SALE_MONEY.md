@@ -1,6 +1,6 @@
-# DealerDesk version 2: money in bike sales (draft for approval)
+# DealerDesk version 2: money in bike sales (approved)
 
-Status: **draft, 23/12/2026.** It details decisions 17 and 18 in [V2_PLAN.md](V2_PLAN.md). Everything else here is a proposal until the owner approves it. Section 7 lists the open questions.
+Status: **approved by the owner, 23/12/2026.** It details decisions 17 and 18 in [V2_PLAN.md](V2_PLAN.md). Building it still needs the owner's approval.
 
 ## 1. Price of a bike sale
 
@@ -13,7 +13,7 @@ Status: **draft, 23/12/2026.** It details decisions 17 and 18 in [V2_PLAN.md](V2
 | Discount | Taken off, can be zero |
 | **On-road price** | Worked out by the app: the four amounts above less the discount |
 
-**Finance sales** also keep the **down payment** and the **finance amount**. Together they must equal the on-road price.
+**Finance sales** also keep the **down payment** and the **finance amount**. Together they must equal the on-road price less any exchange amount.
 
 Sale enters the amounts when the retail is recorded. The app does not keep a price list for bikes, so the amounts are typed for each sale.
 
@@ -23,7 +23,7 @@ Each payment is a **receipt**: number (per dealer, in sequence), date, amount, m
 
 - **Booking advance:** Sale or Backoffice records it on the booking. It carries over to the sale at retail.
 - **Everything after that:** Backoffice records it, including the financier's payment.
-- **Balance due** = on-road price less receipts, plus refunds. Finance sales show the customer's balance and the financier's balance separately.
+- **Balance due** = on-road price less the exchange amount (if any) and receipts, plus refunds. Finance sales show the customer's balance and the financier's balance separately.
 - A payment above the balance due is blocked once the sale has a price.
 
 ## 3. Correcting mistakes
@@ -51,8 +51,8 @@ Each payment is a **receipt**: number (per dealer, in sequence), date, amount, m
 - **Who sees it:** Sale sees amounts and balances but only adds booking advances. Service sees none of it.
 - **Version 1 sales** have no amounts. They show "Amounts not recorded" and are left out of balances and totals. Backoffice can add amounts later.
 
-## 7. Open questions
+## 7. Decisions (23/12/2026)
 
-1. **Handing over a bike with a balance due:** allow it, or block it until paid? *Suggested: allow it, with a warning, and list it under Balance due.*
-2. **Exchange bikes:** does the dealer take old bikes in exchange? *Suggested: if yes, record the exchange value as one amount that reduces the balance, without adding the old bike to stock.*
-3. **Purchase cost:** should the app keep what the dealer pays vendors for bikes and spares? *Suggested: not in version 2. It brings vendor payments and profit, which are a larger accounts module.*
+1. **Handing over a bike with a balance due:** allowed, with a warning. The sale stays under Balance due.
+2. **Exchange bikes:** one exchange amount that reduces the balance. The old bike is not added to stock.
+3. **Purchase cost:** not in version 2. What the dealer pays vendors, and profit, belong to a later accounts module.

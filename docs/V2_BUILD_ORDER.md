@@ -1,0 +1,40 @@
+# DealerDesk version 2: build order (proposal)
+
+Status: **proposal, 23/12/2026.** No code is written until the owner approves it, and each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+
+## Keeping the live app safe
+- Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
+- The live app moves to version 2 once, in step 8, after a backup.
+- Version 1 fixes keep coming into `v2` as they are made.
+
+## Steps
+
+| # | Step | What the owner can check at the end | Needs |
+|---|---|---|---|
+| 1 | **Four logins:** Sale, Service and Backoffice roles, the new access rules, no customer ownership, staff names, receiving bikes by Sale and Backoffice | Sign in as each role and see only its screens; pick a staff name on an enquiry | None |
+| 2 | **Bike sale money:** price breakup, receipts, exchange, balances, refunds and the Accounts screen | Take an advance, retail the bike, receive the balance, refund a cancelled booking | 1 |
+| 3 | **Spare parts stock:** parts list, receiving, adjustments, stock history, low stock and the reorder list | Receive parts and see the stock and its history change | 1 |
+| 4 | **Counter sales:** parts bills, walk-in customers, returns | Sell a part, print the bill, return it | 3 |
+| 5 | **Workshop:** outside bikes, job cards, Under warranty checkbox, labour at billing, delivery | Take a bike from check-in to delivery and bill | 3, 4 |
+| 6 | **Links:** job card closes the scheduled service, "came in" shortcut, bike service history | Close a job card and see the service marked Done | 5 |
+| 7 | **Dashboard, bell and Master switch:** new cards and reminders per role, module on or off per dealer | Each role's dashboard | 2 to 6 |
+| 8 | **Go live:** security and design review, trial run on a copy of the data, backup, merging Executive logins into Sale, switch-over | The live app on version 2 | All |
+
+Every step includes database tests for its access rules and a browser check of its screens.
+
+## Step 1 in detail
+
+**Database** (new migration files; the existing ones are not edited)
+- Roles become admin, sale, service and backoffice, with one active login of each per dealer.
+- Access rules are rewritten from "own customers" to "by role".
+- The actions for moving records and the Executive limit are retired. The old owner column stays as history.
+- New table for staff names, with a link from enquiries and bookings.
+
+**Server functions:** `create-user` and `reset-password` learn the new roles.
+
+**App**
+- `src/domain/constants.js`, `src/app/` (sign-in, routes, menu): the new roles and which screens each one sees.
+- `src/data/`: customers, enquiries, bookings, retails, services and users.
+- Screens: Users (becomes Logins, plus staff names), Customers, Enquiries, Bookings, Stock, Retail, Services, Catalogue, Dashboard, Activity and Master's dealer pages. Owner columns, executive filters and "move" actions go.
+
+**Tests:** the tests in `supabase/tests/` that check Executive ownership are rewritten for the four roles.

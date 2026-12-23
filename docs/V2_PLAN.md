@@ -204,7 +204,7 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 
 ### Still open
 
-- **Bike sale money, details:** drafted in [V2_SALE_MONEY.md](V2_SALE_MONEY.md), with its open questions in section 7 there.
+Nothing. The bike sale money details are approved in [V2_SALE_MONEY.md](V2_SALE_MONEY.md). The proposed build order is in [V2_BUILD_ORDER.md](V2_BUILD_ORDER.md).
 
 ## 7. Not in version 2 (unless decided otherwise)
 
