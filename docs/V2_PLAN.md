@@ -135,7 +135,7 @@ Rows marked * are proposals, not yet confirmed by the owner.
 | Accounts and payments | Yes | See balance* | Workshop bills only* | Yes |
 | Service follow-up calls | Yes | No | Yes | Yes |
 | Open, work on and deliver job cards | Yes | No | Yes | View* |
-| Sell parts at the counter* | Yes | No | Yes | View |
+| Sell parts at the counter | Yes | No | Yes | View |
 | Adjust parts stock* | Yes | No | No | No |
 | Reopen a delivered job card | Yes | No | No | No |
 | See a bike's service history* | Yes | Yes | Yes | Yes |
@@ -146,7 +146,7 @@ Rows marked * are proposals, not yet confirmed by the owner.
 - Receiving new bikes was Admin only. Sale and Backoffice can now do it too.
 - Customer ownership, "handled by another executive", moving records, extra users, the Executive limit, the executive filters and the "By executive" analysis all go.
 - Each dealer's existing Executive logins must be merged into one Sale login. Customers and history stay, and old activity log entries keep the original names.
-- Several people may share a login, so the activity log shows the role and not the person.
+- Several people may share a login, so the activity log shows the role and not the person. The staff name picked on an enquiry or booking (section 6, decision 15) fills part of that gap.
 
 ## 5. Links between the parts
 
@@ -193,12 +193,12 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 | 10 | "Bike ready" messages | **Later**, with the SMS/WhatsApp work. Staff call from the job card for now. |
 | 11 | Logins and roles (23/12/2026) | **Four logins per dealer:** Admin, Sale, Service and Backoffice, with no customer ownership. See section 4. |
 | 12 | Who enters purchases (23/12/2026) | **New bikes:** Sale. **Spare parts:** Service. **Backoffice** can enter both. |
+| 13 | Counter sales of parts (23/12/2026) | **Service** makes the sale. **Backoffice** can view the bills and payments. |
+| 14 | Service follow-up calls (23/12/2026) | **One list shared** by Service and Backoffice, showing the last call and which login made it. |
+| 15 | Staff names (23/12/2026) | The Admin keeps a **list of staff names, without logins**. Sale picks who handled each enquiry and booking. |
 
 ### Still open
 
-- **Staff names:** whether the Admin keeps a list of staff names (no logins), so Sale can pick who handled each enquiry and booking. Suggested: yes.
-- **Counter sales of parts:** which logins can make them. Suggested: Service, with Backoffice viewing.
-- **Service follow-up:** how Service and Backoffice share the calls. Suggested: one shared list showing the last call and which login made it.
 - **Section 4's proposals:** the rows and cells marked *.
 - **Warranty jobs:** whether marking the job type "Warranty" is enough, or whether claims with the maker (claim number, status) need tracking.
 - **Money in bike sales:** what amounts to keep (ex-showroom price, discounts, accessories, insurance and registration charges, down payment, finance amount), and whether payments are tracked as receipts.
