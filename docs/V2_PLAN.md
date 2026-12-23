@@ -1,6 +1,6 @@
 # DealerDesk version 2: spare parts and workshop (draft for discussion)
 
-Status: **draft, 20/12/2026; decisions added 21/12/2026.** This describes how version 2 would work, as workflow and screens only. Nothing is scheduled until the owner approves it. Section 6 lists what is decided and what is still open.
+Status: **draft, 20/12/2026; decisions added 21/12/2026; logins and roles 23/12/2026.** This describes how version 2 would work, as workflow and screens only. Nothing is scheduled until the owner approves it. Section 6 lists what is decided and what is still open.
 
 ## 1. What version 2 adds
 
@@ -35,7 +35,7 @@ They connect to version 1:
 ### 2.2 Parts arriving (stock in)
 
 1. Parts arrive from a vendor (the same vendor list as bikes, which gains a "supplies parts" option).
-2. Admin (or the parts person, if that role is added: see section 6) records a **parts receipt**: vendor, vendor's invoice number, date received, then one line per part with the quantity.
+2. Service, Backoffice or Admin records a **parts receipt**: vendor, vendor's invoice number, date received, then one line per part with the quantity.
 3. Stock goes up for each part. Every movement is kept in the part's **stock history** (in, sold, used on job card, returned, adjusted), so the current stock can always be explained.
 
 **Corrections:** when a physical count doesn't match, or parts are damaged, Admin records an **adjustment** with a reason (count correction, damaged, lost, returned to vendor). Adjustments are written to the activity log. There is no separate stock-take screen; adjustments are enough.
@@ -82,7 +82,7 @@ They connect to version 1:
 
 ### 2.5 Low stock and reorder
 
-- Parts at or below their reorder level show on the Parts screen ("Low stock" tab), on the Dashboard and as a daily bell reminder for the Admin (and the parts person, if there is one).
+- Parts at or below their reorder level show on the Parts screen ("Low stock" tab), on the Dashboard and as a daily bell reminder for Admin, Service and Backoffice.
 - **Reorder list:** a printable or shareable list of low-stock parts, grouped by vendor, for placing orders by phone or WhatsApp. Ordering inside the app is not planned for version 2.
 
 ## 3. Screens (pages)
@@ -91,15 +91,15 @@ New items in the sidebar, as a new **Workshop and parts** group:
 
 | Screen | Who | What it shows and does |
 |---|---|---|
-| **Workshop** (job cards) | Admin, service staff | **Tabs:** Open, In progress, Ready, Delivered (last 30 days), All. Search by registration, chassis, mobile or job card number. **New job card** is the screen's one orange button and starts the check-in search. Tapping a job card opens its panel: bike, customer, complaints, work, parts, totals, status buttons and history. |
+| **Workshop** (job cards) | Admin, Service (Backoffice views) | **Tabs:** Open, In progress, Ready, Delivered (last 30 days), All. Search by registration, chassis, mobile or job card number. **New job card** is the screen's one orange button and starts the check-in search. Tapping a job card opens its panel: bike, customer, complaints, work, parts, totals, status buttons and history. |
 | **Job card panel** (inside Workshop) | Same | The working view of one job card: add work, add parts, move status, deliver, print or share. Phone friendly, so a mechanic can update it on the floor. |
 | **Bike service history** (inside the bike and customer panels) | Everyone who can see that customer | One timeline per bike: sold on, each job card (date, km, job type, work, parts), scheduled services done or skipped, and calls logged. |
-| **Parts** | Admin, parts staff (others view only) | **Tabs:** All parts, Low stock, Hidden. Search by part number or name, with filters for category and the model it fits. Shows stock, reorder level and location. **Add part** is the orange button. Tapping a part opens its panel: details, models it fits and stock history. |
-| **Receive parts** (dialog from Parts) | Admin, parts staff | Vendor, invoice number, date, and lines of part + quantity, with an "add another line" option. |
-| **Parts receipts** (tab or list in Parts) | Admin, parts staff | Past receipts by date and vendor. Opens a receipt to see its lines. |
+| **Parts** | Admin, Service, Backoffice (Sale views only) | **Tabs:** All parts, Low stock, Hidden. Search by part number or name, with filters for category and the model it fits. Shows stock, reorder level and location. **Add part** is the orange button. Tapping a part opens its panel: details, models it fits and stock history. |
+| **Receive parts** (dialog from Parts) | Admin, Service, Backoffice | Vendor, invoice number, date, and lines of part + quantity, with an "add another line" option. |
+| **Parts receipts** (tab or list in Parts) | Admin, Service, Backoffice | Past receipts by date and vendor. Opens a receipt to see its lines. |
 | **Stock adjustment** (dialog from a part) | Admin only | Quantity up or down, with a reason. Logged. |
-| **Parts sales** | Admin, parts and counter staff | List of bills (today, this week, all), searchable by bill number, customer or mobile. **New parts sale** is the orange button. Each bill opens with its lines, payment, print or share, and return. |
-| **Reorder list** (from Parts → Low stock) | Admin, parts staff | Low-stock parts grouped by vendor, ready to print or share. |
+| **Parts sales** | Admin, Service (Backoffice views) | List of bills (today, this week, all), searchable by bill number, customer or mobile. **New parts sale** is the orange button. Each bill opens with its lines, payment, print or share, and return. |
+| **Reorder list** (from Parts → Low stock) | Admin, Service, Backoffice | Low-stock parts grouped by vendor, ready to print or share. |
 | **Workshop settings** (in Manage) | Admin | Job types, common work lines with their usual labour charge, part categories and the bill or job card number format. |
 
 **Changes to existing screens:**
@@ -112,20 +112,41 @@ New items in the sidebar, as a new **Workshop and parts** group:
 - **Activity log:** new kinds of entry: Parts (received, adjusted, sold, returned) and Workshop (job card opened, delivered, reopened by Admin).
 - **Master:** turn the Workshop and parts module on or off per dealer, as part of the subscription.
 
-## 4. Who can do what (proposal)
+## 4. Logins and who can do what
 
-| Action | Admin | Executive (sales) | Service staff (new role?) | Parts staff (new role?) |
+**Decided 23/12/2026:** each dealer has exactly **four logins, one per role**: Admin, Sale, Service and Backoffice. Master (DealerDesk) stays as in version 1. There is no customer ownership: each login sees all of the dealer's records for its area.
+
+| Role | Work |
+|---|---|
+| **Master** | DealerDesk: dealers and subscriptions |
+| **Admin** | The dealer: everything in the dealership |
+| **Sale** | Sales work, and receiving new bikes |
+| **Service** | Service work, service follow-up, and receiving spare parts |
+| **Backoffice** | Accounts, after-sale work, service follow-up, and receiving both new bikes and spare parts |
+
+Rows marked * are proposals, not yet confirmed by the owner.
+
+| Action | Admin | Sale | Service | Backoffice |
 |---|---|---|---|---|
-| Set up the parts list and workshop settings | Yes | No | No | No |
-| Receive parts | Yes | No | No | Yes |
-| Adjust stock | Yes | No | No | No |
-| Sell parts at the counter | Yes | No | No | Yes |
-| Open and work on job cards | Yes | No | Yes | View |
-| Deliver a job card and take payment | Yes | No | Yes | No |
+| Enquiries, follow-ups, bookings, retail | Yes | Yes | No | View* |
+| Receive new bikes (purchase) | Yes | Yes | No | Yes |
+| Receive spare parts (purchase) | Yes | No | Yes | Yes |
+| Insurance and registration (after-sale) | Yes | View* | No | Yes |
+| Accounts and payments | Yes | See balance* | Workshop bills only* | Yes |
+| Service follow-up calls | Yes | No | Yes | Yes |
+| Open, work on and deliver job cards | Yes | No | Yes | View* |
+| Sell parts at the counter* | Yes | No | Yes | View |
+| Adjust parts stock* | Yes | No | No | No |
 | Reopen a delivered job card | Yes | No | No | No |
-| See a bike's service history | Yes | Own customers | Yes | No |
+| See a bike's service history* | Yes | Yes | Yes | Yes |
+| Catalogue, parts list, settings, passwords, activity log* | Yes | No | No | No |
 
-Version 1's rule that executives see only their own customers stays for sales. Workshop staff need to see any bike that comes in, so service history would be visible to the workshop whoever owns the customer. This is still open: see section 6.
+**What this changes from version 1**
+- The Executive role becomes **Sale**. Paperwork moves to Backoffice, and service calls move to Service and Backoffice, with their reminders and dashboard lists.
+- Receiving new bikes was Admin only. Sale and Backoffice can now do it too.
+- Customer ownership, "handled by another executive", moving records, extra users, the Executive limit, the executive filters and the "By executive" analysis all go.
+- Each dealer's existing Executive logins must be merged into one Sale login. Customers and history stay, and old activity log entries keep the original names.
+- Several people may share a login, so the activity log shows the role and not the person.
 
 ## 5. Links between the parts
 
@@ -170,10 +191,15 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 | 8 | Service appointments | **Walk-in only** for now. |
 | 9 | Stock count | **Adjustments are enough**, with no stock-take screen. |
 | 10 | "Bike ready" messages | **Later**, with the SMS/WhatsApp work. Staff call from the job card for now. |
+| 11 | Logins and roles (23/12/2026) | **Four logins per dealer:** Admin, Sale, Service and Backoffice, with no customer ownership. See section 4. |
+| 12 | Who enters purchases (23/12/2026) | **New bikes:** Sale. **Spare parts:** Service. **Backoffice** can enter both. |
 
 ### Still open
 
-- **New roles (to discuss later):** whether to add Service and Parts staff logins, or a combined Workshop role. The question includes whether they count toward the 5-executive limit, and whether workshop staff may see any bike's service history whatever customer owns it. Section 4's table stays a proposal until then.
+- **Staff names:** whether the Admin keeps a list of staff names (no logins), so Sale can pick who handled each enquiry and booking. Suggested: yes.
+- **Counter sales of parts:** which logins can make them. Suggested: Service, with Backoffice viewing.
+- **Service follow-up:** how Service and Backoffice share the calls. Suggested: one shared list showing the last call and which login made it.
+- **Section 4's proposals:** the rows and cells marked *.
 - **Warranty jobs:** whether marking the job type "Warranty" is enough, or whether claims with the maker (claim number, status) need tracking.
 - **Money in bike sales:** what amounts to keep (ex-showroom price, discounts, accessories, insurance and registration charges, down payment, finance amount), and whether payments are tracked as receipts.
 - **Printed job card:** whether an A4 job card print is needed, which the brand guidelines mention.
