@@ -18,7 +18,7 @@ Add a row to the top of the table: the date, what changed in plain words, the co
 
 | Date | Change | Commit | Owner steps (SQL / functions / publish) | In v2 |
 | --- | --- | --- | --- | --- |
-| 23/12/2026 | Version 1 finished. This log and the `v2` branch were created. | (this commit) | None | Yes |
+| 23/12/2026 | Version 1 finished. This log and the `v2` branch were created. | `a8d093b` | None | Yes |
 
 ## Version 1 at release (summary)
 What was built is described in [PRODUCT.md](PRODUCT.md) and [WORKFLOW.md](WORKFLOW.md). The last steps before release were:
