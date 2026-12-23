@@ -18,7 +18,7 @@ They connect to version 1:
 
 ## 2. Workflows
 
-### 2.1 Parts catalogue (set up by Admin)
+### 2.1 Parts catalogue (set up by Admin or Backoffice)
 
 - Each dealer builds its own parts list, the same way it builds its own bike catalogue.
 - A part has:
@@ -29,7 +29,7 @@ They connect to version 1:
   - **unit** (piece, set, litre)
   - **rack/bin location** (optional)
   - **reorder level**: when stock falls to this number, the part is "Low stock"
-  - **selling price**: one current price, edited by Admin when it changes. Each bill keeps the price it was sold at, so old bills never change
+  - **selling price**: one current price, edited by Admin or Backoffice when it changes. Each bill keeps the price it was sold at, so old bills never change
 - Parts can be hidden when no longer sold, but never deleted, so their history stays.
 
 ### 2.2 Parts arriving (stock in)
@@ -124,22 +124,22 @@ New items in the sidebar, as a new **Workshop and parts** group:
 | **Service** | Service work, service follow-up, and receiving spare parts |
 | **Backoffice** | Accounts, after-sale work, service follow-up, and receiving both new bikes and spare parts |
 
-Rows marked * are proposals, not yet confirmed by the owner.
-
 | Action | Admin | Sale | Service | Backoffice |
 |---|---|---|---|---|
-| Enquiries, follow-ups, bookings, retail | Yes | Yes | No | View* |
+| Enquiries and follow-ups | Yes | Yes | No | Yes |
+| Bookings and retail | Yes | Yes | No | View |
 | Receive new bikes (purchase) | Yes | Yes | No | Yes |
 | Receive spare parts (purchase) | Yes | No | Yes | Yes |
-| Insurance and registration (after-sale) | Yes | View* | No | Yes |
-| Accounts and payments | Yes | See balance* | Workshop bills only* | Yes |
+| Insurance and registration (after-sale) | Yes | View | No | Yes |
+| Accounts and payments | Yes | See balance | Workshop bills only | Yes |
 | Service follow-up calls | Yes | No | Yes | Yes |
-| Open, work on and deliver job cards | Yes | No | Yes | View* |
+| Open, work on and deliver job cards | Yes | No | Yes | View |
 | Sell parts at the counter | Yes | No | Yes | View |
-| Adjust parts stock* | Yes | No | No | No |
+| Adjust parts stock | Yes | No | No | No |
 | Reopen a delivered job card | Yes | No | No | No |
-| See a bike's service history* | Yes | Yes | Yes | Yes |
-| Catalogue, parts list, settings, passwords, activity log* | Yes | No | No | No |
+| See a bike's service history | Yes | Yes | Yes | Yes |
+| Bike catalogue and parts list | Yes | No | No | Yes |
+| Settings, passwords, activity log | Yes | No | No | No |
 
 **What this changes from version 1**
 - The Executive role becomes **Sale**. Paperwork moves to Backoffice, and service calls move to Service and Backoffice, with their reminders and dashboard lists.
@@ -200,11 +200,11 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 | 17 | Bike sale amounts (23/12/2026) | **Full breakup:** ex-showroom price, insurance, registration charges, accessories and discount, adding up to the on-road price. Finance sales also keep the finance amount and down payment. Sale enters them and Backoffice can correct them. |
 | 18 | Customer payments for bikes (23/12/2026) | **A numbered receipt for each payment** (date, amount, method), with the balance due shown. Sale can take the booking advance; Backoffice handles the rest, including money from the financier. |
 | 19 | Printed job card (23/12/2026) | **Not needed.** Only the bill is printed or shared. |
+| 20 | Access rules (23/12/2026) | The section 4 table. Backoffice can also **edit enquiries** and **manage the catalogue and parts list**. |
 
 ### Still open
 
-- **Bike sale money, details:** needs its own plan, covering cancelled bookings and refunds, returned bikes, and changing an amount after it is saved.
-- **Section 4's proposals:** the rows and cells marked *.
+- **Bike sale money, details:** drafted in [V2_SALE_MONEY.md](V2_SALE_MONEY.md), with its open questions in section 7 there.
 
 ## 7. Not in version 2 (unless decided otherwise)
 
