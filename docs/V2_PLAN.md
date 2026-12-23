@@ -57,20 +57,20 @@ They connect to version 1:
   - **Not found:** add it as an outside bike. **Registration, chassis and engine numbers are all required**, plus the model (from the catalogue or typed in), colour, and the customer's name and mobile.
 - Open a **job card** with:
   - **kilometre reading**
-  - **job type**: Free service, Paid service, Repair, Accident, Warranty. This is a label only: every job card works the same way whatever its type
+  - **job type**: Free service, Paid service, Repair, Accident, Warranty. Every job card works the same way whatever its type, except that a Warranty job card has an **Under warranty** checkbox on each spare part
   - **customer's complaints**: typed, one per line
   - **promised date and time**
   - Mechanics are **not recorded** on the job card.
 - If a scheduled service is due or overdue, the job card is linked to it automatically. The person at the desk can change this.
 
 **2. Work in progress**
-- **Work done:** lines such as "General service", "Brake adjustment", "Clutch cable replaced", each with a labour charge set by the service person (it can be zero).
-- **Parts used:** chosen from the parts list, and they come out of stock when added. The price starts from the parts list, and the service person can change it on the job card, down to zero. Using more than the stock in hand is **blocked**, the same as at the counter. A part taken off the job card goes back into stock.
+- **Work done:** lines such as "General service", "Brake adjustment", "Clutch cable replaced", with no charge on the line. Labour is entered at billing.
+- **Parts used:** chosen from the parts list, and they come out of stock when added. The price comes from the parts list and can't be changed on the job card. On a Warranty job card, ticking **Under warranty** on a part makes its price zero; unticked parts keep their normal price. Using more than the stock in hand is **blocked**, the same as at the counter. A part taken off the job card goes back into stock.
 - **Notes for the customer:** e.g. "Front tyre wearing out, change within 1,000 km".
 - **Status:** Open → In progress → Ready for delivery.
 
 **3. Delivery (closing)**
-- Bill the customer for the parts and labour at the amounts on the job card, with a **simple bill** (no GST breakdown).
+- The service person types in the **labour amount** (it can be zero). Bill the customer for the parts and labour, with a **simple bill** (no GST breakdown).
 - Record the payment.
 - Mark the job card **Delivered**. It can't be changed after that, except by Admin, and that change is logged.
 - If it was linked to a scheduled service, that service becomes **Done**, with the date and kilometre reading from the job card.
@@ -92,7 +92,7 @@ New items in the sidebar, as a new **Workshop and parts** group:
 | Screen | Who | What it shows and does |
 |---|---|---|
 | **Workshop** (job cards) | Admin, Service (Backoffice views) | **Tabs:** Open, In progress, Ready, Delivered (last 30 days), All. Search by registration, chassis, mobile or job card number. **New job card** is the screen's one orange button and starts the check-in search. Tapping a job card opens its panel: bike, customer, complaints, work, parts, totals, status buttons and history. |
-| **Job card panel** (inside Workshop) | Same | The working view of one job card: add work, add parts, move status, deliver, print or share. Phone friendly, so a mechanic can update it on the floor. |
+| **Job card panel** (inside Workshop) | Same | The working view of one job card: add work, add parts, move status, deliver, print or share the bill. Phone friendly, so a mechanic can update it on the floor. |
 | **Bike service history** (inside the bike and customer panels) | Everyone who can see that customer | One timeline per bike: sold on, each job card (date, km, job type, work, parts), scheduled services done or skipped, and calls logged. |
 | **Parts** | Admin, Service, Backoffice (Sale views only) | **Tabs:** All parts, Low stock, Hidden. Search by part number or name, with filters for category and the model it fits. Shows stock, reorder level and location. **Add part** is the orange button. Tapping a part opens its panel: details, models it fits and stock history. |
 | **Receive parts** (dialog from Parts) | Admin, Service, Backoffice | Vendor, invoice number, date, and lines of part + quantity, with an "add another line" option. |
@@ -100,7 +100,7 @@ New items in the sidebar, as a new **Workshop and parts** group:
 | **Stock adjustment** (dialog from a part) | Admin only | Quantity up or down, with a reason. Logged. |
 | **Parts sales** | Admin, Service (Backoffice views) | List of bills (today, this week, all), searchable by bill number, customer or mobile. **New parts sale** is the orange button. Each bill opens with its lines, payment, print or share, and return. |
 | **Reorder list** (from Parts → Low stock) | Admin, Service, Backoffice | Low-stock parts grouped by vendor, ready to print or share. |
-| **Workshop settings** (in Manage) | Admin | Job types, common work lines with their usual labour charge, part categories and the bill or job card number format. |
+| **Workshop settings** (in Manage) | Admin | Job types, common work lines, part categories and the bill or job card number format. |
 
 **Changes to existing screens:**
 
@@ -196,13 +196,15 @@ Customer ── Bike (sold here, or outside bike) ─────────┘
 | 13 | Counter sales of parts (23/12/2026) | **Service** makes the sale. **Backoffice** can view the bills and payments. |
 | 14 | Service follow-up calls (23/12/2026) | **One list shared** by Service and Backoffice, showing the last call and which login made it. |
 | 15 | Staff names (23/12/2026) | The Admin keeps a **list of staff names, without logins**. Sale picks who handled each enquiry and booking. |
-| 16 | Warranty and other job types (23/12/2026) | **Job type is a label only.** All job cards work the same, and the service person decides the labour and spare part charges on each one. No warranty claim tracking. |
+| 16 | Warranty and other job types (23/12/2026) | All job cards work the same and only the type varies, with one exception: on a **Warranty** job card, each spare has an **Under warranty** checkbox that makes its price zero. Otherwise spare prices don't change. **Labour is typed in at billing.** No warranty claim tracking. |
+| 17 | Bike sale amounts (23/12/2026) | **Full breakup:** ex-showroom price, insurance, registration charges, accessories and discount, adding up to the on-road price. Finance sales also keep the finance amount and down payment. Sale enters them and Backoffice can correct them. |
+| 18 | Customer payments for bikes (23/12/2026) | **A numbered receipt for each payment** (date, amount, method), with the balance due shown. Sale can take the booking advance; Backoffice handles the rest, including money from the financier. |
+| 19 | Printed job card (23/12/2026) | **Not needed.** Only the bill is printed or shared. |
 
 ### Still open
 
+- **Bike sale money, details:** needs its own plan, covering cancelled bookings and refunds, returned bikes, and changing an amount after it is saved.
 - **Section 4's proposals:** the rows and cells marked *.
-- **Money in bike sales:** what amounts to keep (ex-showroom price, discounts, accessories, insurance and registration charges, down payment, finance amount), and whether payments are tracked as receipts.
-- **Printed job card:** whether an A4 job card print is needed, which the brand guidelines mention.
 
 ## 7. Not in version 2 (unless decided otherwise)
 
