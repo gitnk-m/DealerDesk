@@ -8,6 +8,9 @@ import { FormField } from "@/components/ui/form-field";
 import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "@/components/ui/toaster";
 import { toISODate, fromISODate } from "@/lib/dates";
+import { formatINR } from "@/lib/utils";
+import { Text } from "@/components/ui/typography";
+import { useBalance } from "@/features/accounts/queries";
 import { useVehicles } from "@/features/stock/queries";
 import { HandledByField } from "@/features/staff/HandledByField";
 import { useBookingChange, matchingStock } from "./queries";
@@ -88,6 +91,7 @@ const REASON_COPY = {
 /** Release the blocked vehicle, or cancel the booking. Both need a reason, kept in the activity log. */
 export function BookingReasonDialog({ open, onOpenChange, booking, mode }) {
   const { change, run, guard } = useAction(open, onOpenChange);
+  const { data: balance } = useBalance(open && mode === "cancel" ? booking?.id : null);
   const [reason, setReason] = React.useState("");
   const [error, setError] = React.useState("");
   React.useEffect(() => {
@@ -117,7 +121,12 @@ export function BookingReasonDialog({ open, onOpenChange, booking, mode }) {
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>{copy.description(booking)}</DialogDescription>
           </DialogHeader>
-          <DialogBody>
+          <DialogBody className="flex flex-col gap-4">
+            {mode === "cancel" && balance?.customerReceived > 0 && (
+              <Text variant="small" className="rounded-md bg-muted px-3 py-2">
+                {formatINR(balance.customerReceived)} was paid in advance. It goes to <strong>Refund pending</strong> in Accounts, for Backoffice to pay back.
+              </Text>
+            )}
             <FormField label="Reason" required hint={copy.hint} error={error} id={`booking-${mode}-reason`}>
               <Textarea value={reason} onChange={(e) => { setReason(e.target.value); setError(""); }} maxLength={500} autoFocus />
             </FormField>

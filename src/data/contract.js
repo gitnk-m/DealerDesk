@@ -76,6 +76,38 @@
  * @property {string} nomineeDob          "YYYY-MM-DD"
  * @property {string} rtoCode             RTO office code, like TN25
  *
+ * @typedef {Object} SaleAmounts          whole rupees; onRoadPrice is worked out by the backend
+ * @property {number} exShowroom
+ * @property {number} insuranceAmount
+ * @property {number} registrationAmount
+ * @property {number} accessoriesAmount
+ * @property {number} discountAmount
+ * @property {number} exchangeAmount
+ * @property {number} [downPayment]         finance only; with financeAmount it makes up on-road less exchange
+ * @property {number} [financeAmount]
+ *
+ * @typedef {Object} Payment
+ * @property {string} id
+ * @property {string} bookingId
+ * @property {"receipt"|"refund"|"kept"} kind   kept: part of an advance the dealer keeps, no number or method
+ * @property {number|null} number            per dealer, receipts and refunds separately
+ * @property {"customer"|"financier"} party
+ * @property {number} amount
+ * @property {"cash"|"upi"|"card"|"bank_transfer"|"cheque"|null} method
+ * @property {string} paidOn
+ * @property {string|null} note
+ * @property {Role} createdByRole
+ * @property {string|null} cancelledAt       never edited or deleted, only cancelled
+ * @property {string|null} cancelReason
+ *
+ * @typedef {Object} Balance               one booking and its sale
+ * @property {string} bookingId
+ * @property {string|null} retailId
+ * @property {number|null} onRoadPrice       null: no price yet, or amounts not recorded
+ * @property {number} customerReceived
+ * @property {number} customerDue            also financierDue
+ * @property {number} customerRefund         to be paid back; also financierRefund
+ *
  * @typedef {Object} Login                one of the dealership's logins
  * @property {string} id
  * @property {Role} role
@@ -218,8 +250,9 @@
  * @property {Object} retails
  * @property {() => Promise<Object[]>} retails.list                         all of the dealership's; returned included
  * @property {(retailId: string) => Promise<Object[]>} retails.services     service schedule with status
- * @property {(bookingId: string, r: {invoiceNo, retailDate, paymentMethod: "cash"|"finance", financierId?, details: SaleDetails}) => Promise<string>} retails.record
+ * @property {(bookingId: string, r: {invoiceNo, retailDate, paymentMethod: "cash"|"finance", financierId?, details: SaleDetails, amounts: SaleAmounts}) => Promise<string>} retails.record
  * @property {(retailId: string, details: SaleDetails) => Promise<void>} retails.saveDetails   active sale; Admin, Sale and Backoffice
+ * @property {(retailId: string, amounts: SaleAmounts, reason?: string) => Promise<void>} retails.saveAmounts   Backoffice and Admin; a reason unless they were missing
  * @property {(retailId: string, i: {insurer, policyNo, insuranceStart}) => Promise<void>} retails.saveInsurance
  * @property {(retailId: string, registrationNo: string) => Promise<void>} retails.saveRegistration   after insurance
  * @property {(retailId: string, returnedOn: string, reason: string) => Promise<void>} retails.returnFromCustomer   Admin only
@@ -229,6 +262,14 @@
  * @property {(serviceId: string, f: {note, outcome: "follow_up"|"done"|"skipped", nextFollowUpOn?, doneOn?, kmReading?, skipReason?}) => Promise<string>} services.logFollowUp
  * @property {(dealerId: string) => Promise<number>} services.reminderDays   days before due that a service becomes Due
  * @property {(days: number) => Promise<void>} services.setReminderDays    Admin only, 0 to 60
+ * @property {Object} payments                                      reads: Admin, Sale and Backoffice
+ * @property {(bookingId: string) => Promise<Payment[]>} payments.forBooking
+ * @property {(bookingId: string) => Promise<Balance>} payments.balance
+ * @property {() => Promise<Balance[]>} payments.open                 with something due or to be paid back
+ * @property {(q: {from?: string, to?: string}) => Promise<Payment[]>} payments.list   by payment date, newest first
+ * @property {(bookingId: string, p: {party, amount, method, paidOn, note?}) => Promise<string>} payments.record   Sale: booking advances only
+ * @property {(bookingId: string, r: {party, amount, method, paidOn, keptAmount?, keptReason?}) => Promise<void>} payments.refund   Backoffice and Admin
+ * @property {(paymentId: string, reason: string) => Promise<void>} payments.cancel   Backoffice and Admin
  * @property {Object} activity
  * @property {(q: {from?: string, to?: string, dealerId?: string, before?: number}) => Promise<{entries: Object[], hasMore: boolean}>} activity.list
  *           newest first, 200 at a time; admin: own dealership without Master visits; Master: all dealers

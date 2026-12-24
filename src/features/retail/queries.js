@@ -17,7 +17,7 @@ export function useRetailChange() {
   return useMutation({
     mutationFn: (fn) => fn(data),
     onSettled: () => {
-      for (const key of ["retails", "bookings", "vehicles", "customers", "enquiries", "notifications", "services"]) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ["retails", "bookings", "vehicles", "customers", "enquiries", "notifications", "payments", "services"]) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }

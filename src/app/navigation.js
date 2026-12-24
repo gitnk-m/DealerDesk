@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark } from "lucide-react";
+import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark, Wallet } from "lucide-react";
 import { DEALER_ROLES } from "@/domain/constants";
 import { roleCan } from "@/domain/access";
 
@@ -13,6 +13,7 @@ const DEALER_SECTIONS = [
       { to: "/stock", label: "Vehicle stock", icon: Bike },
       { to: "/customers", label: "Customers", icon: Users, action: "enquiries" },
       { to: "/services", label: "Services", icon: Wrench, action: "service_calls", count: "servicesToCall" },
+      { to: "/accounts", label: "Accounts", icon: Wallet, action: "accounts" },
     ],
   },
   {

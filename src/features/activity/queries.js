@@ -26,6 +26,7 @@ export const useRecentActivity = (dealerId) =>
 // Kinds group the actions for the Kind filter and badge.
 export const KINDS = {
   sales: { label: "Sales", tone: "success" },
+  money: { label: "Money", tone: "warning" },
   bookings: { label: "Bookings", tone: "info" },
   stock: { label: "Stock", tone: "warning" },
   services: { label: "Services", tone: "info" },
@@ -42,6 +43,12 @@ const ACTIONS = {
   registration_saved: { kind: "sales", label: "Registration saved" },
   sale_details_saved: { kind: "sales", label: "Sale details saved" },
   retail_returned: { kind: "sales", label: "Bike returned" },
+  payment_recorded: { kind: "money", label: "Payment received" },
+  payment_cancelled: { kind: "money", label: "Receipt or refund cancelled" },
+  refund_recorded: { kind: "money", label: "Refund paid" },
+  amount_kept: { kind: "money", label: "Amount kept" },
+  sale_amounts_saved: { kind: "money", label: "Sale amounts added" },
+  sale_amounts_changed: { kind: "money", label: "Sale amounts changed" },
   booking_created: { kind: "bookings", label: "Booking made" },
   booking_cancelled: { kind: "bookings", label: "Booking cancelled" },
   vehicle_blocked: { kind: "bookings", label: "Bike blocked" },

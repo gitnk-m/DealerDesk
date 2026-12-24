@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **step 1 done and accepted by the owner, 24/12/2026. Step 2 is proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **step 1 done and accepted by the owner, 24/12/2026. Step 2 (without printed receipts) built 24/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -48,7 +48,7 @@ Every step includes database tests for its access rules and a browser check of i
 - A staff name must be chosen on new enquiries and bookings once the Admin has added at least one name.
 - The dashboard's "By executive" analysis is removed.
 
-## Step 2 in detail (proposal)
+## Step 2 in detail (approved 24/12/2026)
 
 Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
@@ -61,7 +61,7 @@ Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 **App**
 - `src/domain/`: new access rules in `access.js`; a new file for price, balance and refund sums.
 - `src/data/`: new payments file; amounts added to bookings and retails.
-- New `src/features/accounts/`: Accounts screen (Balance due, Refund pending, Receipts), the payment, cancel and refund dialogs, and the printable receipt.
+- New `src/features/accounts/`: Accounts screen (Balance due, Refund pending, Receipts), and the payment, cancel and refund dialogs. No printed receipts (owner, 24/12/2026).
 - `src/features/retail/`: amounts in the Retail form; Price and payments section on the sale.
 - `src/features/bookings/`: Add advance and receipts on the booking; refund note when cancelling.
 - `src/features/dashboard/`, `src/app/` (menu and route), `src/features/activity/`: two new cards, the Accounts screen, new log entries.
@@ -69,7 +69,7 @@ Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 **Tests:** a new test file for the money rules and who can do what, plus browser checks.
 
-**Details to confirm**
+**Details confirmed by the owner**
 - Amounts are in whole rupees, no paise.
 - Refunds get their own number series, and a wrong refund is cancelled with a reason, like a receipt.
 - If the advance is more than the sale price, the retail is not saved until the amounts are corrected.

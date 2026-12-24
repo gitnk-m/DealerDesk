@@ -87,21 +87,21 @@ select throws_ok($$ select * from public.user_list() $$, '42501', null, 'Sale ca
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003',
                              'Red', null, '70000000-0000-0000-0000-0000000000f1');
 select throws_ok(
-  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'finance', p_details => tests.details()) $$,
+  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'finance', p_amounts => tests.amounts('{"down_payment": 20000, "finance_amount": 80000}'), p_details => tests.details()) $$,
   '23514', 'Choose the financier.', 'Finance without a financier is refused');
 select throws_ok(
   $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'cash',
-                                 '46000000-0000-0000-0000-00000000000a', p_details => tests.details()) $$,
+                                 '46000000-0000-0000-0000-00000000000a', p_amounts => tests.amounts(), p_details => tests.details()) $$,
   '23514', 'A cash sale has no financier.', 'Cash with a financier is refused');
 select throws_ok(
   $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'finance',
-                                 '46000000-0000-0000-0000-00000000000b', p_details => tests.details()) $$,
+                                 '46000000-0000-0000-0000-00000000000b', p_amounts => tests.amounts('{"down_payment": 20000, "finance_amount": 80000}'), p_details => tests.details()) $$,
   '23503', 'Choose a financier from your financier list.', 'Another dealer''s financier cannot be used');
 select throws_ok(
-  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'card', p_details => tests.details()) $$,
+  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'card', p_amounts => tests.amounts(), p_details => tests.details()) $$,
   '23514', 'Choose how the customer paid: cash or finance.', 'Only cash or finance');
 select lives_ok(
-  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'cash', p_details => tests.details()) $$,
+  $$ select public.record_retail((select id from public.bookings), 'INV-9', public.today_ist(), 'cash', p_amounts => tests.amounts(), p_details => tests.details()) $$,
   'A cash retail is recorded');
 select is((select payment_method || coalesce(financier_id::text, ' (no financier)') from public.retails),
   'cash (no financier)', 'The retail keeps its payment method');

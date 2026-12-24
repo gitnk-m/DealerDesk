@@ -2,7 +2,7 @@
 --
 -- Keeps:   the dealer itself (name, subscription) and every login.
 -- Deletes: everything else of that dealer: catalogue (brands, models, variants, service schedules),
---          vendors, financiers, staff names, customers, enquiries and follow-ups, stock, bookings, sales,
+--          vendors, financiers, staff names, customers, enquiries and follow-ups, stock, bookings, sales, receipts,
 --          services, notifications, reminder records and the activity log.
 -- Other dealers are not touched.
 --
@@ -41,6 +41,7 @@ create temp view clear_counts as
   union all select 'vehicles', count(*) from public.vehicles where dealer_id in (select id from clear_target)
   union all select 'bookings', count(*) from public.bookings where dealer_id in (select id from clear_target)
   union all select 'retails', count(*) from public.retails where dealer_id in (select id from clear_target)
+  union all select 'payments', count(*) from public.payments where dealer_id in (select id from clear_target)
   union all select 'vehicle_services', count(*) from public.vehicle_services where dealer_id in (select id from clear_target)
   union all select 'manufacturers', count(*) from public.manufacturers where dealer_id in (select id from clear_target)
   union all select 'models', count(*) from public.models where dealer_id in (select id from clear_target)
@@ -58,6 +59,7 @@ create temp table clear_before on commit drop as select * from clear_counts;
 alter table public.activity_log     disable trigger user;
 alter table public.follow_ups       disable trigger user;
 alter table public.vehicle_services disable trigger user;
+alter table public.payments         disable trigger user;
 alter table public.retails          disable trigger user;
 alter table public.bookings         disable trigger user;
 alter table public.vehicles         disable trigger user;
@@ -73,6 +75,7 @@ alter table public.staff_names      disable trigger user;
 
 delete from public.follow_ups       where dealer_id in (select id from clear_target);
 delete from public.vehicle_services where dealer_id in (select id from clear_target);
+delete from public.payments         where dealer_id in (select id from clear_target);
 delete from public.retails          where dealer_id in (select id from clear_target);
 -- Bookings and vehicles point at each other: unlink first.
 update public.vehicles set booking_id = null, status = 'in_stock'
@@ -95,6 +98,7 @@ delete from public.activity_log     where dealer_id in (select id from clear_tar
 alter table public.activity_log     enable trigger user;
 alter table public.follow_ups       enable trigger user;
 alter table public.vehicle_services enable trigger user;
+alter table public.payments         enable trigger user;
 alter table public.retails          enable trigger user;
 alter table public.bookings         enable trigger user;
 alter table public.vehicles         enable trigger user;

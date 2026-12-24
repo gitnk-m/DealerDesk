@@ -19,7 +19,7 @@ Sale enters the amounts when the retail is recorded. The app does not keep a pri
 
 ## 2. Payments
 
-Each payment is a **receipt**: number (per dealer, in sequence), date, amount, method (cash, UPI, card, bank transfer, cheque) and who paid (customer or financier). It can be printed or shared.
+Each payment is a **receipt**: number (per dealer, in sequence), date, amount, method (cash, UPI, card, bank transfer, cheque) and who paid (customer or financier). Printing or sharing receipts is not built (owner, 24/12/2026).
 
 - **Booking advance:** Sale or Backoffice records it on the booking. It carries over to the sale at retail.
 - **Everything after that:** Backoffice records it, including the financier's payment.

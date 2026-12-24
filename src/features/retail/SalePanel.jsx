@@ -13,6 +13,8 @@ import { useRetailServices } from "./queries";
 import { formatAadhaar, detailsMissing } from "@/domain/customer-details";
 import { InsuranceDialog, RegistrationDialog, CustomerReturnDialog, SaleDetailsDialog } from "./SaleDialogs";
 import { formatMobile } from "@/lib/utils";
+import { MoneySection } from "@/features/accounts/MoneySection";
+import { MoneyDialogs } from "@/features/accounts/MoneyDialogs";
 
 function Row({ label, children }) {
   return (
@@ -116,11 +118,12 @@ function SaleDetails({ sale, canEdit, onEdit }) {
   );
 }
 
-/** One sale: vehicle, invoice, payment, paperwork and services. Paperwork in order: insurance, then registration. */
+/** One sale: vehicle, invoice, price and payments, paperwork and services. Paperwork in order: insurance, then registration. */
 export function SalePanel({ saleId, onClose, sales }) {
   const { can, canDo } = useCan();
   const navigate = useNavigate();
   const [action, setAction] = React.useState(null); // insurance | registration | return | details
+  const [money, setMoney] = React.useState(null); // a money form, see MoneyDialogs
   const current = sales.find((r) => r.id === saleId);
   const s = useLastDefined(current);
   if (!s) return null;
@@ -132,7 +135,7 @@ export function SalePanel({ saleId, onClose, sales }) {
 
   return (
     <>
-      <Sheet open={Boolean(current) && !action} onOpenChange={(o) => !o && onClose()}>
+      <Sheet open={Boolean(current) && !action && !money} onOpenChange={(o) => !o && onClose()}>
         <SheetContent size="lg">
           <SheetHeader>
             <SheetTitle>{s.modelName} · {s.variantName}</SheetTitle>
@@ -156,6 +159,8 @@ export function SalePanel({ saleId, onClose, sales }) {
               <Row label="Payment">{s.paymentMethod === "finance" ? `Finance · ${s.financierName}` : "Cash"}</Row>
               {s.staffName && <Row label="Handled by">{s.staffName}</Row>}
             </dl>
+
+            <MoneySection bookingId={s.bookingId} sale={s} onAction={setMoney} />
 
             <SaleDetails sale={s} canEdit={active && canDo("sale_details")} onEdit={() => setAction("details")} />
 
@@ -206,6 +211,7 @@ export function SalePanel({ saleId, onClose, sales }) {
           )}
         </SheetContent>
       </Sheet>
+      <MoneyDialogs action={money} onClose={() => setMoney(null)} />
       <InsuranceDialog open={action === "insurance"} onOpenChange={closeAction} sale={s} />
       <RegistrationDialog open={action === "registration"} onOpenChange={closeAction} sale={s} />
       <CustomerReturnDialog open={action === "return"} onOpenChange={closeAction} sale={s} />

@@ -85,9 +85,9 @@ select lives_ok($$ select public.cancel_booking((select id from public.bookings 
 select is((select status from public.vehicles where id = '70000000-0000-0000-0000-000000000002'), 'in_stock', 'The vehicle is back in stock');
 
 -- ---------- Retail (Sale), then insurance and registration (Backoffice) ----------
-select throws_ok($$ select public.record_retail((select id from public.bookings where enquiry_id = '60000000-0000-0000-0000-000000000001'), 'INV-1', public.today_ist() + 1, 'cash', p_details => tests.details()) $$,
+select throws_ok($$ select public.record_retail((select id from public.bookings where enquiry_id = '60000000-0000-0000-0000-000000000001'), 'INV-1', public.today_ist() + 1, 'cash', p_amounts => tests.amounts(), p_details => tests.details()) $$,
   '23514', 'The retail date can''t be in the future.', 'Retail date cannot be in the future');
-select lives_ok($$ select public.record_retail((select id from public.bookings where enquiry_id = '60000000-0000-0000-0000-000000000001'), 'inv-1001', public.today_ist() - 40, 'finance', '46000000-0000-0000-0000-00000000000a', p_details => tests.details()) $$, 'Sale records the retail');
+select lives_ok($$ select public.record_retail((select id from public.bookings where enquiry_id = '60000000-0000-0000-0000-000000000001'), 'inv-1001', public.today_ist() - 40, 'finance', '46000000-0000-0000-0000-00000000000a', p_amounts => tests.amounts('{"down_payment": 20000, "finance_amount": 80000}'), p_details => tests.details()) $$, 'Sale records the retail');
 select is((select status from public.vehicles where id = '70000000-0000-0000-0000-000000000001'), 'retailed', 'Vehicle is retailed');
 select is((select paperwork_status from public.retails), 'insurance_pending', 'Paperwork starts at "insurance pending"');
 select is((select count(*)::int from public.vehicle_services), 2, 'Services are created from the model''s schedule');

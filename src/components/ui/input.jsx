@@ -62,6 +62,49 @@ const MobileInput = React.forwardRef(({ className, onChange, ...props }, ref) =>
 ));
 MobileInput.displayName = "MobileInput";
 
+/** Keeps whole rupees from typed or pasted text: "₹ 1,02,500.00" → "102500". */
+const toRupeeDigits = (text) => String(text).replace(/\.\d*$/, "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 8);
+
+/**
+ * Whole rupees: fixed ₹ prefix, digits only, with lakh and crore commas while typing.
+ * `value` is a string of digits; `onChange` receives that string, not the event.
+ */
+const MoneyInput = React.forwardRef(({ className, value, onChange, ...props }, ref) => {
+  // Adding commas moves the text under the cursor, so the cursor is put back after the same digit.
+  const [cursor, setCursor] = React.useState(null); // { el, digits }
+  React.useLayoutEffect(() => {
+    if (!cursor || document.activeElement !== cursor.el) return;
+    let at = 0;
+    for (let left = cursor.digits; left > 0 && at < cursor.el.value.length; at++) if (/\d/.test(cursor.el.value[at])) left--;
+    cursor.el.setSelectionRange(at, at);
+  }, [cursor]);
+  return (
+    <div
+      className={cn(
+        "flex h-10 w-full overflow-hidden rounded-md border border-input bg-card focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring has-[[aria-invalid=true]]:border-destructive has-[:disabled]:opacity-50",
+        className
+      )}
+    >
+      <span aria-hidden="true" className="flex items-center border-r bg-muted px-3 text-sm font-medium text-muted-foreground">₹</span>
+      <input
+        ref={ref}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        className="min-w-0 flex-1 bg-transparent px-3 text-right text-sm tabular-nums text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        {...props}
+        value={value === "" || value == null ? "" : Number(value).toLocaleString("en-IN")}
+        onChange={(e) => {
+          const el = e.target;
+          setCursor({ el, digits: el.value.slice(0, el.selectionStart).replace(/\D/g, "").length });
+          onChange?.(toRupeeDigits(el.value));
+        }}
+      />
+    </div>
+  );
+});
+MoneyInput.displayName = "MoneyInput";
+
 /**
  * Password box with a show/hide button. Props go to the <input>, so it works inside FormField.
  */
@@ -85,4 +128,4 @@ const PasswordInput = React.forwardRef(({ className, wrapperClassName, ...props 
 });
 PasswordInput.displayName = "PasswordInput";
 
-export { Input, Label, SearchInput, MobileInput, PasswordInput, toMobileDigits, fieldBase };
+export { Input, Label, SearchInput, MobileInput, MoneyInput, PasswordInput, toMobileDigits, fieldBase };

@@ -26,7 +26,7 @@ insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chass
   ('70000000-0000-0000-0000-0000000000d2', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003', '45000000-0000-0000-0000-00000000000a', 'Red', 'ME4JF50XXR00000D2', 'JF50E0000D2');
 select tests.login('30000000-0000-0000-0000-0000000000a2');
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', 'Red', null, '70000000-0000-0000-0000-0000000000d1');
-select public.record_retail((select id from public.bookings), 'INV-I1', public.today_ist(), 'cash', p_details => tests.details());
+select public.record_retail((select id from public.bookings), 'INV-I1', public.today_ist(), 'cash', p_amounts => tests.amounts(), p_details => tests.details());
 reset role;
 create temp table ids as select (select id from public.bookings) as booking, (select id from public.retails) as retail,
   (select id from public.vehicle_services where seq = 1) as service;

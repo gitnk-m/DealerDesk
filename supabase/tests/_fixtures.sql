@@ -26,6 +26,12 @@ create or replace function tests.details(p_changes jsonb default '{}'::jsonb) re
 $$;
 grant execute on function tests.details(jsonb) to authenticated;
 
+-- A valid price for record_retail / save_sale_amounts: on-road 1,00,000. Pass changes to override a field.
+create or replace function tests.amounts(p_changes jsonb default '{}'::jsonb) returns jsonb language sql as $$
+  select '{"ex_showroom": 85000, "insurance_amount": 8000, "registration_amount": 7000, "accessories_amount": 2000, "discount_amount": 2000, "exchange_amount": 0}'::jsonb || p_changes
+$$;
+grant execute on function tests.amounts(jsonb) to authenticated;
+
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'master@dealerdesk.test'),
   ('30000000-0000-0000-0000-0000000000a1', 'admin@a.test'),

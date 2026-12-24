@@ -23,7 +23,7 @@ const ROLES = {
   admin: { icon: ShieldCheck, work: "Everything in the dealership." },
   sale: { icon: Bike, work: "Enquiries, bookings, retail and receiving bikes." },
   service: { icon: Wrench, work: "Service follow-up calls." },
-  backoffice: { icon: FileText, work: "Insurance, registration, service calls, enquiries, receiving bikes and the catalogue." },
+  backoffice: { icon: FileText, work: "Accounts, insurance, registration, service calls, enquiries, receiving bikes and the catalogue." },
 };
 
 /** One of the four logins: who has it, or a button to add it. */

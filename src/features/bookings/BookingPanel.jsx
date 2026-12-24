@@ -10,6 +10,8 @@ import { useLastDefined } from "@/lib/use-last-defined";
 import { RetailDialog } from "@/features/retail/RetailDialog";
 import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog, HandledByDialog } from "./BookingActionDialogs";
 import { formatMobile } from "@/lib/utils";
+import { MoneySection } from "@/features/accounts/MoneySection";
+import { MoneyDialogs } from "@/features/accounts/MoneyDialogs";
 
 function Row({ label, children }) {
   return (
@@ -27,6 +29,7 @@ function Row({ label, children }) {
 export function BookingPanel({ bookingId, onClose, bookings, available, sales = [], onOpenSale }) {
   const { canDo } = useCan();
   const [action, setAction] = React.useState(null); // block | release | cancel | delivery | staff | retail
+  const [money, setMoney] = React.useState(null); // a money form, see MoneyDialogs
   const current = bookings.find((b) => b.id === bookingId);
   const b = useLastDefined(current);
   const shownAction = useLastDefined(action ?? undefined);
@@ -38,7 +41,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
   return (
     <>
       {b && (
-        <Sheet open={Boolean(current) && !action} onOpenChange={(o) => !o && onClose()}>
+        <Sheet open={Boolean(current) && !action && !money} onOpenChange={(o) => !o && onClose()}>
           <SheetContent size="lg">
             <SheetHeader>
               <SheetTitle>{b.customerName}</SheetTitle>
@@ -99,6 +102,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                     : `No matching bike in stock yet.${canWrite ? " You'll get a notification when one is received." : ""}`}
                 </Text>
               )}
+              {b.status !== "retailed" && b.status !== "returned" && <MoneySection bookingId={b.id} booking={b} onAction={setMoney} />}
             </SheetBody>
             {active && canWrite && (
               <SheetFooter className="sm:justify-between">
@@ -138,6 +142,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
           </SheetContent>
         </Sheet>
       )}
+      <MoneyDialogs action={money} onClose={() => setMoney(null)} />
       <BlockVehicleDialog open={action === "block"} onOpenChange={closeAction} booking={b} />
       <BookingReasonDialog
         open={action === "release" || action === "cancel"}

@@ -11,6 +11,7 @@ import DealerDetailPage from "@/features/master/DealerDetailPage";
 import CataloguePage from "@/features/catalogue/CataloguePage";
 import VendorsPage from "@/features/vendors/VendorsPage";
 import FinanciersPage from "@/features/financiers/FinanciersPage";
+import AccountsPage from "@/features/accounts/AccountsPage";
 import LoginsPage from "@/features/users/LoginsPage";
 import StockPage from "@/features/stock/StockPage";
 import EnquiriesPage from "@/features/enquiries/EnquiriesPage";
@@ -46,6 +47,9 @@ export default function App() {
               </Route>
               <Route element={<RequireCan action="service_calls" />}>
                 <Route path="services" element={<ServicesPage />} />
+              </Route>
+              <Route element={<RequireCan action="accounts" />}>
+                <Route path="accounts" element={<AccountsPage />} />
               </Route>
               <Route element={<RequireCan action="catalogue" />}>
                 <Route path="catalogue" element={<CataloguePage />} />

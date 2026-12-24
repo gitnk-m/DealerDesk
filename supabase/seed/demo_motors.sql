@@ -1,7 +1,7 @@
 -- DealerDesk · demo data for the "Demo Motors" dealer
 --
 -- Fills ONE dealer, named exactly "Demo Motors", with sample data so every screen has something
--- to show: catalogue, vendors, financiers, staff names, stock, customers, enquiries, bookings, sales, services,
+-- to show: catalogue, vendors, financiers, staff names, stock, customers, enquiries, bookings, sales, receipts, services,
 -- notifications and activity. Dates are worked out from the day you run it, so something is always
 -- due today, overdue or coming up.
 --
@@ -30,6 +30,12 @@ declare
   v_back     uuid;
   v_staff    uuid[];
   v_missing  text;
+  v_price    jsonb := '{"Activa 6G": 82000, "Shine 100": 66000, "SP 125": 91000, "Jupiter": 79000, "Apache RTR 160": 124000, "Pulsar 150": 113000, "Platina 110": 71000}';
+  v_ex       integer;
+  v_topay    integer;   -- on-road price less exchange
+  v_down     integer;
+  v_adv      integer;   -- booking advance
+  v_short    integer;   -- what the customer still owes
   v_mod      jsonb := '{}';
   v_var      jsonb := '{}';
   v_vendor   uuid[];
@@ -91,6 +97,9 @@ begin
   insert into public.staff_names (dealer_id, name, created_by) values
     (v_dealer, 'Karthik R', v_admin.id), (v_dealer, 'Priya S', v_admin.id), (v_dealer, 'Vignesh M', v_admin.id);
   select array_agg(id order by name) into v_staff from public.staff_names where dealer_id = v_dealer;
+
+  -- receipts and refunds are collected here first, then numbered by date at the end
+  create temp table demo_pay (booking_id uuid, kind text, party text, amount integer, method text, paid_on date, note text, by_id uuid, by_role text) on commit drop;
 
   -- let the demo records carry past dates (switched back on at the end)
   alter table public.customers        disable trigger customers_touch;
@@ -335,7 +344,19 @@ begin
       values (v_dealer, v_owner, v_orole, 'booking_created', 'booking', v_bk,
               format('Booking created: %s, %s', v_label, s.colour), ((d - s.a) + time '12:30') at time zone 'Asia/Kolkata');
 
+      -- a booking advance, taken by Sale
+      v_adv := case when s.stage in ('ret_ins', 'ret_reg', 'ret_done', 'returned') and s.n in (34, 35) then 0
+                    when s.n in (22, 24) then 0 else 2000 + 1000 * (s.n % 4) end;
+      if v_adv > 0 then
+        insert into demo_pay values (v_bk, 'receipt', 'customer', v_adv, (array['cash', 'upi', 'card'])[1 + s.n % 3], d - s.a, null, v_owner, v_orole);
+      end if;
+
       if s.stage = 'cancelled' then
+        if s.n = 20 then   -- one is settled with a part kept, the other waits under Refund pending
+          insert into demo_pay values
+            (v_bk, 'refund', 'customer', v_adv - 500, 'upi', d - s.a + 6, null, v_back, 'backoffice'),
+            (v_bk, 'kept', 'customer', 500, null, d - s.a + 6, 'Cancellation charge', v_back, 'backoffice');
+        end if;
         update public.bookings set status = 'cancelled', cancel_reason = 'Customer postponed the purchase',
                cancelled_at = ((d - s.a + 5) + time '17:00') at time zone 'Asia/Kolkata'
          where id = v_bk;
@@ -383,6 +404,26 @@ begin
                   case when s.stage in ('ret_done', 'returned') then 'TN25' || (array['BK', 'BL', 'BM', 'BN'])[1 + s.n % 4] || lpad((1200 + s.n * 37)::text, 4, '0') end,
                   'active', ((d - i) + time '14:00') at time zone 'Asia/Kolkata', ((d - i) + time '14:00') at time zone 'Asia/Kolkata', v_owner)
           returning id into v_ret;
+          -- the price; the two oldest sales are from before amounts were recorded
+          if s.n not in (34, 35) then
+            v_ex := (v_price ->> s.model)::integer + 1500 * (s.n % 3);
+            v_topay := v_ex + 6500 + 9800 + 2500 - 1000 * (s.n % 3) - case when s.n in (30, 37) then 15000 else 0 end;
+            v_down := case when s.n % 2 = 0 then 25000 end;
+            update public.retails
+               set ex_showroom = v_ex, insurance_amount = 6500, registration_amount = 9800, accessories_amount = 2500,
+                   discount_amount = 1000 * (s.n % 3), exchange_amount = case when s.n in (30, 37) then 15000 else 0 end,
+                   down_payment = v_down, finance_amount = v_topay - v_down
+             where id = v_ret;
+            v_short := case s.n when 29 then 40000 when 30 then 5000 when 33 then 8000 when 39 then 4000 else 0 end;
+            insert into demo_pay values (v_bk, 'receipt', 'customer', coalesce(v_down, v_topay) - v_adv - v_short,
+              (array['cash', 'upi', 'bank_transfer', 'cheque'])[1 + s.n % 4], d - i, null, v_back, 'backoffice');
+            if v_down is not null and s.n not in (28, 30) then   -- two financiers have not paid yet
+              insert into demo_pay values (v_bk, 'receipt', 'financier', v_topay - v_down, 'bank_transfer', least(d - i + 4, d), null, v_back, 'backoffice');
+            end if;
+            if s.stage = 'returned' then   -- the financier is paid back, the customer waits under Refund pending
+              insert into demo_pay values (v_bk, 'refund', 'financier', v_topay - v_down, 'bank_transfer', d - 8, null, v_back, 'backoffice');
+            end if;
+          end if;
           update public.bookings set status = 'retailed' where id = v_bk;
           update public.vehicles set status = 'retailed' where id = v_veh;
           update public.enquiries set status = 'retailed' where id = v_enq;
@@ -494,6 +535,11 @@ begin
   alter table public.retails          enable trigger retails_touch;
   alter table public.vehicle_services enable trigger vehicle_services_touch;
   alter table public.retails          enable trigger retails_to_enquiry;
+
+  insert into public.payments (dealer_id, booking_id, kind, number, party, amount, method, paid_on, note, created_at, created_by, created_by_role)
+  select v_dealer, booking_id, kind, case when kind <> 'kept' then row_number() over (partition by kind order by paid_on, booking_id, party) end,
+         party, amount, method, paid_on, note, (paid_on + time '14:30') at time zone 'Asia/Kolkata', by_id, by_role
+    from demo_pay;
 
   raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales.', v_n, v_inv;
 end $$;

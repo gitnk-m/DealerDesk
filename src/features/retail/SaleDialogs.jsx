@@ -181,7 +181,8 @@ export function CustomerReturnDialog({ open, onOpenChange, sale }) {
         <>
           <Text variant="small" className="rounded-md bg-muted px-3 py-2">
             The sale and booking are marked <strong>Returned</strong> and keep their details. Services not yet done are cancelled.
-            The bike goes back into stock, marked <strong>Returned by customer</strong>. This can't be undone.
+            The bike goes back into stock, marked <strong>Returned by customer</strong>.
+            Money already paid goes to <strong>Refund pending</strong> in Accounts. This can't be undone.
           </Text>
           <FormField label="Returned on" required error={errors.date} id="sale-date">
             <DatePicker value={values.date} onChange={set("date")} minDate={retailDate ?? undefined} maxDate={new Date()} clearable={false} />

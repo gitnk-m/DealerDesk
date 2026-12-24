@@ -26,44 +26,44 @@ grant select on bk to authenticated;
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash') $$,
   '23514', 'Fill in the customer and nominee details.', 'A retail needs the details');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"address": "  "}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"address": "  "}')) $$,
   '23514', 'Enter the customer''s address.', 'Address is required');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"pincode": "032301"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"pincode": "032301"}')) $$,
   '23514', 'Enter the 6-digit pincode.', 'Pincode must be 6 digits, not starting with 0');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"guardian_relation": "F/O"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"guardian_relation": "F/O"}')) $$,
   '23514', 'Choose S/O, D/O, W/O or C/O.', 'Guardian relation is one of four');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"dob": "31/12/1990"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"dob": "31/12/1990"}')) $$,
   '23514', 'Enter the customer''s date of birth.', 'A badly written date of birth is refused');
 select throws_ok(format($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"dob": "%s"}')) $$, (public.today_ist() - interval '17 years')::date),
+                   p_amounts => tests.amounts(), p_details => tests.details('{"dob": "%s"}')) $$, (public.today_ist() - interval '17 years')::date),
   '23514', 'The customer must be at least 18 years old. Check the date of birth.', 'The customer must be 18 or older');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"aadhaar": "200415225921"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"aadhaar": "200415225921"}')) $$,
   '23514', 'Enter a valid 12-digit Aadhaar number.', 'A mistyped Aadhaar number is refused');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"pan": "ABCD1234F"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"pan": "ABCD1234F"}')) $$,
   '23514', 'Enter a valid PAN, like ABCDE1234F, or leave it empty.', 'A badly formed PAN is refused');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"alt_mobile": "9843122075"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"alt_mobile": "9843122075"}')) $$,
   '23514', 'The secondary mobile must be different from the main mobile.', 'Secondary mobile differs from the main one');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"nominee_relation": "Friend"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"nominee_relation": "Friend"}')) $$,
   '23514', 'Choose the nominee''s relation to the customer.', 'Nominee relation comes from the list');
 select throws_ok(format($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"nominee_dob": "%s"}')) $$, public.today_ist() + 1),
+                   p_amounts => tests.amounts(), p_details => tests.details('{"nominee_dob": "%s"}')) $$, public.today_ist() + 1),
   '23514', 'Check the nominee''s date of birth.', 'Nominee date of birth cannot be in the future');
 select throws_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"rto_code": "TN"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"rto_code": "TN"}')) $$,
   '23514', 'Enter the RTO office code, like TN25.', 'RTO code is letters then digits');
 select is((select status from public.bookings where id = (select id from bk)), 'vehicle_blocked',
   'A refused retail changes nothing');
 
 -- A good retail saves everything; spaces in Aadhaar and lower-case PAN / RTO are tidied
 select lives_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
-                   p_details => tests.details('{"aadhaar": "2004 1522 5920", "pan": "abcde1234f", "alt_mobile": "9443100000", "rto_code": "tn 25"}')) $$,
+                   p_amounts => tests.amounts(), p_details => tests.details('{"aadhaar": "2004 1522 5920", "pan": "abcde1234f", "alt_mobile": "9443100000", "rto_code": "tn 25"}')) $$,
   'Sale records the retail with the details');
 create temp table rd as select id from public.retails where invoice_no = 'INV-D1';
 grant select on rd to authenticated;

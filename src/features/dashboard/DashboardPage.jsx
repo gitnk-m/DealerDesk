@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw } from "lucide-react";
+import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw, Wallet, Undo2 } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { useCan } from "@/app/use-can";
 import { ROLE_LABELS } from "@/domain/constants";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDate } from "@/lib/dates";
+import { cn, formatINR } from "@/lib/utils";
 import { DueLabel } from "@/features/enquiries/DueLabel";
 import { ServiceDueLabel } from "@/features/services/ServiceDueLabel";
 import { serviceLine, vehicleLine } from "@/features/services/queries";
@@ -55,7 +56,7 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+      <section aria-label="Summary" className={cn("grid grid-cols-2 gap-3 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2", can("accounts") ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
         {can("enquiries") && (
           <DashCard
             to="/enquiries?tab=due"
@@ -95,6 +96,26 @@ export default function DashboardPage() {
             value={d.toCall.length}
             note={d.servicesOverdue ? `${d.servicesOverdue} overdue` : "None overdue"}
             alert={d.servicesOverdue > 0}
+            loading={loading}
+          />
+        )}
+        {can("accounts") && (
+          <DashCard
+            to="/accounts?tab=balance"
+            icon={Wallet}
+            label="Balance due"
+            value={d.balanceDue.count}
+            note={d.balanceDue.count ? `${formatINR(d.balanceDue.amount)} to come in` : "All sales paid"}
+            loading={loading}
+          />
+        )}
+        {can("accounts") && (
+          <DashCard
+            to="/accounts?tab=refund"
+            icon={Undo2}
+            label="Refund pending"
+            value={d.refundPending.count}
+            note={d.refundPending.count ? `${formatINR(d.refundPending.amount)} to pay back` : "Nothing to pay back"}
             loading={loading}
           />
         )}

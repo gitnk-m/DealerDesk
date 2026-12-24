@@ -1,5 +1,5 @@
 // Who may do what (docs/V2_PLAN.md, section 4). No React, no Supabase.
-// The database enforces the same table in role_can() (supabase/migrations/20261224000100_four_logins.sql):
+// The database enforces the same table in role_can() (latest version: supabase/migrations/20261224000300_sale_money.sql):
 // change both together. This copy only decides which screens and buttons to show.
 
 const ACCESS = Object.freeze({
@@ -12,6 +12,9 @@ const ACCESS = Object.freeze({
   service_calls: ["admin", "service", "backoffice"], // the service call list
   service_history: ["admin", "sale", "service", "backoffice"], // a bike's services and their calls
   catalogue: ["admin", "backoffice"], // makes, models, schedules, variants
+  money_view: ["admin", "sale", "backoffice"], // see amounts, receipts and balances
+  advances: ["admin", "sale", "backoffice"], // take a booking advance
+  accounts: ["admin", "backoffice"], // every other payment, refunds, corrections, the Accounts screen
   settings: ["admin"], // logins, staff names, returns, activity log
 });
 

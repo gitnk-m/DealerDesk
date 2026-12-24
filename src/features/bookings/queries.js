@@ -15,7 +15,7 @@ export function useBookingChange() {
   return useMutation({
     mutationFn: (fn) => fn(data),
     onSettled: () => {
-      for (const key of ["bookings", "enquiries", "customers", "vehicles", "notifications"]) qc.invalidateQueries({ queryKey: [key] });
+      for (const key of ["bookings", "enquiries", "customers", "vehicles", "notifications", "payments"]) qc.invalidateQueries({ queryKey: [key] });
     },
   });
 }

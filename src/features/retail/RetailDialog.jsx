@@ -15,15 +15,19 @@ import { toISODate } from "@/lib/dates";
 import { PartnerDialog } from "@/features/partners/PartnerDialog";
 import { FINANCIER_CONFIG } from "@/features/financiers/FinanciersPage";
 import { useCustomers } from "@/features/enquiries/queries";
+import { AMOUNT_FIELDS, PriceFields } from "@/features/accounts/PriceFields";
+import { useBalance } from "@/features/accounts/queries";
+import { amountsFrom, validateAmounts, toAmounts } from "@/domain/money";
+import { formatINR } from "@/lib/utils";
 import { FinancierPicker } from "./FinancierPicker";
 import { useRetailChange, useRetails } from "./queries";
 import { SaleDetailsSections, detailsFrom, validateDetails, toDetails, lastRtoCode, DETAIL_FIELDS } from "./DetailsFields";
 
-const ORDER = ["invoice", "date", "financier", ...DETAIL_FIELDS];
+const ORDER = ["invoice", "date", "financier", ...AMOUNT_FIELDS, ...DETAIL_FIELDS];
 
 /**
- * Retail a booking with a blocked vehicle: invoice no., date, how the customer paid, and the customer and nominee
- * details (pre-filled from the customer and the last RTO code). No amounts.
+ * Retail a booking with a blocked vehicle: invoice no., date, how the customer pays, the price, and the customer
+ * and nominee details (pre-filled from the customer and the last RTO code). A booking advance carries over.
  */
 export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
   const { can } = useCan();
@@ -37,6 +41,9 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
   const [retailDate, setRetailDate] = React.useState(new Date());
   const [method, setMethod] = React.useState("cash");
   const [financierId, setFinancierId] = React.useState("");
+  const [amounts, setAmounts] = React.useState(() => amountsFrom(null));
+  const { data: balance } = useBalance(open ? booking?.id : null);
+  const advance = balance?.customerReceived ?? 0;
   const [errors, setErrors] = React.useState({});
   const [addingFinancier, setAddingFinancier] = React.useState(false);
 
@@ -46,6 +53,7 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
       setRetailDate(new Date());
       setMethod("cash");
       setFinancierId("");
+      setAmounts(amountsFrom(null));
       setErrors({});
       setDetails(detailsFrom(customer, null, lastRtoCode(sales)));
       filledFrom.current = customer?.id ?? null;
@@ -66,12 +74,15 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
   const clear = (k) => errors[k] && setErrors(({ [k]: _, ...rest }) => rest);
   const setDetail = (k) => (v) => { setDetails((d) => ({ ...d, [k]: v })); clear(k); };
 
+  const setAmount = (k) => (v) => { setAmounts((a) => ({ ...a, [k]: v })); clear(k); };
+
   async function submit(e) {
     e.preventDefault();
     const found = {};
     if (!invoiceNo.trim()) found.invoice = "Enter the invoice number.";
     if (!retailDate) found.date = "Choose the retail date.";
     if (method === "finance" && !financierId) found.financier = "Choose the financier.";
+    Object.assign(found, validateAmounts(amounts, method, { advance, format: formatINR }));
     Object.assign(found, validateDetails(details, { mobile: booking.customerMobile ?? customer?.mobile }));
     setErrors(found);
     const first = ORDER.find((k) => found[k]);
@@ -87,6 +98,7 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
           paymentMethod: method,
           financierId: method === "finance" ? financierId : null,
           details: toDetails(details),
+          amounts: toAmounts(amounts, method),
         })
       );
       toast.success(`Retailed. ${booking.chassisNo} is sold, and its service schedule is set.`);
@@ -120,9 +132,9 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
                     <DatePicker value={retailDate} onChange={(d) => { setRetailDate(d); clear("date"); }} maxDate={new Date()} clearable={false} />
                   </FormField>
                 </div>
-                <FieldGroup legend="How did the customer pay?" required>
+                <FieldGroup legend="How is the customer paying?" required>
                   <RadioGroup value={method} onValueChange={(m) => { setMethod(m); clear("financier"); }} className="flex-row flex-wrap gap-x-6">
-                    <RadioOption value="cash" label="Cash" description="Paid in full, by any means" />
+                    <RadioOption value="cash" label="Cash" description="Without a financier: cash, UPI, card or cheque" />
                     <RadioOption value="finance" label="Finance" description="Through a financier" />
                   </RadioGroup>
                 </FieldGroup>
@@ -142,8 +154,12 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
                   </div>
                 )}
               </section>
+              <section aria-labelledby="retail-price-heading" className="flex flex-col gap-4">
+                <Heading level={3} id="retail-price-heading">Price</Heading>
+                <PriceFields values={amounts} set={setAmount} errors={errors} method={method} idPrefix="retail-" advance={advance} />
+              </section>
               <SaleDetailsSections values={details} set={setDetail} errors={errors} idPrefix="retail-" />
-              <Text variant="small" tone="muted">No amounts are recorded. After the retail, add insurance and then registration under Paperwork.</Text>
+              <Text variant="small" tone="muted">You can hand over the bike with a balance due: it stays under Balance due in Accounts. Insurance and registration come next, under Paperwork.</Text>
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>

@@ -1,9 +1,12 @@
 import { supabase } from "./client";
 import { run } from "./run";
+import { toSnake } from "@/data/mappers";
 
 const SELECT = `id, booking_id, vehicle_id, customer_id, invoice_no, retail_date, payment_method, financier_id,
   paperwork_status, insurer, policy_no, insurance_start, registration_no, status, returned_on, return_reason, created_at, version,
   nominee_name, nominee_relation, nominee_dob, rto_code,
+  ex_showroom, insurance_amount, registration_amount, accessories_amount, discount_amount, exchange_amount,
+  down_payment, finance_amount, on_road_price,
   customer:customers(name, mobile, address, pincode, guardian_relation, guardian_name, dob, aadhaar, pan, alt_mobile),
   booking:bookings(staff:staff_names(name)),
   financier:financiers(name),
@@ -55,7 +58,7 @@ export const retails = {
     ),
 
   /** Retail a booking that has a vehicle blocked. Returns the retail id. Finance needs a financier. Details are required. */
-  record: (bookingId, { invoiceNo, retailDate, paymentMethod, financierId = null, details }) =>
+  record: (bookingId, { invoiceNo, retailDate, paymentMethod, financierId = null, details, amounts }) =>
     run(
       supabase.rpc("record_retail", {
         p_booking_id: bookingId,
@@ -64,8 +67,13 @@ export const retails = {
         p_payment_method: paymentMethod,
         p_financier_id: financierId,
         p_details: detailsPayload(details),
+        p_amounts: toSnake(amounts),
       })
     ),
+
+  /** Correct the amounts of an active sale (with a reason), or add them to a sale from before version 2. */
+  saveAmounts: (retailId, amounts, reason = null) =>
+    run(supabase.rpc("save_sale_amounts", { p_retail_id: retailId, p_amounts: toSnake(amounts), p_reason: reason })),
 
   /** Add or correct the customer and nominee details of an active sale. */
   saveDetails: (retailId, details) =>
