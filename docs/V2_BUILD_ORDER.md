@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **step 1 built and tested on a local database, 24/12/2026; waiting for the owner's check on the v2 test database.** Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **step 1 done and accepted by the owner, 24/12/2026. Step 2 is proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -40,10 +40,36 @@ Every step includes database tests for its access rules and a browser check of i
 
 **Tests:** the tests in `supabase/tests/` that check Executive ownership are rewritten for the four roles.
 
-**Choices made while building** (for the owner to confirm)
+**Choices made while building** (accepted by the owner, 24/12/2026)
 - Sale and Backoffice can add a new vendor while receiving bikes. Only the Admin edits vendors and financiers.
 - Correcting, removing or returning a bike to the vendor, and taking a bike back from a customer, stay with the Admin.
 - The Catalogue screen is only for the Admin and Backoffice.
 - Service sees the service call list and vehicle stock, but not enquiries, bookings, sale or customer records (so no Aadhaar or PAN).
 - A staff name must be chosen on new enquiries and bookings once the Admin has added at least one name.
 - The dashboard's "By executive" analysis is removed.
+
+## Step 2 in detail (proposal)
+
+Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+
+**Database** (one new migration file)
+- Sale amounts: ex-showroom, insurance, registration, accessories, discount, exchange, and down payment and finance amount for finance sales. The on-road price is worked out by the database.
+- Receipts and refunds, numbered per dealer. They are never edited or deleted, only cancelled with a reason.
+- Actions to record a payment, cancel a receipt, correct sale amounts and record a refund. Recording a retail also saves its amounts.
+- Access by role: Sale adds booking advances and sees balances; Backoffice and Admin do everything; Service sees nothing.
+
+**App**
+- `src/domain/`: new access rules in `access.js`; a new file for price, balance and refund sums.
+- `src/data/`: new payments file; amounts added to bookings and retails.
+- New `src/features/accounts/`: Accounts screen (Balance due, Refund pending, Receipts), the payment, cancel and refund dialogs, and the printable receipt.
+- `src/features/retail/`: amounts in the Retail form; Price and payments section on the sale.
+- `src/features/bookings/`: Add advance and receipts on the booking; refund note when cancelling.
+- `src/features/dashboard/`, `src/app/` (menu and route), `src/features/activity/`: two new cards, the Accounts screen, new log entries.
+- `supabase/seed/demo_motors.sql` and `supabase/scripts/clear_dealer_data.sql`: include amounts and receipts.
+
+**Tests:** a new test file for the money rules and who can do what, plus browser checks.
+
+**Details to confirm**
+- Amounts are in whole rupees, no paise.
+- Refunds get their own number series, and a wrong refund is cancelled with a reason, like a receipt.
+- If the advance is more than the sale price, the retail is not saved until the amounts are corrected.
