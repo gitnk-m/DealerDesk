@@ -1,8 +1,9 @@
 # Netlify security headers for every page (docs/REVIEW.md, S9).
 # The app may load code only from itself, fonts from Google Fonts, and data from our Supabase project.
 # If the Supabase project changes, update connect-src below.
+# On v2 this is the TEST project. At go-live (docs/V2_BUILD_ORDER.md, step 8) put the live project back.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://axahxdibrskqxbwdbgaw.supabase.co wss://axahxdibrskqxbwdbgaw.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://eofoshsjgzyeiskrazxk.supabase.co wss://eofoshsjgzyeiskrazxk.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

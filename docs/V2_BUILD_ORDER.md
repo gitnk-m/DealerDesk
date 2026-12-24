@@ -6,6 +6,7 @@ Status: **step 1 built and tested on a local database, 24/12/2026; waiting for t
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
 - The live app moves to version 2 once, in step 8, after a backup.
 - Version 1 fixes keep coming into `v2` as they are made.
+- The security rule in `public/_headers` lists the one database the app may reach. On `v2` it is the test project (`eofoshsjgzyeiskrazxk`). **At go-live (step 8), change it back to the live project (`axahxdibrskqxbwdbgaw`)**, or nobody can sign in.
 
 ## Steps
 
