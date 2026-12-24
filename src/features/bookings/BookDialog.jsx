@@ -12,6 +12,7 @@ import { toISODate } from "@/lib/dates";
 import { useVehicles } from "@/features/stock/queries";
 import { ColourPicker, colourSuggestions } from "@/features/stock/ColourPicker";
 import { useModelOptions } from "@/features/enquiries/queries";
+import { HandledByField, useHasStaffNames } from "@/features/staff/HandledByField";
 import { useBookingChange, matchingStock } from "./queries";
 import { VehicleChoice, NO_VEHICLE } from "./VehicleChoice";
 
@@ -24,6 +25,8 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
   const [colour, setColour] = React.useState("");
   const [delivery, setDelivery] = React.useState(null);
   const [vehicleId, setVehicleId] = React.useState(NO_VEHICLE);
+  const [staffNameId, setStaffNameId] = React.useState(null);
+  const mustPick = useHasStaffNames();
   const [errors, setErrors] = React.useState({});
 
   React.useEffect(() => {
@@ -32,6 +35,7 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
       setColour(enquiry.colour ?? "");
       setDelivery(null);
       setVehicleId(NO_VEHICLE);
+      setStaffNameId(enquiry.staffNameId ?? null);
       setErrors({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,6 +56,7 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
     const found = {};
     if (!variantId) found.variant = "Choose the variant being booked.";
     if (!colour.trim()) found.colour = "Choose the colour being booked.";
+    if (mustPick && !staffNameId) found.staff = "Choose who handled this booking.";
     setErrors(found);
     if (Object.keys(found).length) {
       document.getElementById(`book-${Object.keys(found)[0]}`)?.focus();
@@ -66,6 +71,7 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
           colour: colour.trim(),
           expectedDeliveryOn: toISODate(delivery),
           vehicleId: blocking?.id ?? null,
+          staffNameId,
         })
       );
       toast.success(blocking ? `Booked, and ${blocking.chassisNo} blocked` : "Booked. It waits for a vehicle.");
@@ -101,6 +107,14 @@ export function BookDialog({ open, onOpenChange, enquiry, onBooked }) {
             <FormField label="Expected delivery" optional id="book-delivery">
               <DatePicker value={delivery} onChange={setDelivery} minDate={new Date()} />
             </FormField>
+            <HandledByField
+              value={staffNameId}
+              onChange={(v) => { setStaffNameId(v); clear("staff"); }}
+              current={{ id: staffNameId === enquiry.staffNameId ? enquiry.staffNameId : null, name: enquiry.staffName }}
+              error={errors.staff}
+              required={mustPick}
+              id="book-staff"
+            />
             {variantId && colour.trim() && (
               <section className="flex flex-col gap-2" aria-labelledby="book-stock-label">
                 <Text variant="label" id="book-stock-label">

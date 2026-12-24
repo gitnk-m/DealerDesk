@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { toast } from "@/components/ui/toaster";
 import { data } from "@/data";
-import { ROLE_LABELS } from "@/domain/constants";
+import { DEALER_ROLES, ROLE_LABELS } from "@/domain/constants";
 import { formatDate } from "@/lib/dates";
 import { useDealer, useDealerUsers, useSaveDealer } from "./queries";
 import { DealerFormDialog } from "./DealerFormDialog";
@@ -98,7 +98,7 @@ export default function DealerDetailPage() {
 
   const dealer = dealerQuery.data;
   const users = usersQuery.data ?? [];
-  const activeExecutives = users.filter((u) => u.role === "executive" && u.active).length;
+  const activeLogins = users.filter((u) => u.active).length;
   const hasAdmin = users.some((u) => u.role === "admin" && u.active);
 
   async function toggleSuspended() {
@@ -150,7 +150,7 @@ export default function DealerDetailPage() {
             <Detail label="Starts">{formatDate(dealer.subscriptionStart)}</Detail>
             <Detail label="Ends">{formatDate(dealer.subscriptionEnd)}</Detail>
             <Detail label="Plan">{dealer.isTrial ? "Trial" : "Yearly"}</Detail>
-            <Detail label="Executives">{activeExecutives} of {dealer.executiveLimit}</Detail>
+            <Detail label="Logins">{activeLogins} of {DEALER_ROLES.length} in use</Detail>
             <Detail label="Service reminder">{dealer.serviceReminderDays} days before due</Detail>
             <div className="col-span-2 sm:col-span-3">
               <Detail label="Notes">{dealer.notes && <span className="whitespace-pre-line font-normal">{dealer.notes}</span>}</Detail>
@@ -161,22 +161,24 @@ export default function DealerDetailPage() {
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <CardTitle>Users</CardTitle>
-          <Button variant={hasAdmin ? "outline" : "default"} onClick={() => setAddingAdmin(true)}>
-            <UserPlus aria-hidden="true" />
-            Add admin
-          </Button>
+          <CardTitle>Logins</CardTitle>
+          {!hasAdmin && !usersQuery.isLoading && !usersQuery.isError && (
+            <Button onClick={() => setAddingAdmin(true)}>
+              <UserPlus aria-hidden="true" />
+              Add admin
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           {usersQuery.isLoading ? (
             <Skeleton className="h-24 w-full" />
           ) : usersQuery.isError ? (
-            <EmptyState title="Couldn't load the users" description={usersQuery.error.message} />
+            <EmptyState title="Couldn't load the logins" description={usersQuery.error.message} />
           ) : users.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No users yet"
-              description="Add the dealership's admin. They will add their own executives."
+              title="No logins yet"
+              description="Add the dealership's admin. They will add the Sale, Service and Backoffice logins."
             />
           ) : (
             <Table>
@@ -241,8 +243,8 @@ export default function DealerDetailPage() {
         title={dealer.suspended ? `Resume ${dealer.name}?` : `Suspend ${dealer.name}?`}
         description={
           dealer.suspended
-            ? "Their users can sign in and work again, as long as the subscription dates allow it."
-            : "Their admin and executives are locked out straight away. Their data is kept, and you can resume them at any time."
+            ? "They can sign in and work again, as long as the subscription dates allow it."
+            : "All their logins are locked out straight away. Their data is kept, and you can resume them at any time."
         }
         confirmLabel={dealer.suspended ? "Resume dealer" : "Suspend dealer"}
         cancelLabel="Go back"

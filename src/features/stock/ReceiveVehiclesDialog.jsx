@@ -49,7 +49,7 @@ function validate({ vendorId, receivedOn, items }, vehicles) {
   return e;
 }
 
-/** Admin receives one delivery: a vendor, a date, and one or more bikes. Saved together or not at all. */
+/** Admin, Sale or Backoffice receives one delivery: a vendor, a date, and one or more bikes. Saved together or not at all. */
 export function ReceiveVehiclesDialog({ open, onOpenChange, vehicles }) {
   const { dealer } = useAuth();
   const change = useVehicleChange();

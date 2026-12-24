@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates";
 import { statusLabel } from "@/domain/statuses";
 import { format } from "date-fns";
+import { madeBy } from "@/features/activity/made-by";
 import { useFollowUps } from "./queries";
 import { DueLabel } from "./DueLabel";
 import { formatMobile } from "@/lib/utils";
@@ -35,8 +36,8 @@ function Row({ label, children }) {
   );
 }
 
-/** One enquiry: customer, interest, and every follow-up. The owner (or admin) logs follow-ups here. */
-export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner, onLogFollowUp, onEdit, onBook }) {
+/** One enquiry: customer, interest, and every follow-up. Follow-ups are logged here. */
+export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, canBook, onLogFollowUp, onEdit, onBook }) {
   const { data: logs = [], isLoading } = useFollowUps(open ? enquiry?.id : null);
   if (!enquiry) return null;
   const isOpen = enquiry.status === "open";
@@ -49,7 +50,7 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
         id: f.id,
         title: kind ? kind.title : f.nextFollowUpOn ? `Next follow-up ${formatDate(f.nextFollowUpOn)}` : "Follow-up",
         description: f.note,
-        meta: format(new Date(f.createdAt), "dd/MM/yyyy, h:mm a"),
+        meta: madeBy(f),
         icon: kind ? kind.icon : CalendarClock,
         tone: kind ? kind.tone : "default",
       };
@@ -78,7 +79,7 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
             </Row>
             <Row label="Interested in">{interest}</Row>
             <Row label="Source">{statusLabel("source", enquiry.source)}</Row>
-            {showOwner && <Row label="Executive">{enquiry.ownerName}</Row>}
+            {enquiry.staffName && <Row label="Handled by">{enquiry.staffName}</Row>}
             {isOpen && <Row label="Next follow-up">{formatDate(enquiry.nextFollowUpOn)}</Row>}
             {enquiry.status === "lost" && <Row label="Lost because">{enquiry.lostReason}</Row>}
           </dl>
@@ -94,10 +95,12 @@ export function EnquirySheet({ open, onOpenChange, enquiry, canWrite, showOwner,
               Edit enquiry
             </Button>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="outline" onClick={onBook}>
-                <ClipboardCheck aria-hidden="true" />
-                Book
-              </Button>
+              {canBook && (
+                <Button variant="outline" onClick={onBook}>
+                  <ClipboardCheck aria-hidden="true" />
+                  Book
+                </Button>
+              )}
               <Button onClick={onLogFollowUp}>
                 <MessageSquarePlus aria-hidden="true" />
                 Log follow-up

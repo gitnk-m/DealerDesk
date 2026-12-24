@@ -9,6 +9,7 @@ import { useBookings } from "@/features/bookings/queries";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
 import { formatMobile } from "@/lib/utils";
+import { useCan } from "@/app/use-can";
 
 const NOTES = {
   blocked: "Booked for a customer. Release it from the booking before it can be edited or returned.",
@@ -32,11 +33,8 @@ function CallLink({ mobile }) {
   );
 }
 
-/**
- * Who a blocked or retailed vehicle is for. The lists only hold the user's own customers
- * (an admin sees everyone's), so no match means another executive's customer: show nothing about them.
- */
-function VehicleCustomer({ vehicle, showOwner, onLeave }) {
+/** Who a blocked or retailed vehicle is for. Shown only to logins that can see bookings and sales. */
+function VehicleCustomer({ vehicle, onLeave }) {
   const navigate = useNavigate();
   const sold = vehicle.status === "retailed";
   const retails = useRetails();
@@ -55,13 +53,7 @@ function VehicleCustomer({ vehicle, showOwner, onLeave }) {
   const record = sold
     ? query.data?.find((r) => r.vehicleId === vehicle.id && r.status === "active")
     : query.data?.find((b) => b.vehicleId === vehicle.id && b.status === "vehicle_blocked");
-  if (!record) {
-    return (
-      <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">
-        {sold ? "Sold by another executive." : "Booked by another executive."}
-      </Text>
-    );
-  }
+  if (!record) return null;
   const go = (url) => {
     onLeave();
     navigate(url);
@@ -84,7 +76,7 @@ function VehicleCustomer({ vehicle, showOwner, onLeave }) {
             {record.expectedDeliveryOn && <Row label="Delivery by">{formatDate(record.expectedDeliveryOn)}</Row>}
           </>
         )}
-        {showOwner && <Row label="Executive">{record.ownerName}</Row>}
+        {record.staffName && <Row label="Handled by">{record.staffName}</Row>}
       </dl>
       <Button variant="outline" className="self-start" onClick={() => go(sold ? `/bookings?sale=${record.id}` : `/bookings?open=${record.id}`)}>
         {sold ? "Open sale" : "Open booking"}
@@ -95,7 +87,8 @@ function VehicleCustomer({ vehicle, showOwner, onLeave }) {
 }
 
 /** One vehicle's details. Admins can correct, return or remove a vehicle that is in stock. */
-export function VehicleSheet({ open, onOpenChange, vehicle, canEdit, showOwner, onEdit, onReturn, onRemove }) {
+export function VehicleSheet({ open, onOpenChange, vehicle, canEdit, onEdit, onReturn, onRemove }) {
+  const { can } = useCan();
   if (!vehicle) return null;
   const editable = canEdit && vehicle.status === "in_stock";
   return (
@@ -123,8 +116,8 @@ export function VehicleSheet({ open, onOpenChange, vehicle, canEdit, showOwner, 
               </>
             )}
           </dl>
-          {(vehicle.status === "blocked" || vehicle.status === "retailed") && (
-            <VehicleCustomer vehicle={vehicle} showOwner={showOwner} onLeave={() => onOpenChange(false)} />
+          {can("bookings_view") && (vehicle.status === "blocked" || vehicle.status === "retailed") && (
+            <VehicleCustomer vehicle={vehicle} onLeave={() => onOpenChange(false)} />
           )}
           {NOTES[vehicle.status] && <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">{NOTES[vehicle.status]}</Text>}
         </SheetBody>

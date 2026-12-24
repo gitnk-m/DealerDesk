@@ -128,29 +128,6 @@ export function afterRetail(sales, from, today) {
   return rows;
 }
 
-/**
- * Each person's enquiries, bookings and sales in the period. conversion: of their enquiries made in the period,
- * the share already retailed (a whole percent), or null with no enquiries.
- */
-export function byExecutive(enquiries, bookings, sales, from, today) {
-  const people = new Map();
-  const row = (name) => {
-    if (!people.has(name)) people.set(name, { name, enquiries: 0, retailedEnquiries: 0, bookings: 0, sales: 0 });
-    return people.get(name);
-  };
-  for (const e of enquiries) {
-    if (!e.ownerName || !within(e.createdAt, from, today)) continue;
-    const r = row(e.ownerName);
-    r.enquiries += 1;
-    if (e.status === "retailed") r.retailedEnquiries += 1;
-  }
-  for (const b of bookings) if (b.ownerName && within(b.bookedOn, from, today)) row(b.ownerName).bookings += 1;
-  for (const s of activeSalesIn(sales, from, today)) if (s.ownerName) row(s.ownerName).sales += 1;
-  return [...people.values()]
-    .map(({ retailedEnquiries, ...r }) => ({ ...r, conversion: r.enquiries ? Math.round((retailedEnquiries / r.enquiries) * 100) : null }))
-    .sort((a, b) => b.sales - a.sales || b.enquiries - a.enquiries || a.name.localeCompare(b.name));
-}
-
 /** Bikes in the showroom by days since they arrived. */
 export const STOCK_AGE_BANDS = Object.freeze([
   { label: "0–30 days", max: 30 },

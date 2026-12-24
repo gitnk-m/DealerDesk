@@ -1,7 +1,7 @@
 -- Admin screens: vendors, financiers, payment method at retail, and the user list.
 begin;
 \ir _fixtures.sql
-select plan(28);
+select plan(30);
 
 -- ---------- Admin A: vendors ----------
 select tests.login('30000000-0000-0000-0000-0000000000a1');
@@ -58,23 +58,32 @@ select throws_ok(
   '23505', null, 'The same financier name cannot be added twice');
 
 -- ---------- Admin A: user list ----------
-select is((select count(*)::int from public.user_list()), 3, 'Admin lists their dealership''s logins');
-select is((select customers from public.user_list() where full_name = 'Exec One'), 1, 'Each login shows its customer count');
-select is((select role from public.user_list() limit 1), 'admin', 'Admins are listed first');
+select is((select count(*)::int from public.user_list()), 4, 'Admin lists their dealership''s logins');
+select is((select string_agg(role, ', ') from public.user_list()), 'admin, sale, service, backoffice', 'Logins are listed by role, admin first');
 select throws_ok($$ select * from public.user_list('20000000-0000-0000-0000-00000000000b') $$,
   '42501', 'Only an admin can do this.', 'Admin cannot list another dealer''s logins');
 
--- ---------- Exec One: can read the lists, cannot change them ----------
+-- ---------- Sale: can read the lists and add a vendor with a delivery, but not change them ----------
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select is((select count(*)::int from public.vendors where deleted_at is null), 2, 'Executive can read the vendor list');
+select is((select count(*)::int from public.vendors where deleted_at is null), 2, 'Sale can read the vendor list');
+select lives_ok(
+  $$ insert into public.vendors (dealer_id, name) values ('20000000-0000-0000-0000-00000000000a', 'New Vendor') $$,
+  'Sale can add a vendor when a delivery arrives');
+with changed as (update public.vendors set name = 'Renamed' returning 1)
+select is((select count(*)::int from changed), 0, 'Sale cannot change vendors');
 select throws_ok(
-  $$ insert into public.vendors (dealer_id, name) values ('20000000-0000-0000-0000-00000000000a', 'Exec Vendor') $$,
-  '42501', null, 'Executive cannot add vendors');
+  $$ insert into public.financiers (dealer_id, name) values ('20000000-0000-0000-0000-00000000000a', 'New Bank') $$,
+  '42501', null, 'Sale cannot add financiers');
+select tests.login('30000000-0000-0000-0000-0000000000a3');
+select throws_ok(
+  $$ insert into public.vendors (dealer_id, name) values ('20000000-0000-0000-0000-00000000000a', 'Service Vendor') $$,
+  '42501', null, 'Service cannot add bike vendors');
+select tests.login('30000000-0000-0000-0000-0000000000a2');
 with changed as (update public.financiers set name = 'Renamed' returning 1)
-select is((select count(*)::int from changed), 0, 'Executive cannot change financiers');
-select throws_ok($$ select * from public.user_list() $$, '42501', null, 'Executive cannot list logins');
+select is((select count(*)::int from changed), 0, 'Sale cannot change financiers');
+select throws_ok($$ select * from public.user_list() $$, '42501', null, 'Sale cannot list logins');
 
--- ---------- Exec One: payment method at retail ----------
+-- ---------- Sale: payment method at retail ----------
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003',
                              'Red', null, '70000000-0000-0000-0000-0000000000f1');
 select throws_ok(

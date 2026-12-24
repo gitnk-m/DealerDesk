@@ -11,6 +11,8 @@ Status: **version 1 built, December 2026.** It is live at <https://dealerdesk-tr
 - **Feel:** trustworthy, modern and fast on a busy showroom floor. It works on computers and phones.
 - **Model:** one multi-dealer service (SaaS). Each dealer's data is kept fully separate by the database.
 
+> **On the `v2` branch:** step 1 of version 2 (four logins) is built but not live. It replaces the Executive role with Sale, Service and Backoffice, and removes customer ownership. See [V2_BUILD_ORDER.md](V2_BUILD_ORDER.md). The tables below describe version 1, the live app.
+
 ## 2. Who uses it
 | Role | What they do |
 | --- | --- |

@@ -2,6 +2,8 @@
 
 Status: **draft, December 2026. The open questions were answered on 18/12/2026; see section 11.** This covers *what happens in the business* and who does it. Screen-by-screen app flow comes next, once this is approved.
 
+> **Version 2:** the rules here about Executives, record ownership, moving records and the Executive limit apply to version 1 only. Version 2 uses four logins instead; see [V2_PLAN.md](V2_PLAN.md) section 4.
+
 ---
 
 ## 1. Who uses DealerDesk

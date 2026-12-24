@@ -1,20 +1,20 @@
 import { supabase } from "./client";
 import { run } from "./run";
 
-const SELECT = `id, booking_id, vehicle_id, customer_id, owner_id, invoice_no, retail_date, payment_method, financier_id,
+const SELECT = `id, booking_id, vehicle_id, customer_id, invoice_no, retail_date, payment_method, financier_id,
   paperwork_status, insurer, policy_no, insurance_start, registration_no, status, returned_on, return_reason, created_at, version,
   nominee_name, nominee_relation, nominee_dob, rto_code,
   customer:customers(name, mobile, address, pincode, guardian_relation, guardian_name, dob, aadhaar, pan, alt_mobile),
-  owner:profiles(full_name),
+  booking:bookings(staff:staff_names(name)),
   financier:financiers(name),
   vehicle:vehicles(chassis_no, engine_no, colour, variant:variants(name, model:models(name, manufacturer:manufacturers(name))))`;
 
-const flat = ({ customer, owner, financier, vehicle, ...r }) => ({
+const flat = ({ customer, booking, financier, vehicle, ...r }) => ({
   ...r,
   customerName: customer?.name ?? "",
   customerMobile: customer?.mobile ?? "",
   customer: customer ?? null,
-  ownerName: owner?.fullName ?? "",
+  staffName: booking?.staff?.name ?? "",
   financierName: financier?.name ?? "",
   chassisNo: vehicle?.chassisNo ?? "",
   engineNo: vehicle?.engineNo ?? "",
@@ -40,7 +40,7 @@ const detailsPayload = (d) => ({
 });
 
 export const retails = {
-  /** Sales the user may see (an executive: their own; an admin: everyone's), newest first. Returned ones included. */
+  /** Every sale of the dealership, newest first. Returned ones included. */
   async list() {
     const rows = await run(supabase.from("retails").select(SELECT).is("deleted_at", null).order("retail_date", { ascending: false }));
     return rows.map(flat);

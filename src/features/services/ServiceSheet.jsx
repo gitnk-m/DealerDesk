@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { Timeline } from "@/components/ui/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates";
-import { format } from "date-fns";
+import { madeBy } from "@/features/activity/made-by";
 import { useServiceFollowUps, vehicleLine, serviceLine, isOpen } from "./queries";
 import { ServiceDueLabel } from "./ServiceDueLabel";
 import { formatMobile } from "@/lib/utils";
@@ -26,8 +26,8 @@ function Row({ label, children }) {
   );
 }
 
-/** One service: customer, bike, when it's due, and every call. The owner (or admin) logs calls here. */
-export function ServiceSheet({ open, onOpenChange, service: s, canWrite, showOwner, onLogCall }) {
+/** One service: customer, bike, when it's due, and every call. Calls are logged here. */
+export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canOpenSale, onLogCall }) {
   const navigate = useNavigate();
   const { data: logs = [], isLoading } = useServiceFollowUps(open ? s?.id : null);
   if (!s) return null;
@@ -40,7 +40,7 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, showOwn
         id: f.id,
         title: kind ? kind.title : f.nextFollowUpOn ? `Call again ${formatDate(f.nextFollowUpOn)}` : "Call",
         description: f.note,
-        meta: format(new Date(f.createdAt), "dd/MM/yyyy, h:mm a"),
+        meta: madeBy(f),
         icon: kind ? kind.icon : CalendarClock,
         tone: kind ? kind.tone : "default",
       };
@@ -73,7 +73,6 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, showOwn
             {s.nextFollowUpOn && isOpen(s) && <Row label="Next call">{formatDate(s.nextFollowUpOn)}</Row>}
             {s.outcome === "done" && <Row label="Done on">{formatDate(s.doneOn)}{s.kmReading != null ? ` · ${s.kmReading.toLocaleString("en-IN")} km` : ""}</Row>}
             {s.outcome === "skipped" && <Row label="Skipped because">{s.skipReason}</Row>}
-            {showOwner && <Row label="Executive">{s.ownerName}</Row>}
           </dl>
 
           <section aria-labelledby="service-history" className="flex flex-col gap-3">
@@ -81,10 +80,12 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, showOwn
             {isLoading ? <Skeleton className="h-20 w-full" /> : <Timeline items={items} />}
           </section>
 
-          <Button variant="outline" className="self-start" onClick={() => { onOpenChange(false); navigate(`/bookings?sale=${s.retailId}`); }}>
-            Open sale
-            <ArrowRight aria-hidden="true" />
-          </Button>
+          {canOpenSale && (
+            <Button variant="outline" className="self-start" onClick={() => { onOpenChange(false); navigate(`/bookings?sale=${s.retailId}`); }}>
+              Open sale
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          )}
         </SheetBody>
         <SheetFooter>
           {isOpen(s) ? (

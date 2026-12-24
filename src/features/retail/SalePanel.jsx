@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Heading, Mono, Text } from "@/components/ui/typography";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { formatDate } from "@/lib/dates";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { useRetailServices } from "./queries";
@@ -23,19 +23,16 @@ function Row({ label, children }) {
   );
 }
 
+/** The sale's services. onOpenService is null for logins without the service call list: the rows are then plain. */
 function Services({ saleId, open, onOpenService }) {
   const { data: services = [], isLoading } = useRetailServices(open ? saleId : null);
   if (isLoading) return <Skeleton className="h-16 w-full" />;
   if (!services.length) return <Text variant="small" tone="muted">No service schedule for this model.</Text>;
   return (
     <ul className="rounded-md border">
-      {services.map((s) => (
-        <li key={s.id} className="border-b last:border-b-0">
-          <button
-            type="button"
-            onClick={() => onOpenService(s.id)}
-            className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-          >
+      {services.map((s) => {
+        const content = (
+          <>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-sm font-medium">{s.name} <span className="font-normal text-muted-foreground">· {s.serviceType === "free" ? "Free" : "Paid"}</span></span>
               <span className="text-xs text-muted-foreground">
@@ -44,10 +41,25 @@ function Services({ saleId, open, onOpenService }) {
               </span>
             </span>
             <StatusBadge type="service" status={s.status} />
-            <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-          </button>
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={s.id} className="border-b last:border-b-0">
+            {onOpenService ? (
+              <button
+                type="button"
+                onClick={() => onOpenService(s.id)}
+                className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {content}
+                <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            ) : (
+              <div className="flex items-center gap-3 px-3 py-2.5">{content}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -106,14 +118,16 @@ function SaleDetails({ sale, canEdit, onEdit }) {
 
 /** One sale: vehicle, invoice, payment, paperwork and services. Paperwork in order: insurance, then registration. */
 export function SalePanel({ saleId, onClose, sales }) {
-  const { profile, access } = useAuth();
+  const { can, canDo } = useCan();
   const navigate = useNavigate();
   const [action, setAction] = React.useState(null); // insurance | registration | return | details
   const current = sales.find((r) => r.id === saleId);
   const s = useLastDefined(current);
   if (!s) return null;
   const active = s.status === "active";
-  const canWrite = access === "full" && (profile.role === "admin" || s.ownerId === profile.id);
+  const canPaperwork = canDo("paperwork");
+  const canReturn = canDo("settings");
+  const step = active && canPaperwork && s.paperworkStatus !== "complete";
   const closeAction = (o) => !o && setAction(null);
 
   return (
@@ -140,10 +154,10 @@ export function SalePanel({ saleId, onClose, sales }) {
               <Row label="Engine no."><Mono>{s.engineNo}</Mono></Row>
               <Row label="Invoice"><Mono>{s.invoiceNo}</Mono> · {formatDate(s.retailDate)}</Row>
               <Row label="Payment">{s.paymentMethod === "finance" ? `Finance · ${s.financierName}` : "Cash"}</Row>
-              {profile.role === "admin" && <Row label="Executive">{s.ownerName}</Row>}
+              {s.staffName && <Row label="Handled by">{s.staffName}</Row>}
             </dl>
 
-            <SaleDetails sale={s} canEdit={active && canWrite} onEdit={() => setAction("details")} />
+            <SaleDetails sale={s} canEdit={active && canDo("sale_details")} onEdit={() => setAction("details")} />
 
             <section aria-labelledby="sale-paperwork" className="flex flex-col gap-2">
               <Heading level={3} id="sale-paperwork">Paperwork</Heading>
@@ -159,7 +173,7 @@ export function SalePanel({ saleId, onClose, sales }) {
 
             <section aria-labelledby="sale-services" className="flex flex-col gap-2">
               <Heading level={3} id="sale-services">Service schedule</Heading>
-              <Services saleId={s.id} open={Boolean(current)} onOpenService={(id) => { onClose(); navigate(`/services?open=${id}`); }} />
+              <Services saleId={s.id} open={Boolean(current)} onOpenService={can("service_calls") ? (id) => { onClose(); navigate(`/services?open=${id}`); } : null} />
             </section>
 
             {!active && (
@@ -168,21 +182,21 @@ export function SalePanel({ saleId, onClose, sales }) {
               </Text>
             )}
           </SheetBody>
-          {active && canWrite && (
+          {active && (canReturn || step) && (
             <SheetFooter className="sm:justify-between">
-              {profile.role === "admin" ? (
+              {canReturn ? (
                 <Button variant="ghost" className="text-destructive" onClick={() => setAction("return")}>
                   <Undo2 aria-hidden="true" />
                   Return from customer
                 </Button>
               ) : <span />}
-              {s.paperworkStatus === "insurance_pending" && (
+              {step && s.paperworkStatus === "insurance_pending" && (
                 <Button onClick={() => setAction("insurance")}>
                   <ShieldCheck aria-hidden="true" />
                   Save insurance
                 </Button>
               )}
-              {s.paperworkStatus === "registration_pending" && (
+              {step && s.paperworkStatus === "registration_pending" && (
                 <Button onClick={() => setAction("registration")}>
                   <FileBadge aria-hidden="true" />
                   Save registration

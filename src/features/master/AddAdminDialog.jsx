@@ -9,9 +9,9 @@ export function AddAdminDialog({ open, onOpenChange, dealer }) {
       open={open}
       onOpenChange={onOpenChange}
       mutation={mutation}
-      who="admin"
+      who="Admin"
       title="Add admin"
-      description={`Creates a login for ${dealer.name}. The admin can then add executives and set up the catalogue.`}
+      description={`Creates a login for ${dealer.name}. The admin can then add the Sale, Service and Backoffice logins and set up the catalogue.`}
     />
   );
 }

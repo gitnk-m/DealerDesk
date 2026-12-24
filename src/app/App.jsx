@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { DEALER_ROLES } from "@/domain/constants";
 import { Providers } from "@/app/providers";
-import { RequireAuth, RequireRole, HomeRedirect } from "@/app/guards";
+import { RequireAuth, RequireRole, RequireCan, HomeRedirect } from "@/app/guards";
 import { AppLayout } from "@/components/layout/AppLayout";
 import LoginPage from "@/features/auth/LoginPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
@@ -10,7 +11,7 @@ import DealerDetailPage from "@/features/master/DealerDetailPage";
 import CataloguePage from "@/features/catalogue/CataloguePage";
 import VendorsPage from "@/features/vendors/VendorsPage";
 import FinanciersPage from "@/features/financiers/FinanciersPage";
-import UsersPage from "@/features/users/UsersPage";
+import LoginsPage from "@/features/users/LoginsPage";
 import StockPage from "@/features/stock/StockPage";
 import EnquiriesPage from "@/features/enquiries/EnquiriesPage";
 import CustomersPage from "@/features/customers/CustomersPage";
@@ -32,20 +33,27 @@ export default function App() {
             <Route element={<AppLayout />}>
               <Route index element={<HomeRedirect />} />
 
-              <Route element={<RequireRole roles={["admin", "executive"]} />}>
+              <Route element={<RequireRole roles={DEALER_ROLES} />}>
                 <Route path="dashboard" element={<DashboardPage />} />
-                <Route path="enquiries" element={<EnquiriesPage />} />
-                <Route path="bookings" element={<BookingsPage />} />
                 <Route path="stock" element={<StockPage />} />
+              </Route>
+              <Route element={<RequireCan action="enquiries" />}>
+                <Route path="enquiries" element={<EnquiriesPage />} />
                 <Route path="customers" element={<CustomersPage />} />
+              </Route>
+              <Route element={<RequireCan action="bookings_view" />}>
+                <Route path="bookings" element={<BookingsPage />} />
+              </Route>
+              <Route element={<RequireCan action="service_calls" />}>
                 <Route path="services" element={<ServicesPage />} />
+              </Route>
+              <Route element={<RequireCan action="catalogue" />}>
                 <Route path="catalogue" element={<CataloguePage />} />
               </Route>
-
-              <Route element={<RequireRole roles={["admin"]} />}>
+              <Route element={<RequireCan action="settings" />}>
                 <Route path="vendors" element={<VendorsPage />} />
                 <Route path="financiers" element={<FinanciersPage />} />
-                <Route path="users" element={<UsersPage />} />
+                <Route path="logins" element={<LoginsPage />} />
                 <Route path="activity" element={<ActivityPage />} />
               </Route>
 

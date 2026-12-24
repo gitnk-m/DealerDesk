@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { BookDialog } from "@/features/bookings/BookDialog";
 import { EnquirySheet } from "./EnquirySheet";
@@ -12,12 +12,11 @@ import { EditEnquiryDialog } from "./EditEnquiryDialog";
  * The panel steps aside while a dialog is open and comes back after it closes.
  */
 export function EnquiryPanel({ enquiryId, onClose, enquiries }) {
-  const { profile, access } = useAuth();
+  const { canDo } = useCan();
   const navigate = useNavigate();
   const [action, setAction] = React.useState(null); // log | edit | book
   const current = enquiries.find((e) => e.id === enquiryId);
   const shown = useLastDefined(current);
-  const canWrite = access === "full" && (profile.role === "admin" || current?.ownerId === profile.id);
   const closeAction = (o) => !o && setAction(null);
 
   return (
@@ -26,8 +25,8 @@ export function EnquiryPanel({ enquiryId, onClose, enquiries }) {
         open={Boolean(current) && !action}
         onOpenChange={(o) => !o && onClose()}
         enquiry={shown}
-        canWrite={canWrite}
-        showOwner={profile.role === "admin"}
+        canWrite={canDo("enquiries")}
+        canBook={canDo("bookings")}
         onLogFollowUp={() => setAction("log")}
         onEdit={() => setAction("edit")}
         onBook={() => setAction("book")}

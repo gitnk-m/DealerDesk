@@ -5,7 +5,7 @@ select plan(12);
 
 -- S6: subscription status only for your own dealer, or for Master ------------
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select is(public.subscription_status('20000000-0000-0000-0000-00000000000a'), 'active', 'An executive sees their own dealer''s status');
+select is(public.subscription_status('20000000-0000-0000-0000-00000000000a'), 'active', 'A login sees its own dealer''s status');
 select is(public.subscription_status('20000000-0000-0000-0000-00000000000b'), 'suspended', 'Another dealer''s status reads as suspended');
 select is(public.dealer_access('20000000-0000-0000-0000-00000000000b'), 'blocked', 'So does its access');
 select tests.login('10000000-0000-0000-0000-000000000001');
@@ -15,7 +15,7 @@ select is(public.subscription_status('20000000-0000-0000-0000-00000000000b'), 'a
 
 -- The dealer's own work is unaffected
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select is((select count(*)::int from public.customers), 1, 'An executive still reads their own customers');
+select is((select count(*)::int from public.customers), 2, 'Sale still reads the dealership''s customers');
 
 -- S5: a disabled login can't edit its own profile ----------------------------
 select tests.login(null);
@@ -23,11 +23,11 @@ update public.profiles set active = false where id = '30000000-0000-0000-0000-00
 select tests.login('30000000-0000-0000-0000-0000000000b2');
 update public.profiles set full_name = 'Changed While Disabled' where id = '30000000-0000-0000-0000-0000000000b2';
 select tests.login(null);
-select is((select full_name from public.profiles where id = '30000000-0000-0000-0000-0000000000b2'), 'Exec B', 'A disabled login can''t change its own name');
+select is((select full_name from public.profiles where id = '30000000-0000-0000-0000-0000000000b2'), 'Sale B', 'A disabled login can''t change its own name');
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-update public.profiles set full_name = 'Exec One Renamed' where id = '30000000-0000-0000-0000-0000000000a2';
+update public.profiles set full_name = 'Sale Renamed' where id = '30000000-0000-0000-0000-0000000000a2';
 select tests.login(null);
-select is((select full_name from public.profiles where id = '30000000-0000-0000-0000-0000000000a2'), 'Exec One Renamed', 'An active login still can');
+select is((select full_name from public.profiles where id = '30000000-0000-0000-0000-0000000000a2'), 'Sale Renamed', 'An active login still can');
 
 -- S8: the trigger function can't be called directly -------------------------
 select ok(not has_function_privilege('authenticated', 'public.check_retail_active()', 'execute'), 'Signed-in users can''t call check_retail_active()');

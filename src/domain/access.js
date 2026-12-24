@@ -1,0 +1,19 @@
+// Who may do what (docs/V2_PLAN.md, section 4). No React, no Supabase.
+// The database enforces the same table in role_can() (supabase/migrations/20261224000100_four_logins.sql):
+// change both together. This copy only decides which screens and buttons to show.
+
+const ACCESS = Object.freeze({
+  enquiries: ["admin", "sale", "backoffice"], // enquiries, follow-ups and customers
+  bookings_view: ["admin", "sale", "backoffice"], // see bookings and sales
+  bookings: ["admin", "sale"], // book, block, cancel, retail
+  sale_details: ["admin", "sale", "backoffice"], // customer and nominee details of a sale
+  receive_bikes: ["admin", "sale", "backoffice"], // receive bikes, and add their vendor
+  paperwork: ["admin", "backoffice"], // insurance and registration
+  service_calls: ["admin", "service", "backoffice"], // the service call list
+  service_history: ["admin", "sale", "service", "backoffice"], // a bike's services and their calls
+  catalogue: ["admin", "backoffice"], // makes, models, schedules, variants
+  settings: ["admin"], // logins, staff names, returns, activity log
+});
+
+/** May this role do this? Unknown actions are refused. */
+export const roleCan = (role, action) => Boolean(ACCESS[action]?.includes(role));

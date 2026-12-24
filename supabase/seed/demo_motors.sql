@@ -1,17 +1,17 @@
 -- DealerDesk · demo data for the "Demo Motors" dealer
 --
 -- Fills ONE dealer, named exactly "Demo Motors", with sample data so every screen has something
--- to show: catalogue, vendors, financiers, stock, customers, enquiries, bookings, sales, services,
+-- to show: catalogue, vendors, financiers, staff names, stock, customers, enquiries, bookings, sales, services,
 -- notifications and activity. Dates are worked out from the day you run it, so something is always
 -- due today, overdue or coming up.
 --
 -- Before running:
 --   1. As Master, add a dealer named "Demo Motors".
---   2. Add its admin, sign in as that admin and add 3 executives.
+--   2. Add its admin, sign in as that admin and add the Sale, Service and Backoffice logins.
 -- Then paste this whole file into the Supabase SQL Editor and run it once.
 --
 -- Safety:
---   * Stops unless "Demo Motors" exists with an active admin and at least 3 active executives.
+--   * Stops unless "Demo Motors" exists with all four logins active.
 --   * Stops if Demo Motors already has catalogue, stock or customers (so it can't run twice).
 --   * Touches no other dealer. Everything runs as one step: if anything fails, nothing is saved.
 --   * While it runs, it briefly switches off the triggers that stamp "created" times (and the
@@ -25,10 +25,11 @@ declare
   d          date := public.today_ist();
   v_dealer   uuid;
   v_admin    public.profiles;
-  v_execs    public.profiles[];
-  v_owners   uuid[];
-  v_names    text[];
-  v_roles    text[];
+  v_sale     uuid;
+  v_service  uuid;
+  v_back     uuid;
+  v_staff    uuid[];
+  v_missing  text;
   v_mod      jsonb := '{}';
   v_var      jsonb := '{}';
   v_vendor   uuid[];
@@ -40,7 +41,6 @@ declare
   v_veh      uuid;
   v_ret      uuid;
   v_owner    uuid;
-  v_oname    text;
   v_orole    text;
   v_label    text;
   v_chassis  text;
@@ -72,13 +72,13 @@ begin
     raise exception 'Demo Motors has no active admin. As Master, add its admin first.';
   end if;
 
-  select array_agg(p order by p.created_at) into v_execs
-    from (select * from public.profiles
-           where dealer_id = v_dealer and role = 'executive' and active and deleted_at is null
-           order by created_at limit 3) p;
-  if coalesce(array_length(v_execs, 1), 0) < 3 then
-    raise exception 'Demo Motors needs 3 active executives (it has %). Sign in as its admin and add them.',
-      coalesce(array_length(v_execs, 1), 0);
+  select id into v_sale    from public.profiles where dealer_id = v_dealer and role = 'sale'       and active and deleted_at is null;
+  select id into v_service from public.profiles where dealer_id = v_dealer and role = 'service'    and active and deleted_at is null;
+  select id into v_back    from public.profiles where dealer_id = v_dealer and role = 'backoffice' and active and deleted_at is null;
+  v_missing := concat_ws(', ', case when v_sale is null then 'Sale' end, case when v_service is null then 'Service' end,
+                               case when v_back is null then 'Backoffice' end);
+  if v_missing <> '' then
+    raise exception 'Demo Motors is missing these logins: %. Sign in as its admin and add them in Logins.', v_missing;
   end if;
 
   if exists (select 1 from public.manufacturers where dealer_id = v_dealer)
@@ -87,10 +87,10 @@ begin
     raise exception 'Demo Motors already has data, so the demo data was not added again.';
   end if;
 
-  -- owner slots used below: 1-3 = the executives, 4 = the admin
-  v_owners := array[v_execs[1].id, v_execs[2].id, v_execs[3].id, v_admin.id];
-  v_names  := array[v_execs[1].full_name, v_execs[2].full_name, v_execs[3].full_name, v_admin.full_name];
-  v_roles  := array['executive', 'executive', 'executive', 'admin'];
+  -- who handled each customer, by the slot numbers used below: 1-3 = staff names, 4 = entered by the admin
+  insert into public.staff_names (dealer_id, name, created_by) values
+    (v_dealer, 'Karthik R', v_admin.id), (v_dealer, 'Priya S', v_admin.id), (v_dealer, 'Vignesh M', v_admin.id);
+  select array_agg(id order by name) into v_staff from public.staff_names where dealer_id = v_dealer;
 
   -- let the demo records carry past dates (switched back on at the end)
   alter table public.customers        disable trigger customers_touch;
@@ -253,9 +253,8 @@ begin
     ) t(n, name, town, slot, stage, model, variant, colour, source, a, b, c, p)
     order by n
   loop
-    v_owner := v_owners[s.slot];
-    v_oname := v_names[s.slot];
-    v_orole := v_roles[s.slot];
+    v_owner := case when s.slot = 4 then v_admin.id else v_sale end;
+    v_orole := case when s.slot = 4 then 'admin' else 'sale' end;
     v_label := concat_ws(' ', s.model, s.variant);
 
     -- how long ago the customer first came in
@@ -271,9 +270,9 @@ begin
             ((d - i) + time '10:15') at time zone 'Asia/Kolkata', ((d - i) + time '10:15') at time zone 'Asia/Kolkata', v_owner)
     returning id into v_cust;
 
-    insert into public.enquiries (dealer_id, customer_id, owner_id, model_id, variant_id, colour, source, status,
+    insert into public.enquiries (dealer_id, customer_id, owner_id, staff_name_id, model_id, variant_id, colour, source, status,
                                   lost_reason, next_follow_up_on, closed_at, created_at, updated_at, created_by)
-    values (v_dealer, v_cust, v_owner, (v_mod ->> s.model)::uuid,
+    values (v_dealer, v_cust, v_owner, v_staff[s.slot], (v_mod ->> s.model)::uuid,
             case when s.variant is not null then (v_var ->> (s.model || '|' || s.variant))::uuid end, s.colour, s.source,
             'open', null, d + 7, null,
             ((d - i) + time '10:30') at time zone 'Asia/Kolkata', ((d - i) + time '10:30') at time zone 'Asia/Kolkata', v_owner)
@@ -326,9 +325,9 @@ begin
       values (v_dealer, v_cust, v_owner, v_enq, 'booked', format('Booked: %s, %s', v_label, s.colour),
               ((d - s.a) + time '12:30') at time zone 'Asia/Kolkata', v_owner);
 
-      insert into public.bookings (dealer_id, customer_id, owner_id, enquiry_id, variant_id, colour, booked_on,
+      insert into public.bookings (dealer_id, customer_id, owner_id, staff_name_id, enquiry_id, variant_id, colour, booked_on,
                                    expected_delivery_on, status, created_at, updated_at, created_by)
-      values (v_dealer, v_cust, v_owner, v_enq, (v_var ->> (s.model || '|' || s.variant))::uuid, s.colour, d - s.a,
+      values (v_dealer, v_cust, v_owner, v_staff[s.slot], v_enq, (v_var ->> (s.model || '|' || s.variant))::uuid, s.colour, d - s.a,
               case when s.stage in ('needs_vehicle', 'blocked') then d + 3 + s.n % 10 end, 'needs_vehicle',
               ((d - s.a) + time '12:30') at time zone 'Asia/Kolkata', ((d - s.a) + time '12:30') at time zone 'Asia/Kolkata', v_owner)
       returning id into v_bk;
@@ -398,14 +397,14 @@ begin
                   jsonb_build_object('vehicle_id', v_veh, 'booking_id', v_bk), ((d - i) + time '14:00') at time zone 'Asia/Kolkata');
           if s.stage <> 'ret_ins' then
             insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, created_at)
-            values (v_dealer, v_owner, v_orole, 'insurance_saved', 'retail', v_ret,
+            values (v_dealer, v_back, 'backoffice', 'insurance_saved', 'retail', v_ret,
                     format('Insurance saved: %s, policy POL%s', (array['United India Insurance', 'ICICI Lombard', 'Bajaj Allianz'])[1 + s.n % 3],
                            lpad((780000 + s.n)::text, 8, '0')),
                     ((d - i) + time '17:00') at time zone 'Asia/Kolkata');
           end if;
           if s.stage in ('ret_done', 'returned') then
             insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, created_at)
-            values (v_dealer, v_owner, v_orole, 'registration_saved', 'retail', v_ret,
+            values (v_dealer, v_back, 'backoffice', 'registration_saved', 'retail', v_ret,
                     format('Registration number TN25%s%s saved', (array['BK', 'BL', 'BM', 'BN'])[1 + s.n % 4], lpad((1200 + s.n * 37)::text, 4, '0')),
                     ((d - i + 6) + time '12:00') at time zone 'Asia/Kolkata');
           end if;
@@ -428,9 +427,9 @@ begin
                          updated_at = ((sv.due_on + 3) + time '11:00') at time zone 'Asia/Kolkata' where id = sv.id;
                   insert into public.follow_ups (dealer_id, customer_id, owner_id, service_id, outcome, note, created_at, created_by)
                   values (v_dealer, v_cust, v_owner, sv.id, 'skipped', 'Customer got it serviced at a local mechanic.',
-                          ((sv.due_on + 3) + time '11:00') at time zone 'Asia/Kolkata', v_owner);
+                          ((sv.due_on + 3) + time '11:00') at time zone 'Asia/Kolkata', v_service);
                   insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, created_at)
-                  values (v_dealer, v_owner, v_orole, 'service_skipped', 'vehicle_service', sv.id,
+                  values (v_dealer, v_service, 'service', 'service_skipped', 'vehicle_service', sv.id,
                           format('%s skipped: Serviced elsewhere', sv.name), ((sv.due_on + 3) + time '11:00') at time zone 'Asia/Kolkata');
                 else
                   update public.vehicle_services set outcome = 'done', done_on = sv.due_on + (sv.seq % 4),
@@ -438,9 +437,9 @@ begin
                          updated_at = ((sv.due_on + (sv.seq % 4)) + time '16:00') at time zone 'Asia/Kolkata' where id = sv.id;
                   insert into public.follow_ups (dealer_id, customer_id, owner_id, service_id, outcome, note, created_at, created_by)
                   values (v_dealer, v_cust, v_owner, sv.id, 'done', 'Came in for the service. All fine.',
-                          ((sv.due_on + (sv.seq % 4)) + time '16:00') at time zone 'Asia/Kolkata', v_owner);
+                          ((sv.due_on + (sv.seq % 4)) + time '16:00') at time zone 'Asia/Kolkata', v_service);
                   insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, created_at)
-                  values (v_dealer, v_owner, v_orole, 'service_done', 'vehicle_service', sv.id,
+                  values (v_dealer, v_service, 'service', 'service_done', 'vehicle_service', sv.id,
                           format('%s done on %s', sv.name, to_char(sv.due_on + (sv.seq % 4), 'DD/MM/YYYY')),
                           ((sv.due_on + (sv.seq % 4)) + time '16:00') at time zone 'Asia/Kolkata');
                 end if;
@@ -449,7 +448,7 @@ begin
                 update public.vehicle_services set next_follow_up_on = d + s.p where id = sv.id;
                 insert into public.follow_ups (dealer_id, customer_id, owner_id, service_id, outcome, note, next_follow_up_on, created_at, created_by)
                 values (v_dealer, v_cust, v_owner, sv.id, 'follow_up', 'Called. Busy this week, asked to call again.',
-                        d + s.p, ((d - 4) + time '11:30') at time zone 'Asia/Kolkata', v_owner);
+                        d + s.p, ((d - 4) + time '11:30') at time zone 'Asia/Kolkata', v_service);
               end if;
             end loop;
 
@@ -477,7 +476,7 @@ begin
 
   -- ---------------------------------------------------------------------------------------------
   -- 6. A bike arriving today that matches a waiting booking (Sathish Kumar: Jupiter ZX, Mint Blue).
-  --    The database sends "Matching vehicle received" to the executive and the admin.
+  --    The database sends "Matching vehicle received" to the Sale login and the admin.
   -- ---------------------------------------------------------------------------------------------
   alter table public.vehicles enable trigger vehicles_touch;
   alter table public.vehicles enable trigger vehicles_notify_matching;
@@ -487,17 +486,7 @@ begin
           'MDEMO26A' || lpad(v_n::text, 9, '0'), 'DMENG' || lpad(v_n::text, 7, '0'), d, v_admin.id);
 
   -- ---------------------------------------------------------------------------------------------
-  -- 7. A customer moved between executives
-  -- ---------------------------------------------------------------------------------------------
-  insert into public.activity_log (dealer_id, actor_id, actor_role, action, entity_type, entity_id, summary, details, created_at)
-  select v_dealer, v_admin.id, 'admin', 'customer_moved', 'customer', c.id,
-         format('Customer %s moved from %s to %s. Reason: Lives near %s''s area', c.name, v_names[3], v_names[1], v_names[1]),
-         jsonb_build_object('from_owner_id', v_owners[3], 'to_owner_id', v_owners[1]),
-         ((d - 30) + time '10:00') at time zone 'Asia/Kolkata'
-    from public.customers c where c.dealer_id = v_dealer and c.name = 'Manoj Kumar';
-
-  -- ---------------------------------------------------------------------------------------------
-  -- 8. Switch the triggers back on
+  -- 7. Switch the triggers back on
   -- ---------------------------------------------------------------------------------------------
   alter table public.customers        enable trigger customers_touch;
   alter table public.enquiries        enable trigger enquiries_touch;

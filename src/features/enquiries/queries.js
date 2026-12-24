@@ -2,6 +2,7 @@ import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { addDays } from "date-fns";
 import { data } from "@/data";
+import { useCan } from "@/app/use-can";
 import { toISODate } from "@/lib/dates";
 import { useCatalogue } from "@/features/catalogue/queries";
 
@@ -11,8 +12,16 @@ export const enquiryKeys = {
 };
 export const customerKeys = { list: () => ["customers", "list"] };
 
-export const useEnquiries = () => useQuery({ queryKey: enquiryKeys.list(), queryFn: () => data.enquiries.list() });
-export const useCustomers = () => useQuery({ queryKey: customerKeys.list(), queryFn: () => data.customers.list() });
+/** Loads only for logins that may see it; stays empty for the others. */
+export function useEnquiries() {
+  const { can } = useCan();
+  return useQuery({ queryKey: enquiryKeys.list(), queryFn: () => data.enquiries.list(), enabled: can("enquiries") });
+}
+/** Loads only for logins that may see it; stays empty for the others. */
+export function useCustomers() {
+  const { can } = useCan();
+  return useQuery({ queryKey: customerKeys.list(), queryFn: () => data.customers.list(), enabled: can("enquiries") });
+}
 export const useFollowUps = (id) =>
   useQuery({ queryKey: enquiryKeys.followUps(id), queryFn: () => data.enquiries.followUps(id), enabled: Boolean(id) });
 

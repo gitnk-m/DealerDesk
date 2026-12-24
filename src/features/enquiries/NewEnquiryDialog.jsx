@@ -19,6 +19,7 @@ import { toISODate, fromISODate } from "@/lib/dates";
 import { STATUS_LABELS } from "@/domain/statuses";
 import { useVehicles } from "@/features/stock/queries";
 import { ColourPicker } from "@/features/stock/ColourPicker";
+import { HandledByField, useHasStaffNames } from "@/features/staff/HandledByField";
 import { useCustomers, useModelOptions, useSalesChange, inDaysISO } from "./queries";
 import { formatMobile } from "@/lib/utils";
 
@@ -26,12 +27,11 @@ const ANY = "__any__";
 const SOURCES = Object.entries(STATUS_LABELS.source).map(([value, label]) => ({ value, label }));
 const blank = () => ({
   mobile: "", name: "", address: "", notes: "",
-  modelId: "", variantId: ANY, colour: "", source: "walk_in", nextFollowUpOn: fromISODate(inDaysISO(1)),
+  modelId: "", variantId: ANY, colour: "", source: "walk_in", nextFollowUpOn: fromISODate(inDaysISO(1)), staffNameId: null,
 });
 
 /**
- * New enquiry. Starts with the mobile number: a new customer is added, one of your own is reused,
- * and another executive's customer is refused without showing any details.
+ * New enquiry. Starts with the mobile number: a new customer is added, an existing one is reused.
  * `customer` (optional) skips the mobile step: a new enquiry for that customer.
  * onCreated(enquiryId) after saving.
  */
@@ -40,9 +40,10 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
   const { data: customers = [] } = useCustomers();
   const { data: vehicles = [] } = useVehicles();
   const { options: models, isLoading: modelsLoading } = useModelOptions();
+  const mustPick = useHasStaffNames();
   const [values, setValues] = React.useState(blank);
   const [errors, setErrors] = React.useState({});
-  const [check, setCheck] = React.useState({ state: "idle" }); // idle | checking | new | found | other | failed
+  const [check, setCheck] = React.useState({ state: "idle" }); // idle | checking | new | found | failed
 
   React.useEffect(() => {
     if (open) {
@@ -67,7 +68,6 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
       .then((r) => {
         if (!alive) return;
         if (r.status === "found") setCheck({ state: "found", customerId: r.customerId });
-        else if (r.status === "other_executive") setCheck({ state: "other" });
         else setCheck({ state: "new" });
       })
       .catch((err) => alive && setCheck({ state: "failed", message: err.message }));
@@ -96,11 +96,11 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
     const e = {};
     if (!presetCustomer) {
       if (!/^[6-9][0-9]{9}$/.test(values.mobile)) e.mobile = "Enter the customer's 10-digit mobile number.";
-      else if (check.state === "other") e.mobile = "This customer is handled by another executive. Ask your Admin.";
       else if (!ready) e.mobile = "Wait for the number to be checked.";
     }
     if (isNew && values.name.trim().length < 2) e.name = "Enter the customer's name.";
     if (!values.modelId) e.modelId = "Choose the model the customer is interested in.";
+    if (mustPick && !values.staffNameId) e.staffNameId = "Choose who handled this enquiry.";
     if (!values.nextFollowUpOn) e.nextFollowUpOn = "Pick the date of the first follow-up.";
     return e;
   }
@@ -123,16 +123,15 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
           colour: values.colour.trim() || null,
           source: values.source,
           nextFollowUpOn: toISODate(values.nextFollowUpOn),
+          staffNameId: values.staffNameId,
         })
       );
       toast.success(isNew ? `${values.name.trim()} added with a new enquiry` : "Enquiry added");
       onOpenChange(false);
       onCreated?.(id);
     } catch (err) {
-      if (err.code === "23505") {
-        setCheck({ state: "other" });
-        setErrors({ mobile: err.message });
-      } else toast.error(err.message);
+      if (err.code === "23505") setErrors({ mobile: err.message });
+      else toast.error(err.message);
     }
   }
 
@@ -159,9 +158,6 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
                 <div aria-live="polite">
                   {check.state === "checking" && (
                     <Text variant="small" tone="muted" className="flex items-center gap-2"><Spinner className="size-4" /> Checking the number…</Text>
-                  )}
-                  {check.state === "other" && !errors.mobile && (
-                    <Text variant="small" tone="danger">This customer is handled by another executive. Ask your Admin.</Text>
                   )}
                   {check.state === "failed" && <Text variant="small" tone="danger">{check.message}</Text>}
                 </div>
@@ -204,7 +200,7 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
                   disabled={!ready}
                   placeholder={modelsLoading ? "Loading…" : models.length ? "Choose a model" : "Add models in Catalogue first"}
                   searchPlaceholder="Type a model…"
-                  emptyText="No match. Check the catalogue."
+                  emptyText="No match. Models are added in Catalogue."
                 />
               </FormField>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -225,6 +221,7 @@ export function NewEnquiryDialog({ open, onOpenChange, customer: presetCustomer,
                   {SOURCES.map((s) => <RadioOption key={s.value} value={s.value} label={s.label} />)}
                 </RadioGroup>
               </FieldGroup>
+              <HandledByField value={values.staffNameId} onChange={set("staffNameId")} error={errors.staffNameId} required={mustPick} disabled={!ready} id={id("staffNameId")} />
               <FormField label="First follow-up" required hint="When will you call or meet them next?" error={errors.nextFollowUpOn} id={id("nextFollowUpOn")}>
                 <DatePicker value={values.nextFollowUpOn} onChange={set("nextFollowUpOn")} minDate={new Date()} disabled={!ready} clearable={false} />
               </FormField>

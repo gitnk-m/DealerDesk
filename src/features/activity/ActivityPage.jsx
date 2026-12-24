@@ -67,7 +67,7 @@ export default function ActivityPage() {
     .map(([value, k]) => ({ value, label: k.label }));
   const filters = [
     { columnId: "kind", label: "Kinds", options: kindOptions },
-    { columnId: "who", label: "People", options: present(entries.map((e) => e.actorName)).map((n) => ({ value: n, label: n })) },
+    { columnId: "who", label: "Logins", options: present(entries.map((e) => e.actorName)).map((n) => ({ value: n, label: n })) },
   ];
 
   const dealerOptions = [{ value: ALL, label: "All dealers" }, ...dealers.map((d) => ({ value: d.id, label: d.name }))];

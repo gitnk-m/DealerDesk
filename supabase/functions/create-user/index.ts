@@ -1,12 +1,13 @@
 // DealerDesk · create-user Edge Function
 //
 // The only way to add a login:
-//   * Master adds an Admin to a dealer:      { dealerId, fullName, email, password, mobile? }
-//   * An Admin adds an Executive to their own dealer: { fullName, email, password, mobile? }
+//   * Master adds a dealer's Admin: { dealerId, fullName, email, password, mobile? }
+//   * An Admin adds their own dealer's Sale, Service or Backoffice login:
+//     { role, fullName, email, password, mobile? }
 //
 // It runs with the service role (needed to create logins), so it checks the caller's
-// role itself. The executive limit is enforced again by the database trigger, so it
-// can never be exceeded, even if two admins add users at the same moment.
+// role itself. A dealer has one active login per role. The database enforces that again,
+// so it holds even if two people add a login at the same moment.
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -31,6 +32,7 @@ const corsFor = (req: Request) => {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MOBILE = /^[6-9][0-9]{9}$/;
+const STAFF: Record<string, string> = { sale: "Sale", service: "Service", backoffice: "Backoffice" };
 
 Deno.serve(async (req) => {
   const cors = corsFor(req);
@@ -68,17 +70,18 @@ Deno.serve(async (req) => {
   const password = String(body.password ?? "");
   const mobile = body.mobile ? String(body.mobile).replace(/\D/g, "").slice(-10) : null;
 
-  let role: "admin" | "executive";
+  let role: string;
   let dealerId: string;
   if (caller.role === "master") {
     role = "admin";
     dealerId = String(body.dealerId ?? "");
     if (!dealerId) return fail(400, "Choose the dealer for this admin.");
   } else if (caller.role === "admin") {
-    role = "executive";
+    role = String(body.role ?? "");
+    if (!Object.hasOwn(STAFF, role)) return fail(400, "Choose the login to add: Sale, Service or Backoffice.");
     dealerId = caller.dealer_id;
   } else {
-    return fail(403, "Only an admin can add users.");
+    return fail(403, "Only an admin can add logins.");
   }
 
   if (fullName.length < 2) return fail(400, "Enter the person's full name.");
@@ -89,26 +92,25 @@ Deno.serve(async (req) => {
   // The dealer must exist and (for admins) have a working subscription.
   const { data: dealer } = await admin
     .from("dealers")
-    .select("id, executive_limit, deleted_at")
+    .select("id, deleted_at")
     .eq("id", dealerId)
     .maybeSingle();
   if (!dealer || dealer.deleted_at) return fail(404, "Dealer not found.");
   if (caller.role === "admin") {
     const { data: access } = await admin.rpc("dealer_access", { p_dealer_id: dealerId });
     if (access !== "full") return fail(403, "Your dealership's subscription has ended, so changes are paused.");
-
-    // Friendly early check; the database trigger is the real guard.
-    const { count } = await admin
-      .from("profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("dealer_id", dealerId)
-      .eq("role", "executive")
-      .eq("active", true)
-      .is("deleted_at", null);
-    if ((count ?? 0) >= dealer.executive_limit) {
-      return fail(409, `This dealership already has ${dealer.executive_limit} active executives, the most its subscription allows.`);
-    }
   }
+
+  // Friendly early check; the database is the real guard.
+  const taken = `This dealership already has an active ${STAFF[role] ?? "Admin"} login. Disable it first.`;
+  const { count } = await admin
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .eq("dealer_id", dealerId)
+    .eq("role", role)
+    .eq("active", true)
+    .is("deleted_at", null);
+  if ((count ?? 0) > 0) return fail(409, taken);
 
   // Create the login, then its profile. If the profile fails, remove the login again.
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -118,8 +120,8 @@ Deno.serve(async (req) => {
     user_metadata: { full_name: fullName },
   });
   if (createError || !created?.user) {
-    const taken = /already|registered|exists/i.test(createError?.message ?? "");
-    return fail(taken ? 409 : 400, taken ? "A login with this email already exists." : "The login could not be created.");
+    const emailUsed = /already|registered|exists/i.test(createError?.message ?? "");
+    return fail(emailUsed ? 409 : 400, emailUsed ? "A login with this email already exists." : "The login could not be created.");
   }
 
   const { error: profileError } = await admin.from("profiles").insert({
@@ -135,8 +137,8 @@ Deno.serve(async (req) => {
     await admin.auth.admin.deleteUser(created.user.id);
     // The details stay in the function's logs; the browser gets a plain message.
     console.error("create-user: profile insert failed", profileError);
-    const limit = /active executives/i.test(profileError.message ?? "");
-    return fail(limit ? 409 : 400, limit ? profileError.message : "The login could not be set up. Please try again.");
+    const second = /already has an active|profiles_one_active_per_role_uq/i.test(profileError.message ?? "");
+    return fail(second ? 409 : 400, second ? taken : "The login could not be set up. Please try again.");
   }
 
   return reply(201, { id: created.user.id, email, role, dealerId });

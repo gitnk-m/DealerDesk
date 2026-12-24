@@ -27,8 +27,8 @@ Only the project URL and the publishable (anon) key go in `.env.local`. Never pu
 ## Database
 
 - `supabase/migrations/`: tables, row-level security, and the actions (RPCs) that change statuses. Every dealer's rows are kept apart by `dealer_id`.
-- `supabase/functions/create-user/`: Edge Function that creates Admin and Executive logins.
-- `supabase/tests/`: pgTAP tests (dealer isolation, executive privacy, booking/retail/service workflow).
+- `supabase/functions/create-user/`: Edge Function that creates Admin, Sale, Service and Backoffice logins.
+- `supabase/tests/`: pgTAP tests (dealer isolation, access by role, booking/retail/service workflow).
 
 Run the database tests on a local PostgreSQL 16 with pgTAP and `pg_prove` installed:
 

@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { homePathFor } from "@/app/navigation";
 import { AccountProblem, FullPageLoading } from "@/features/auth/AccountProblem";
 
@@ -20,6 +21,14 @@ export function RequireAuth() {
 export function RequireRole({ roles }) {
   const { profile } = useAuth();
   if (!roles.includes(profile.role)) return <Navigate to={homePathFor(profile.role)} replace />;
+  return <Outlet />;
+}
+
+/** Only roles that may do this (src/domain/access.js); anyone else is sent to their own home page. */
+export function RequireCan({ action }) {
+  const { profile } = useAuth();
+  const { can } = useCan();
+  if (!can(action)) return <Navigate to={homePathFor(profile.role)} replace />;
   return <Outlet />;
 }
 

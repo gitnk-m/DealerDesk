@@ -9,6 +9,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "@/components/ui/toaster";
 import { toISODate, fromISODate } from "@/lib/dates";
 import { useVehicles } from "@/features/stock/queries";
+import { HandledByField } from "@/features/staff/HandledByField";
 import { useBookingChange, matchingStock } from "./queries";
 import { VehicleChoice } from "./VehicleChoice";
 
@@ -159,6 +160,36 @@ export function DeliveryDateDialog({ open, onOpenChange, booking }) {
             onClick={() => run((d) => d.bookings.setExpectedDelivery(booking.id, booking.version, toISODate(date)), "Expected delivery saved")}
           >
             Save date
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Correct who handled the booking. */
+export function HandledByDialog({ open, onOpenChange, booking }) {
+  const { change, run, guard } = useAction(open, onOpenChange);
+  const [staffNameId, setStaffNameId] = React.useState(null);
+  React.useEffect(() => {
+    if (open) setStaffNameId(booking?.staffNameId ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  if (!booking) return null;
+  return (
+    <Dialog open={open} onOpenChange={guard}>
+      <DialogContent size="sm">
+        <DialogHeader>
+          <DialogTitle>Handled by</DialogTitle>
+          <DialogDescription>Who dealt with {booking.customerName} for this booking.</DialogDescription>
+        </DialogHeader>
+        <DialogBody>
+          <HandledByField value={staffNameId} onChange={setStaffNameId} current={{ id: booking.staffNameId, name: booking.staffName }} id="booking-staff" />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="ghost" disabled={change.isPending}>Cancel</Button></DialogClose>
+          <Button loading={change.isPending} onClick={() => run((d) => d.bookings.setStaffName(booking.id, booking.version, staffNameId), "Name saved")}>
+            Save name
           </Button>
         </DialogFooter>
       </DialogContent>

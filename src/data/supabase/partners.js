@@ -4,7 +4,7 @@ import { toSnake } from "@/data/mappers";
 import { DataError } from "@/data/errors";
 
 /**
- * Vendors and financiers work the same way: a per-dealer list the Admin keeps,
+ * Vendors, financiers and staff names work the same way: a per-dealer list the Admin keeps,
  * where "remove" hides the entry (deleted_at) so past records keep its name.
  */
 function partnerTable(table, fields, label) {
@@ -52,3 +52,5 @@ function partnerTable(table, fields, label) {
 
 export const vendors = partnerTable("vendors", ["name", "contactPerson", "mobile", "city", "gstin", "notes"], "vendor");
 export const financiers = partnerTable("financiers", ["name", "contactPerson", "mobile", "city", "notes"], "financier");
+/** People who handle enquiries and bookings: names only, without logins. */
+export const staffNames = partnerTable("staff_names", ["name"], "person");

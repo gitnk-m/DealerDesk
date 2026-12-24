@@ -1,17 +1,20 @@
 import { format, parseISO } from "date-fns";
 import { MessageSquareText, CalendarCheck, Bike, Wrench, ArrowUp, ArrowDown } from "lucide-react";
+import { useCan } from "@/app/use-can";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Each count has its own colour; the same colours as the dashboard charts. The words always say what it is.
 const STATS = [
-  { key: "enquiries", label: "Enquiries", icon: MessageSquareText, colour: "var(--chart-3)" },
-  { key: "bookings", label: "Bookings", icon: CalendarCheck, colour: "var(--chart-amber)" },
-  { key: "retailed", label: "Bikes retailed", icon: Bike, colour: "var(--chart-2)" },
-  { key: "servicesDone", label: "Services done", icon: Wrench, colour: "var(--chart-aqua)" },
+  { key: "enquiries", label: "Enquiries", action: "enquiries", icon: MessageSquareText, colour: "var(--chart-3)" },
+  { key: "bookings", label: "Bookings", action: "bookings_view", icon: CalendarCheck, colour: "var(--chart-amber)" },
+  { key: "retailed", label: "Bikes retailed", action: "bookings_view", icon: Bike, colour: "var(--chart-2)" },
+  { key: "servicesDone", label: "Services done", action: "service_calls", icon: Wrench, colour: "var(--chart-aqua)" },
 ];
 
-/** This month so far as a navy banner: four counts, each with the change since the same days of last month. */
+/** This month so far as a navy banner: a count for each area the login works in, with the change since the same days of last month. */
 export function ThisMonth({ month, today, loading }) {
+  const { can } = useCan();
+  const stats = STATS.filter((s) => can(s.action));
   const prev = month ? parseISO(`${month.previousMonth}-01`) : null;
   const prevShort = prev ? format(prev, "MMM") : "";
   return (
@@ -28,8 +31,8 @@ export function ThisMonth({ month, today, loading }) {
           </span>
         )}
       </div>
-      <ul className="relative grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-3">
-        {STATS.map(({ key, label, icon: Icon, colour }) => {
+      <ul className="relative grid grid-cols-2 gap-2.5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+        {stats.map(({ key, label, icon: Icon, colour }) => {
           const now = month?.current[key] ?? 0;
           const diff = now - (month?.previous[key] ?? 0);
           return (

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Layers, Plus, RefreshCw, Pencil, EyeOff, CalendarClock } from "lucide-react";
 import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
@@ -23,12 +24,13 @@ function serviceText(s) {
 }
 
 /**
- * Manufacturer → model (with service schedule) → variant. Admins edit; executives only look.
+ * Manufacturer → model (with service schedule) → variant. Admin and Backoffice keep it.
  * dialog state: { type: "maker" | "model" | "variant", maker?, model?, variant? }
  */
 export default function CataloguePage() {
-  const { profile, dealer, access } = useAuth();
-  const canEdit = profile.role === "admin" && access === "full";
+  const { dealer } = useAuth();
+  const { canDo } = useCan();
+  const canEdit = canDo("catalogue");
   const { data: tree = [], isLoading, isError, error, refetch, isFetching } = useCatalogue();
   const change = useCatalogueChange();
   const [dialog, setDialog] = React.useState(null);

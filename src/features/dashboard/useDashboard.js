@@ -10,7 +10,7 @@ const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
 
 /**
  * Everything the dashboard shows, worked out from the lists the app already loads.
- * The lists hold only what the user may see: an executive's own customers, or the whole dealership for an admin.
+ * Lists the login may not see (src/domain/access.js) are never loaded and stay empty.
  */
 export function useDashboard() {
   const enquiries = useEnquiries();

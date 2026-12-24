@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { RefreshCw, Users } from "lucide-react";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,8 +18,8 @@ import { EditCustomerDialog } from "./EditCustomerDialog";
 import { formatMobile } from "@/lib/utils";
 
 export default function CustomersPage() {
-  const { profile, access } = useAuth();
-  const isAdmin = profile.role === "admin";
+  const { canDo } = useCan();
+  const canWrite = canDo("enquiries");
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useCustomers();
   const { data: enquiries = [] } = useEnquiries();
   // ?open=<id> (e.g. from the activity log) opens that record on arrival
@@ -32,7 +32,6 @@ export default function CustomersPage() {
 
   const current = rows.find((c) => c.id === openId);
   const shown = useLastDefined(current);
-  const canWrite = access === "full" && (isAdmin || shown?.ownerId === profile.id);
 
   const enquiriesOf = React.useMemo(() => {
     const map = {};
@@ -45,10 +44,9 @@ export default function CustomersPage() {
       { accessorKey: "name", header: "Name", meta: { variant: "strong" } },
       { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => formatMobile(getValue()) },
       { accessorKey: "address", header: "Address", meta: { variant: "muted", className: "max-w-56 truncate" } },
-      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
       { accessorKey: "openEnquiries", header: "Open enquiries", meta: { align: "right" } },
     ],
-    [isAdmin]
+    []
   );
   // counts go into the rows themselves, so the table refreshes when enquiries arrive
   const tableRows = React.useMemo(
@@ -56,14 +54,12 @@ export default function CustomersPage() {
     [rows, enquiriesOf]
   );
 
-  const ownerOptions = [...new Set(rows.map((c) => c.ownerName))].sort().map((n) => ({ value: n, label: n }));
-
   return (
     <div className="flex flex-col gap-6">
       <div>
         <Heading level={1}>Customers</Heading>
         <Text tone="muted" className="mt-1">
-          {isAdmin ? "Every customer in your dealership." : "Your customers."} New customers are added with New enquiry.
+          Every customer in your dealership. New customers are added with New enquiry.
         </Text>
       </div>
 
@@ -82,7 +78,6 @@ export default function CustomersPage() {
             getRowId={(c) => c.id}
             searchPlaceholder="Name, mobile or address…"
             searchLabel="Search customers"
-            filters={isAdmin ? [{ columnId: "ownerName", label: "Executives", options: ownerOptions }] : []}
             pageSize={20}
             onRowClick={(c) => setOpenId(c.id)}
             rowLabel={(c) => `${c.name}, ${formatMobile(c.mobile)}`}
@@ -97,7 +92,6 @@ export default function CustomersPage() {
         customer={shown}
         enquiries={shown ? enquiriesOf[shown.id] ?? [] : []}
         canWrite={canWrite}
-        showOwner={isAdmin}
         onEdit={() => setAction("edit")}
         onNewEnquiry={() => setAction("enquiry")}
         onOpenEnquiry={setEnquiryId}

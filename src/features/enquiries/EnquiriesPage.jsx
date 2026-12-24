@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, RefreshCw, MessageSquareText, Phone, PartyPopper, ChevronRight } from "lucide-react";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +21,7 @@ import { formatMobile } from "@/lib/utils";
 const options = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
 /** A tappable follow-up row: who, what, when, and a call button. */
-function FollowUpItem({ enquiry, showOwner, onOpen }) {
+function FollowUpItem({ enquiry, onOpen }) {
   return (
     <li className="flex items-center gap-2 border-b last:border-b-0">
       <button
@@ -33,7 +33,7 @@ function FollowUpItem({ enquiry, showOwner, onOpen }) {
           <span className="truncate text-sm font-semibold">{enquiry.customerName}</span>
           <span className="truncate text-[13px] text-muted-foreground">
             {[enquiry.modelName, enquiry.variantName, enquiry.colour].filter(Boolean).join(" · ")}
-            {showOwner && ` · ${enquiry.ownerName}`}
+            {enquiry.staffName && ` · ${enquiry.staffName}`}
           </span>
           <DueLabel enquiry={enquiry} />
         </span>
@@ -48,20 +48,19 @@ function FollowUpItem({ enquiry, showOwner, onOpen }) {
   );
 }
 
-function FollowUpGroup({ title, tone, items, showOwner, onOpen }) {
+function FollowUpGroup({ title, tone, items, onOpen }) {
   if (!items.length) return null;
   return (
     <section className="flex flex-col gap-1" aria-label={`${title}: ${items.length}`}>
       <Text variant="caption" tone={tone}>{title} ({items.length})</Text>
-      <ul>{items.map((e) => <FollowUpItem key={e.id} enquiry={e} showOwner={showOwner} onOpen={onOpen} />)}</ul>
+      <ul>{items.map((e) => <FollowUpItem key={e.id} enquiry={e} onOpen={onOpen} />)}</ul>
     </section>
   );
 }
 
 export default function EnquiriesPage() {
-  const { profile, access } = useAuth();
-  const isAdmin = profile.role === "admin";
-  const canWrite = access === "full";
+  const { canDo } = useCan();
+  const canWrite = canDo("enquiries");
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useEnquiries();
   const [creating, setCreating] = React.useState(false);
   const [params, setParams] = useSearchParams();
@@ -96,7 +95,7 @@ export default function EnquiriesPage() {
         header: "Interested in",
       },
       { accessorKey: "source", header: "Source", meta: { variant: "muted" }, cell: ({ getValue }) => statusLabel("source", getValue()) },
-      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "staffName", header: "Handled by", meta: { variant: "muted" } },
       {
         accessorKey: "nextFollowUpOn",
         header: "Next follow-up",
@@ -105,13 +104,11 @@ export default function EnquiriesPage() {
       },
       { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge type="enquiry" status={getValue()} /> },
     ],
-    [isAdmin]
+    []
   );
 
-  const ownerOptions = [...new Set(rows.map((e) => e.ownerName))].sort().map((n) => ({ value: n, label: n }));
   const filters = [
     { columnId: "status", label: "Statuses", options: options(STATUS_LABELS.enquiry) },
-    ...(isAdmin ? [{ columnId: "ownerName", label: "Executives", options: ownerOptions }] : []),
     { columnId: "source", label: "Sources", options: options(STATUS_LABELS.source) },
   ];
 
@@ -160,8 +157,8 @@ export default function EnquiriesPage() {
                 />
               ) : (
                 <>
-                  <FollowUpGroup title="Overdue" tone="danger" items={overdue} showOwner={isAdmin} onOpen={setOpenId} />
-                  <FollowUpGroup title="Today" tone="accent" items={dueToday} showOwner={isAdmin} onOpen={setOpenId} />
+                  <FollowUpGroup title="Overdue" tone="danger" items={overdue} onOpen={setOpenId} />
+                  <FollowUpGroup title="Today" tone="accent" items={dueToday} onOpen={setOpenId} />
                 </>
               )}
             </Card>
@@ -173,7 +170,7 @@ export default function EnquiriesPage() {
               ) : upcoming.length === 0 ? (
                 <EmptyState icon={MessageSquareText} title="Nothing upcoming" description="Follow-ups planned for later days show here." />
               ) : (
-                <ul>{upcoming.map((e) => <FollowUpItem key={e.id} enquiry={e} showOwner={isAdmin} onOpen={setOpenId} />)}</ul>
+                <ul>{upcoming.map((e) => <FollowUpItem key={e.id} enquiry={e} onOpen={setOpenId} />)}</ul>
               )}
             </Card>
           </TabsContent>

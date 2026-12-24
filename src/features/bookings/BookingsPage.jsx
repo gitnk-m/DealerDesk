@@ -1,7 +1,6 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { RefreshCw, ClipboardCheck, PackageCheck, FileText, BadgeCheck } from "lucide-react";
-import { useAuth } from "@/app/auth";
 import { Heading, Text, Mono } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -41,8 +40,6 @@ const SALE_STATE_OPTIONS = [
 const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
 
 export default function BookingsPage() {
-  const { profile } = useAuth();
-  const isAdmin = profile.role === "admin";
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useBookings();
   const { data: vehicles = [] } = useVehicles();
   const [params, setParams] = useSearchParams();
@@ -109,7 +106,7 @@ export default function BookingsPage() {
             <span className="text-xs text-muted-foreground">Waiting</span>
           ),
       },
-      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "staffName", header: "Handled by", meta: { variant: "muted" } },
       { accessorKey: "bookedOn", header: "Booked on", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
       {
         accessorKey: "expectedDeliveryOn",
@@ -120,7 +117,7 @@ export default function BookingsPage() {
       },
       { accessorKey: "status", header: "Status", cell: ({ getValue }) => <StatusBadge type="booking" status={getValue()} /> },
     ],
-    [isAdmin]
+    []
   );
 
   const paperworkColumns = React.useMemo(
@@ -139,11 +136,11 @@ export default function BookingsPage() {
       },
       { id: "vehicle", accessorFn: (r) => `${r.modelName} ${r.variantName} ${r.colour}`, header: "Vehicle" },
       { accessorKey: "chassisNo", header: "Chassis no.", meta: { variant: "mono" } },
-      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "staffName", header: "Handled by", meta: { variant: "muted" } },
       { accessorKey: "retailDate", header: "Retailed", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
       { accessorKey: "paperworkStatus", header: "Waiting for", meta: { mobile: "badge" }, cell: ({ getValue }) => <StatusBadge type="paperwork" status={getValue()} /> },
     ],
-    [isAdmin]
+    []
   );
 
   const salesColumns = React.useMemo(
@@ -152,7 +149,7 @@ export default function BookingsPage() {
       paperworkColumns[1],
       paperworkColumns[2],
       { accessorKey: "invoiceNo", header: "Invoice no.", meta: { variant: "mono" } },
-      ...(isAdmin ? [{ accessorKey: "ownerName", header: "Executive", meta: { variant: "muted" } }] : []),
+      { accessorKey: "staffName", header: "Handled by", meta: { variant: "muted" } },
       { accessorKey: "retailDate", header: "Retailed", meta: { variant: "muted" }, cell: ({ getValue }) => formatDate(getValue()) },
       {
         id: "payment",
@@ -173,11 +170,9 @@ export default function BookingsPage() {
           ),
       },
     ],
-    [isAdmin, paperworkColumns]
+    [paperworkColumns]
   );
 
-  const ownerOptions = [...new Set(rows.map((b) => b.ownerName))].sort().map((n) => ({ value: n, label: n }));
-  const saleOwnerOptions = [...new Set(sales.map((r) => r.ownerName))].sort().map((n) => ({ value: n, label: n }));
   const tableFor = (value) => {
     if (value === "retailed") {
       return (
@@ -191,7 +186,6 @@ export default function BookingsPage() {
             searchLabel="Search sales"
             filters={[
               { columnId: "state", label: "Statuses", options: SALE_STATE_OPTIONS },
-              ...(isAdmin ? [{ columnId: "ownerName", label: "Executives", options: saleOwnerOptions }] : []),
             ]}
             pageSize={20}
             onRowClick={(r) => setSaleId(r.id)}
@@ -232,7 +226,6 @@ export default function BookingsPage() {
           searchLabel="Search bookings"
           filters={[
             ...(value === "all" ? [{ columnId: "status", label: "Statuses", options: BOOKING_STATUS_OPTIONS }] : []),
-            ...(isAdmin ? [{ columnId: "ownerName", label: "Executives", options: ownerOptions }] : []),
           ]}
           pageSize={20}
           onRowClick={(b) => setOpenId(b.id)}

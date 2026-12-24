@@ -1,14 +1,14 @@
 import * as React from "react";
-import { Phone, Lock, Unlock, XCircle, CalendarDays, Receipt, PackageCheck, FileText } from "lucide-react";
+import { Phone, Lock, Unlock, XCircle, CalendarDays, Receipt, PackageCheck, FileText, Pencil } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Mono, Text } from "@/components/ui/typography";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { formatDate } from "@/lib/dates";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { RetailDialog } from "@/features/retail/RetailDialog";
-import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog } from "./BookingActionDialogs";
+import { BlockVehicleDialog, BookingReasonDialog, DeliveryDateDialog, HandledByDialog } from "./BookingActionDialogs";
 import { formatMobile } from "@/lib/utils";
 
 function Row({ label, children }) {
@@ -25,12 +25,12 @@ function Row({ label, children }) {
  * The panel steps aside while an action dialog is open.
  */
 export function BookingPanel({ bookingId, onClose, bookings, available, sales = [], onOpenSale }) {
-  const { profile, access } = useAuth();
-  const [action, setAction] = React.useState(null); // block | release | cancel | delivery | retail
+  const { canDo } = useCan();
+  const [action, setAction] = React.useState(null); // block | release | cancel | delivery | staff | retail
   const current = bookings.find((b) => b.id === bookingId);
   const b = useLastDefined(current);
   const shownAction = useLastDefined(action ?? undefined);
-  const canWrite = access === "full" && (profile.role === "admin" || b?.ownerId === profile.id);
+  const canWrite = canDo("bookings");
   const active = b && (b.status === "needs_vehicle" || b.status === "vehicle_blocked");
   const closeAction = (o) => !o && setAction(null);
   const sale = b ? sales.find((r) => r.bookingId === b.id && (b.status !== "retailed" || r.status === "active")) : null;
@@ -79,14 +79,24 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
                     <span className="block text-xs text-muted-foreground">Engine <Mono>{b.engineNo}</Mono></span>
                   </Row>
                 )}
-                {profile.role === "admin" && <Row label="Executive">{b.ownerName}</Row>}
+                <Row label="Handled by">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {b.staffName || <span className="text-muted-foreground">Not set</span>}
+                    {active && canWrite && (
+                      <Button variant="link" size="sm" className="h-10 px-0" onClick={() => setAction("staff")} aria-label="Change who handled it">
+                        <Pencil aria-hidden="true" />
+                        Change
+                      </Button>
+                    )}
+                  </span>
+                </Row>
                 {b.status === "cancelled" && <Row label="Cancelled because">{b.cancelReason}</Row>}
               </dl>
               {b.status === "needs_vehicle" && (
                 <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">
                   {available > 0
-                    ? "A matching bike is in stock. Block it so no one else takes it."
-                    : "No matching bike in stock yet. You'll get a notification when one is received."}
+                    ? "A matching bike is in stock. Block it so it isn't given to another booking."
+                    : `No matching bike in stock yet.${canWrite ? " You'll get a notification when one is received." : ""}`}
                 </Text>
               )}
             </SheetBody>
@@ -136,6 +146,7 @@ export function BookingPanel({ bookingId, onClose, bookings, available, sales = 
         mode={shownAction === "cancel" ? "cancel" : "release"}
       />
       <DeliveryDateDialog open={action === "delivery"} onOpenChange={closeAction} booking={b} />
+      <HandledByDialog open={action === "staff"} onOpenChange={closeAction} booking={b} />
       <RetailDialog open={action === "retail"} onOpenChange={closeAction} booking={b} onRetailed={(id) => { setAction(null); onOpenSale?.(id); }} />
     </>
   );

@@ -1,7 +1,7 @@
 import { supabase } from "./client";
 import { run } from "./run";
 
-const DEALER_COLUMNS = "id, name, city, subscription_start, subscription_end, executive_limit, is_trial, suspended";
+const DEALER_COLUMNS = "id, name, city, subscription_start, subscription_end, is_trial, suspended";
 
 export const me = {
   /** The signed-in user's profile, their dealer and its subscription status. */

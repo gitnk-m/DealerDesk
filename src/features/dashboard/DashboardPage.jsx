@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw } from "lucide-react";
 import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { ROLE_LABELS } from "@/domain/constants";
 import { statusLabel } from "@/domain/statuses";
 import { Heading, Text, Mono } from "@/components/ui/typography";
@@ -27,6 +28,7 @@ function Note({ tone = "muted", children }) {
 
 export default function DashboardPage() {
   const { profile, dealer } = useAuth();
+  const { can } = useCan();
   const isAdmin = profile.role === "admin";
   const firstName = profile.fullName.split(" ")[0];
   const d = useDashboard();
@@ -41,7 +43,7 @@ export default function DashboardPage() {
         </Text>
       </div>
 
-      <DashboardSearch customers={d.customers} vehicles={d.lists.vehicles} sales={d.lists.sales} loading={loading} />
+      {can("bookings_view") && <DashboardSearch customers={d.customers} vehicles={d.lists.vehicles} sales={d.lists.sales} loading={loading} />}
 
       {d.error && (
         <Card className="p-4">
@@ -53,107 +55,123 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
-        <DashCard
-          to="/enquiries?tab=due"
-          icon={MessageSquareText}
-          label="Follow-ups due"
-          value={d.followUps.length}
-          note={d.followUpsOverdue ? `${d.followUpsOverdue} overdue` : "None overdue"}
-          alert={d.followUpsOverdue > 0}
-          loading={loading}
-        />
-        <DashCard
-          to="/bookings?tab=needs_vehicle"
-          icon={CalendarCheck}
-          label="Bookings waiting"
-          value={d.waiting.length}
-          note={d.canBlock.length ? `${d.canBlock.length} can be blocked now` : "Waiting for stock"}
-          loading={loading}
-        />
-        <DashCard
-          to="/bookings?tab=paperwork"
-          icon={FileText}
-          label="Paperwork pending"
-          value={d.paperwork.length}
-          note={`${d.insurancePending} waiting for insurance`}
-          loading={loading}
-        />
-        <DashCard
-          to="/services?tab=to_call"
-          icon={Wrench}
-          label="Services to call"
-          value={d.toCall.length}
-          note={d.servicesOverdue ? `${d.servicesOverdue} overdue` : "None overdue"}
-          alert={d.servicesOverdue > 0}
-          loading={loading}
-        />
+      <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
+        {can("enquiries") && (
+          <DashCard
+            to="/enquiries?tab=due"
+            icon={MessageSquareText}
+            label="Follow-ups due"
+            value={d.followUps.length}
+            note={d.followUpsOverdue ? `${d.followUpsOverdue} overdue` : "None overdue"}
+            alert={d.followUpsOverdue > 0}
+            loading={loading}
+          />
+        )}
+        {can("bookings_view") && (
+          <DashCard
+            to="/bookings?tab=needs_vehicle"
+            icon={CalendarCheck}
+            label="Bookings waiting"
+            value={d.waiting.length}
+            note={d.canBlock.length ? `${d.canBlock.length} can be blocked now` : "Waiting for stock"}
+            loading={loading}
+          />
+        )}
+        {can("bookings_view") && (
+          <DashCard
+            to="/bookings?tab=paperwork"
+            icon={FileText}
+            label="Paperwork pending"
+            value={d.paperwork.length}
+            note={`${d.insurancePending} waiting for insurance`}
+            loading={loading}
+          />
+        )}
+        {can("service_calls") && (
+          <DashCard
+            to="/services?tab=to_call"
+            icon={Wrench}
+            label="Services to call"
+            value={d.toCall.length}
+            note={d.servicesOverdue ? `${d.servicesOverdue} overdue` : "None overdue"}
+            alert={d.servicesOverdue > 0}
+            loading={loading}
+          />
+        )}
       </section>
 
       {!isAdmin && (
         <section aria-labelledby="today-work" className="flex flex-col gap-3">
           <Heading level={2} id="today-work">Today's work</Heading>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <WorkList
-              title="Follow-ups"
-              icon={MessageSquareText}
-              loading={loading}
-              seeAllTo="/enquiries?tab=due"
-              empty="No follow-ups due. You're up to date."
-              items={d.followUps.map((e) => ({
-                id: e.id,
-                to: `/enquiries?open=${e.id}`,
-                name: e.customerName,
-                mobile: e.customerMobile,
-                line: [e.modelName, e.variantName, e.colour].filter(Boolean).join(" · ") + (isAdmin ? ` · ${e.ownerName}` : ""),
-                when: <DueLabel enquiry={e} />,
-              }))}
-            />
-            <WorkList
-              title="Bike in stock to block"
-              icon={PackageCheck}
-              loading={loading}
-              seeAllTo="/bookings?tab=needs_vehicle"
-              empty="No waiting booking has a matching bike in stock."
-              items={d.canBlock.map((b) => ({
-                id: b.id,
-                to: `/bookings?open=${b.id}`,
-                name: b.customerName,
-                mobile: b.customerMobile,
-                line: `${b.modelName} · ${b.variantName} · ${b.colour}` + (isAdmin ? ` · ${b.ownerName}` : ""),
-                when: <Note tone="accent">{plural(b.available, "matching bike")} in stock · booked {formatDate(b.bookedOn)}</Note>,
-              }))}
-            />
-            <WorkList
-              title="Paperwork"
-              icon={FileText}
-              loading={loading}
-              seeAllTo="/bookings?tab=paperwork"
-              empty="All paperwork is done."
-              items={d.paperwork.map((r) => ({
-                id: r.id,
-                to: `/bookings?sale=${r.id}`,
-                name: r.customerName,
-                mobile: r.customerMobile,
-                line: <>{r.modelName} · <Mono>{r.chassisNo}</Mono>{isAdmin && ` · ${r.ownerName}`}</>,
-                when: <Note tone="accent">{statusLabel("paperwork", r.paperworkStatus)} · retailed {formatDate(r.retailDate)}</Note>,
-              }))}
-            />
-            <WorkList
-              title="Services to call"
-              icon={Wrench}
-              loading={loading}
-              seeAllTo="/services?tab=to_call"
-              empty="No services to call about."
-              items={d.toCall.map((s) => ({
-                id: s.id,
-                to: `/services?open=${s.id}`,
-                name: `${s.customerName} · ${serviceLine(s)}`,
-                mobile: s.customerMobile,
-                line: <>{vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono>{isAdmin && ` · ${s.ownerName}`}</>,
-                when: <ServiceDueLabel service={s} />,
-              }))}
-            />
+            {can("enquiries") && (
+              <WorkList
+                title="Follow-ups"
+                icon={MessageSquareText}
+                loading={loading}
+                seeAllTo="/enquiries?tab=due"
+                empty="No follow-ups due. You're up to date."
+                items={d.followUps.map((e) => ({
+                  id: e.id,
+                  to: `/enquiries?open=${e.id}`,
+                  name: e.customerName,
+                  mobile: e.customerMobile,
+                  line: [e.modelName, e.variantName, e.colour].filter(Boolean).join(" · "),
+                  when: <DueLabel enquiry={e} />,
+                }))}
+              />
+            )}
+            {can("bookings") && (
+              <WorkList
+                title="Bike in stock to block"
+                icon={PackageCheck}
+                loading={loading}
+                seeAllTo="/bookings?tab=needs_vehicle"
+                empty="No waiting booking has a matching bike in stock."
+                items={d.canBlock.map((b) => ({
+                  id: b.id,
+                  to: `/bookings?open=${b.id}`,
+                  name: b.customerName,
+                  mobile: b.customerMobile,
+                  line: `${b.modelName} · ${b.variantName} · ${b.colour}`,
+                  when: <Note tone="accent">{plural(b.available, "matching bike")} in stock · booked {formatDate(b.bookedOn)}</Note>,
+                }))}
+              />
+            )}
+            {can("paperwork") && (
+              <WorkList
+                title="Paperwork"
+                icon={FileText}
+                loading={loading}
+                seeAllTo="/bookings?tab=paperwork"
+                empty="All paperwork is done."
+                items={d.paperwork.map((r) => ({
+                  id: r.id,
+                  to: `/bookings?sale=${r.id}`,
+                  name: r.customerName,
+                  mobile: r.customerMobile,
+                  line: <>{r.modelName} · <Mono>{r.chassisNo}</Mono></>,
+                  when: <Note tone="accent">{statusLabel("paperwork", r.paperworkStatus)} · retailed {formatDate(r.retailDate)}</Note>,
+                }))}
+              />
+            )}
+            {can("service_calls") && (
+              <WorkList
+                title="Services to call"
+                icon={Wrench}
+                loading={loading}
+                seeAllTo="/services?tab=to_call"
+                empty="No services to call about."
+                items={d.toCall.map((s) => ({
+                  id: s.id,
+                  to: `/services?open=${s.id}`,
+                  name: `${s.customerName} · ${serviceLine(s)}`,
+                  mobile: s.customerMobile,
+                  line: <>{vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono></>,
+                  when: <ServiceDueLabel service={s} />,
+                }))}
+              />
+            )}
           </div>
         </section>
       )}

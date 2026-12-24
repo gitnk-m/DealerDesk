@@ -11,13 +11,13 @@ insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chass
   ('70000000-0000-0000-0000-0000000000e2', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003',
    '45000000-0000-0000-0000-00000000000a', 'Red', 'ME4JF50RET0000002', 'JF50R000002', public.today_ist() - 5);
 
--- Executive cannot return or remove
+-- Sale cannot return or remove
 select tests.login('30000000-0000-0000-0000-0000000000a2');
 select throws_ok($$ select public.return_vehicle_to_vendor('70000000-0000-0000-0000-0000000000e1', public.today_ist(), 'Damaged') $$,
-  '42501', 'Only an admin can do this.', 'Executive cannot return a vehicle to the vendor');
+  '42501', 'Only an admin can do this.', 'Sale cannot return a vehicle to the vendor');
 select throws_ok($$ select public.remove_vehicle('70000000-0000-0000-0000-0000000000e1', 'Typo') $$,
-  '42501', 'Only an admin can do this.', 'Executive cannot remove a vehicle');
--- Exec One books the second vehicle, which blocks it
+  '42501', 'Only an admin can do this.', 'Sale cannot remove a vehicle');
+-- Sale books the second vehicle, which blocks it
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003',
                              'Red', null, '70000000-0000-0000-0000-0000000000e2');
 

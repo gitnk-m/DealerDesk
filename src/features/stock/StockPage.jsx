@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, RefreshCw, Bike } from "lucide-react";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -43,8 +43,8 @@ function summary(rows) {
 }
 
 export default function StockPage() {
-  const { profile, access } = useAuth();
-  const canEdit = profile.role === "admin" && access === "full";
+  const { can, canDo } = useCan();
+  const canReceive = canDo("receive_bikes");
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = useVehicles();
   const [receiving, setReceiving] = React.useState(false);
   // ?open=<id> (e.g. from the activity log) opens that record on arrival
@@ -134,8 +134,8 @@ export default function StockPage() {
             {isLoading || isError ? "Every vehicle in the showroom, with its status." : summary(rows)}
           </Text>
         </div>
-        {profile.role === "admin" && (
-          <Button onClick={() => setReceiving(true)} disabled={!canEdit}>
+        {can("receive_bikes") && (
+          <Button onClick={() => setReceiving(true)} disabled={!canReceive}>
             <Plus aria-hidden="true" />
             Receive vehicles
           </Button>
@@ -182,7 +182,7 @@ export default function StockPage() {
                     emptyState={rows.length && EMPTY[t.value] ? { icon: Bike, ...EMPTY[t.value] } : {
                       icon: Bike,
                       title: "No vehicles yet",
-                      description: profile.role === "admin" ? "Use Receive vehicles when a delivery arrives from a vendor." : "Your admin adds vehicles when a delivery arrives.",
+                      description: can("receive_bikes") ? "Use Receive vehicles when a delivery arrives from a vendor." : "Bikes show here when a delivery is received.",
                     }}
                   />
                 </Card>
@@ -197,8 +197,7 @@ export default function StockPage() {
         open={Boolean(current) && !action}
         onOpenChange={(o) => !o && setOpenId(null)}
         vehicle={shown}
-        canEdit={canEdit}
-        showOwner={profile.role === "admin"}
+        canEdit={canDo("settings")}
         onEdit={() => setAction("edit")}
         onReturn={() => setAction("return")}
         onRemove={() => setAction("remove")}

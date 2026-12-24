@@ -65,7 +65,7 @@ const FOLLOW_UPS = [
 ];
 
 const ACTIVITY = [
-  { id: "a2", icon: ArrowRightLeft, tone: "accent", title: "Customer moved from Karthik R to Priya S", description: "Reason: Karthik R left the company", meta: `Admin: Ragav G · ${format(subDays(new Date(), 1), DATE_FORMAT)}, 09:12` },
+  { id: "a2", icon: ArrowRightLeft, tone: "accent", title: "Password reset for Priya S", description: "Sale login", meta: `Admin: Ragav G · ${format(subDays(new Date(), 1), DATE_FORMAT)}, 09:12` },
   { id: "a1", icon: XCircle, tone: "danger", title: "Booking cancelled", description: "Vehicle ME4DH52CR2050 released to stock", meta: `Admin: Ragav G · ${format(subDays(new Date(), 4), DATE_FORMAT)}, 18:30` },
 ];
 
@@ -489,7 +489,7 @@ function TableSection() {
             actions={[
               { label: "View vehicle", icon: Eye, onSelect: () => toast(`Opening ${row.original.chassis}`) },
               { label: "Block for a booking", icon: CalendarCheck, disabled: row.original.status !== "in_stock", onSelect: () => toast.success("Vehicle blocked") },
-              { label: "Move to another executive", icon: UserRoundCog, onSelect: () => {} , disabled: true },
+              { label: "Move to another list", icon: UserRoundCog, onSelect: () => {} , disabled: true },
               { label: "Release to stock", icon: PackageOpen, destructive: true, separatorBefore: true, disabled: row.original.status !== "blocked", onSelect: () => toast("Released") },
             ]}
           />
@@ -558,7 +558,7 @@ function FeedbackSection() {
           <Button variant="outline" onClick={() => toast.success("Vehicle blocked", { description: "ME4KC51BR2049187 is held for Arun Kumar." })}>
             <CheckCircle2 aria-hidden="true" />Success
           </Button>
-          <Button variant="outline" onClick={() => toast.error("Couldn't block the vehicle", { description: "Another executive blocked it a moment ago. Pick another one." })}>
+          <Button variant="outline" onClick={() => toast.error("Couldn't block the vehicle", { description: "It was blocked for another booking a moment ago. Pick another one." })}>
             <XCircle aria-hidden="true" />Error
           </Button>
           <Button variant="outline" onClick={() => toast("Matching vehicle received", { description: "Honda Activa 6G, Pearl White, for 2 bookings that need a vehicle.", action: { label: "Block now", onClick: () => {} } })}>

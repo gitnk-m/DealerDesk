@@ -11,22 +11,23 @@ import { toast } from "@/components/ui/toaster";
 import { STATUS_LABELS } from "@/domain/statuses";
 import { useVehicles } from "@/features/stock/queries";
 import { ColourPicker } from "@/features/stock/ColourPicker";
+import { HandledByField } from "@/features/staff/HandledByField";
 import { useModelOptions, useSalesChange } from "./queries";
 
 const ANY = "__any__";
 const SOURCES = Object.entries(STATUS_LABELS.source).map(([value, label]) => ({ value, label }));
 
-/** Change what an open enquiry is about: model, variant, colour and source. */
+/** Change what an open enquiry is about: model, variant, colour, source and who handles it. */
 export function EditEnquiryDialog({ open, onOpenChange, enquiry }) {
   const change = useSalesChange();
   const { options: models } = useModelOptions();
   const { data: vehicles = [] } = useVehicles();
-  const [values, setValues] = React.useState({ modelId: "", variantId: ANY, colour: "", source: "walk_in" });
+  const [values, setValues] = React.useState({ modelId: "", variantId: ANY, colour: "", source: "walk_in", staffNameId: null });
   const [error, setError] = React.useState("");
 
   React.useEffect(() => {
     if (open && enquiry) {
-      setValues({ modelId: enquiry.modelId, variantId: enquiry.variantId ?? ANY, colour: enquiry.colour ?? "", source: enquiry.source });
+      setValues({ modelId: enquiry.modelId, variantId: enquiry.variantId ?? ANY, colour: enquiry.colour ?? "", source: enquiry.source, staffNameId: enquiry.staffNameId });
       setError("");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,6 +57,7 @@ export function EditEnquiryDialog({ open, onOpenChange, enquiry }) {
           variantId: values.variantId === ANY ? null : values.variantId,
           colour: values.colour.trim() || null,
           source: values.source,
+          staffNameId: values.staffNameId,
         })
       );
       toast.success("Enquiry updated");
@@ -90,6 +92,7 @@ export function EditEnquiryDialog({ open, onOpenChange, enquiry }) {
                 {SOURCES.map((s) => <RadioOption key={s.value} value={s.value} label={s.label} />)}
               </RadioGroup>
             </FieldGroup>
+            <HandledByField value={values.staffNameId} onChange={set("staffNameId")} current={{ id: enquiry.staffNameId, name: enquiry.staffName }} id="edit-enquiry-staff" />
           </DialogBody>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="ghost" disabled={change.isPending}>Cancel</Button></DialogClose>

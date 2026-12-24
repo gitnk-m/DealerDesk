@@ -1,10 +1,10 @@
 -- DealerDesk · clear one dealer's data, so the dealer can start testing from empty
 --
--- Keeps:   the dealer itself (name, subscription) and every login (admin and executives).
+-- Keeps:   the dealer itself (name, subscription) and every login.
 -- Deletes: everything else of that dealer: catalogue (brands, models, variants, service schedules),
---          vendors, financiers, customers, enquiries and follow-ups, stock, bookings, sales,
+--          vendors, financiers, staff names, customers, enquiries and follow-ups, stock, bookings, sales,
 --          services, notifications, reminder records and the activity log.
--- Other dealers are not touched. Executives need no customers moved after this: they have none.
+-- Other dealers are not touched.
 --
 -- How to use (Supabase → SQL Editor):
 --   1. Check the dealer name on the line marked  >>> DEALER NAME <<<  below.
@@ -47,6 +47,7 @@ create temp view clear_counts as
   union all select 'variants', count(*) from public.variants where dealer_id in (select id from clear_target)
   union all select 'vendors', count(*) from public.vendors where dealer_id in (select id from clear_target)
   union all select 'financiers', count(*) from public.financiers where dealer_id in (select id from clear_target)
+  union all select 'staff_names', count(*) from public.staff_names where dealer_id in (select id from clear_target)
   union all select 'notifications', count(*) from public.notifications where dealer_id in (select id from clear_target)
   union all select 'activity_log', count(*) from public.activity_log where dealer_id in (select id from clear_target)
   union all select 'logins (kept)', count(*) from public.profiles where dealer_id in (select id from clear_target);
@@ -68,6 +69,7 @@ alter table public.models           disable trigger user;
 alter table public.manufacturers    disable trigger user;
 alter table public.vendors          disable trigger user;
 alter table public.financiers       disable trigger user;
+alter table public.staff_names      disable trigger user;
 
 delete from public.follow_ups       where dealer_id in (select id from clear_target);
 delete from public.vehicle_services where dealer_id in (select id from clear_target);
@@ -85,6 +87,7 @@ delete from public.models           where dealer_id in (select id from clear_tar
 delete from public.manufacturers    where dealer_id in (select id from clear_target);
 delete from public.vendors          where dealer_id in (select id from clear_target);
 delete from public.financiers       where dealer_id in (select id from clear_target);
+delete from public.staff_names      where dealer_id in (select id from clear_target);
 delete from public.notifications    where dealer_id in (select id from clear_target);
 delete from public.reminder_runs    where profile_id in (select id from public.profiles where dealer_id in (select id from clear_target));
 delete from public.activity_log     where dealer_id in (select id from clear_target);
@@ -103,6 +106,7 @@ alter table public.models           enable trigger user;
 alter table public.manufacturers    enable trigger user;
 alter table public.vendors          enable trigger user;
 alter table public.financiers       enable trigger user;
+alter table public.staff_names      enable trigger user;
 
 -- Before and after (every "after" should be 0, except the logins kept)
 select b.tbl as "table", b.n as "before", a.n as "after"

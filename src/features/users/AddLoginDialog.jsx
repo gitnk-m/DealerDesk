@@ -10,9 +10,9 @@ import { toast } from "@/components/ui/toaster";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMPTY = { fullName: "", email: "", mobile: "", password: "" };
 
-function validate(v, who) {
+function validate(v) {
   const e = {};
-  if (v.fullName.trim().length < 2) e.fullName = `Enter the ${who}'s full name.`;
+  if (v.fullName.trim().length < 2) e.fullName = "Enter the person's full name.";
   if (!EMAIL.test(v.email.trim())) e.email = "Enter a valid email, like owner@example.com.";
   if (v.mobile && !/^[6-9][0-9]{9}$/.test(v.mobile)) e.mobile = "Enter a 10-digit mobile number starting with 6, 7, 8 or 9.";
   if (v.password.length < 8) e.password = "Use at least 8 characters.";
@@ -20,17 +20,16 @@ function validate(v, who) {
 }
 
 /**
- * Create a login (Master: a dealer's admin; Admin: an executive). No email is sent:
+ * Create a login (Master: a dealer's admin; Admin: the Sale, Service or Backoffice login). No email is sent:
  * the creator passes on the email and temporary password, shown once after saving.
  * mutation: a useMutation whose mutationFn takes { fullName, email, mobile, password }.
- * who: "admin" or "executive", used in the wording.
+ * who: the role as people read it ("Sale"), used in the wording.
  */
 export function AddLoginDialog({ open, onOpenChange, mutation, who, title, description }) {
   const [values, setValues] = React.useState(EMPTY);
   const [errors, setErrors] = React.useState({});
   const [created, setCreated] = React.useState(null);
   const create = mutation;
-  const Who = who[0].toUpperCase() + who.slice(1);
 
   React.useEffect(() => {
     if (open) {
@@ -48,7 +47,7 @@ export function AddLoginDialog({ open, onOpenChange, mutation, who, title, descr
 
   async function submit(e) {
     e.preventDefault();
-    const found = validate(values, who);
+    const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
       document.getElementById(`login-${Object.keys(found)[0]}`)?.focus();
@@ -74,7 +73,7 @@ export function AddLoginDialog({ open, onOpenChange, mutation, who, title, descr
         {created ? (
           <>
             <DialogHeader>
-              <DialogTitle>{Who} login created</DialogTitle>
+              <DialogTitle>{who} login created</DialogTitle>
               <DialogDescription>
                 Give these details to {created.name}. They should change the password after signing in
                 (user menu → Change password).

@@ -1,5 +1,6 @@
 import { supabase } from "./client";
 import { run } from "./run";
+import { ROLE_LABELS } from "@/domain/constants";
 
 const PAGE = 200;
 
@@ -33,10 +34,17 @@ export const activity = {
     const people = ids.length ? await run(supabase.from("profiles").select("id, full_name").in("id", ids)) : [];
     const names = new Map(people.map((p) => [p.id, p.fullName]));
 
+    // Several people may share a login, so the role is shown with the login's name: "Ravi K (Sale)".
+    const nameOf = (r) => {
+      if (r.actorRole === "master") return "DealerDesk";
+      if (!r.actorId) return "System";
+      return `${names.get(r.actorId) ?? "Removed user"} (${ROLE_LABELS[r.actorRole] ?? r.actorRole})`;
+    };
+
     const entries = rows.map(({ dealer, ...r }) => ({
       ...r,
       dealerName: dealer?.name ?? "",
-      actorName: r.actorRole === "master" ? "DealerDesk" : names.get(r.actorId) ?? (r.actorId ? "Removed user" : "System"),
+      actorName: nameOf(r),
     }));
     return { entries, hasMore: rows.length === PAGE };
   },

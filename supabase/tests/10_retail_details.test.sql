@@ -1,5 +1,5 @@
 -- Customer and nominee details at retail: required, checked, saved on the customer and the sale,
--- editable later by the sale's executive or the admin, and the RTO code checks the registration number.
+-- editable later by Sale, Backoffice or the admin, and the RTO code checks the registration number.
 begin;
 \ir _fixtures.sql
 select plan(37);
@@ -11,7 +11,7 @@ select ok(not public.aadhaar_ok('200415252920'), 'Two digits swapped fails');
 select ok(not public.aadhaar_ok('100415225920'), 'An Aadhaar number cannot start with 1');
 select ok(not public.aadhaar_ok('20041522592'), 'Eleven digits fail');
 
--- Admin A receives a bike; Exec One books it from enquiry 1
+-- Admin A receives a bike; Sale books it from enquiry 1
 select tests.login('30000000-0000-0000-0000-0000000000a1');
 insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no, received_on) values
   ('70000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003',
@@ -64,7 +64,7 @@ select is((select status from public.bookings where id = (select id from bk)), '
 -- A good retail saves everything; spaces in Aadhaar and lower-case PAN / RTO are tidied
 select lives_ok($$ select public.record_retail((select id from bk), 'INV-D1', public.today_ist(), 'cash',
                    p_details => tests.details('{"aadhaar": "2004 1522 5920", "pan": "abcde1234f", "alt_mobile": "9443100000", "rto_code": "tn 25"}')) $$,
-  'Exec records the retail with the details');
+  'Sale records the retail with the details');
 create temp table rd as select id from public.retails where invoice_no = 'INV-D1';
 grant select on rd to authenticated;
 select is((select concat_ws(' | ', address, pincode, guardian_relation, guardian_name, aadhaar, pan, alt_mobile)
@@ -79,6 +79,7 @@ select ok((select summary !~ '200415225920|ABCDE1234F' from public.activity_log 
 select tests.login('30000000-0000-0000-0000-0000000000a2');
 
 -- Registration must start with the RTO code
+select tests.login('30000000-0000-0000-0000-0000000000a4');
 select lives_ok($$ select public.save_insurance((select id from rd), 'New India', 'P-1', public.today_ist()) $$, 'Insurance saved');
 select throws_ok($$ select public.save_registration((select id from rd), 'TN31AB1234') $$,
   '23514', 'The registration number must start with the RTO code TN25.', 'Registration from another RTO is refused');
@@ -88,7 +89,7 @@ select lives_ok($$ select public.save_registration((select id from rd), 'TN25AB1
 select throws_ok($$ select public.save_sale_details((select id from rd), tests.details('{"rto_code": "TN31"}')) $$,
   '23514', 'Registration number TN25AB1234 doesn''t start with RTO code TN31.', 'RTO code must still match the registration');
 select lives_ok($$ select public.save_sale_details((select id from rd), tests.details('{"nominee_name": "Kavya K", "nominee_relation": "Daughter"}')) $$,
-  'The sale''s executive corrects the nominee');
+  'Backoffice corrects the nominee');
 select is((select nominee_name || ' / ' || nominee_relation from public.retails where id = (select id from rd)), 'Kavya K / Daughter',
   'The correction is saved');
 select tests.login(null);
@@ -98,9 +99,9 @@ select ok((select bool_and(coalesce(details::text, '') !~ '200415225920|ABCDE123
 
 select tests.login('30000000-0000-0000-0000-0000000000a3');
 select throws_ok($$ select public.save_sale_details((select id from rd), tests.details()) $$,
-  '42501', 'Record not found.', 'Another executive cannot change the details');
+  '42501', 'The Service login can''t do this.', 'Service cannot change the details');
 select is((select count(*)::int from public.customers where id = '50000000-0000-0000-0000-000000000001'), 0,
-  'Another executive cannot see the customer''s Aadhaar');
+  'Service cannot see the customer''s Aadhaar');
 
 select tests.login('30000000-0000-0000-0000-0000000000a1');
 select lives_ok($$ select public.save_sale_details((select id from rd), tests.details('{"pan": null}')) $$,

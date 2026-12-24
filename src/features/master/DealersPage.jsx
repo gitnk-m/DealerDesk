@@ -8,11 +8,10 @@ import { DataTable } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { STATUS_LABELS } from "@/domain/statuses";
+import { DEALER_ROLES, ROLE_LABELS } from "@/domain/constants";
 import { formatDate } from "@/lib/dates";
 import { useDealers } from "./queries";
 import { DealerFormDialog } from "./DealerFormDialog";
-
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export default function DealersPage() {
   const navigate = useNavigate();
@@ -45,16 +44,16 @@ export default function DealersPage() {
         cell: ({ getValue }) => formatDate(getValue()),
       },
       {
-        id: "users",
-        header: "Users",
-        accessorFn: (d) => d.executives,
+        id: "logins",
+        header: "Logins",
+        accessorFn: (d) => d.activeRoles.length,
         meta: { variant: "muted" },
         cell: ({ row }) => {
           const d = row.original;
           return (
             <span className="flex flex-col">
-              <span>{plural(d.admins, "admin")}</span>
-              <span className="text-xs">{d.executives} of {d.executiveLimit} executives</span>
+              <span>{d.activeRoles.length} of {DEALER_ROLES.length} in use</span>
+              {d.activeRoles.length > 0 && <span className="text-xs">{d.activeRoles.map((r) => ROLE_LABELS[r]).join(", ")}</span>}
             </span>
           );
         },

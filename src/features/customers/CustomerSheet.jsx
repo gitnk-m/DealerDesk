@@ -18,7 +18,7 @@ function Row({ label, children }) {
 }
 
 /** A customer with all their enquiries. */
-export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales = [], canWrite, showOwner, onEdit, onNewEnquiry, onOpenEnquiry, onOpenSale }) {
+export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales = [], canWrite, onEdit, onNewEnquiry, onOpenEnquiry, onOpenSale }) {
   if (!customer) return null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -54,7 +54,6 @@ export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales =
             {customer.aadhaar && <Row label="Aadhaar no."><Mono>{formatAadhaar(customer.aadhaar)}</Mono></Row>}
             {customer.pan && <Row label="PAN"><Mono>{customer.pan}</Mono></Row>}
             {customer.notes && <Row label="Notes"><span className="whitespace-pre-line">{customer.notes}</span></Row>}
-            {showOwner && <Row label="Executive">{customer.ownerName}</Row>}
           </dl>
           {sales.length > 0 && (
             <section aria-labelledby="customer-vehicles" className="flex flex-col gap-2">

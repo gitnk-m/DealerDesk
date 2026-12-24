@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **proposal, 23/12/2026.** No code is written until the owner approves it, and each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **step 1 built and tested on a local database, 24/12/2026; waiting for the owner's check on the v2 test database.** Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -38,3 +38,11 @@ Every step includes database tests for its access rules and a browser check of i
 - Screens: Users (becomes Logins, plus staff names), Customers, Enquiries, Bookings, Stock, Retail, Services, Catalogue, Dashboard, Activity and Master's dealer pages. Owner columns, executive filters and "move" actions go.
 
 **Tests:** the tests in `supabase/tests/` that check Executive ownership are rewritten for the four roles.
+
+**Choices made while building** (for the owner to confirm)
+- Sale and Backoffice can add a new vendor while receiving bikes. Only the Admin edits vendors and financiers.
+- Correcting, removing or returning a bike to the vendor, and taking a bike back from a customer, stay with the Admin.
+- The Catalogue screen is only for the Admin and Backoffice.
+- Service sees the service call list and vehicle stock, but not enquiries, bookings, sale or customer records (so no Aadhaar or PAN).
+- A staff name must be chosen on new enquiries and bookings once the Admin has added at least one name.
+- The dashboard's "By executive" analysis is removed.

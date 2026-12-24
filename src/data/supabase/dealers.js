@@ -4,15 +4,15 @@ import { toSnake } from "@/data/mappers";
 import { DataError } from "@/data/errors";
 
 const COLUMNS =
-  "id, name, city, phone, email, is_trial, subscription_start, subscription_end, executive_limit, service_reminder_days, suspended, notes, created_at, version";
+  "id, name, city, phone, email, is_trial, subscription_start, subscription_end, service_reminder_days, suspended, notes, created_at, version";
 
 // Fields the app may write. Anything else in the input is ignored.
 const EDITABLE = ["name", "city", "phone", "email", "isTrial", "subscriptionStart", "subscriptionEnd",
-  "executiveLimit", "serviceReminderDays", "suspended", "notes"];
+  "serviceReminderDays", "suspended", "notes"];
 const pick = (input) => toSnake(Object.fromEntries(EDITABLE.filter((k) => k in input).map((k) => [k, input[k]])));
 
 export const dealers = {
-  /** Master only: every dealer with its subscription status and active admin/executive counts. */
+  /** Master only: every dealer with its subscription status and the roles that have an active login. */
   async list() {
     return run(supabase.rpc("master_dealer_list"));
   },

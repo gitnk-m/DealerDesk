@@ -3,7 +3,6 @@ import { format, parseISO } from "date-fns";
 import { Link } from "react-router-dom";
 import { Check, Clock } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { SimpleSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Heading, Text } from "@/components/ui/typography";
@@ -15,14 +14,13 @@ import { GaugeChart } from "@/components/charts/GaugeChart";
 import { SplitBar } from "@/components/charts/SplitBar";
 import { Legend } from "@/components/charts/Legend";
 import {
-  PERIODS, periodStart, salesPerMonth, enquiryFunnel, lostReasons, topModels, paymentSplit, afterRetail, byExecutive, stockAge, percent,
+  PERIODS, periodStart, salesPerMonth, enquiryFunnel, lostReasons, topModels, paymentSplit, afterRetail, stockAge, percent,
 } from "@/domain/analysis";
 import { LOST_REASONS } from "@/features/enquiries/queries";
 
 // Chart colours (src/index.css). Categories keep the same colour whatever is filtered or sorted.
 const C = { blue: "var(--chart-3)", orange: "var(--chart-2)", aqua: "var(--chart-aqua)", amber: "var(--chart-amber)", grey: "var(--chart-5)" };
 const REASON_COLOURS = Object.fromEntries(LOST_REASONS.map((r, i) => [r, [C.blue, C.orange, C.aqua, C.amber, C.grey][i] ?? C.grey]));
-const PERSON_COLOURS = [C.blue, C.aqua, C.amber, C.orange, C.grey];
 const AGE_COLOURS = ["var(--chart-orange-1)", "var(--chart-orange-2)", "var(--chart-orange-3)", "var(--chart-orange-4)"];
 const tint = (colour, pct = 16) => `color-mix(in oklab, ${colour} ${pct}%, transparent)`;
 
@@ -42,7 +40,6 @@ function ChartCard({ title, description, aside, className, children }) {
 }
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const initials = (name) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 const Empty = ({ children }) => <p className="py-3 text-[13px] text-muted-foreground">{children}</p>;
 
 /** Paperwork after retail: a split bar and one tile per state. */
@@ -86,8 +83,8 @@ function AfterRetail({ paper }) {
   );
 }
 
-/** Admin only: charts on sales, enquiries, paperwork, people and stock. Counts only. */
-export function Analysis({ today, enquiries, bookings, sales, vehicles, loading }) {
+/** Admin only: charts on sales, enquiries, paperwork and stock. Counts only. */
+export function Analysis({ today, enquiries, sales, vehicles, loading }) {
   const [period, setPeriod] = React.useState("1");
   const from = periodStart(today, period);
   const periodLabel = PERIODS.find((p) => p.value === period).label.toLowerCase();
@@ -99,15 +96,11 @@ export function Analysis({ today, enquiries, bookings, sales, vehicles, loading 
     models: topModels(sales, from, today),
     pay: paymentSplit(sales, from, today),
     paper: afterRetail(sales, from, today),
-    people: byExecutive(enquiries, bookings, sales, from, today),
     age: stockAge(vehicles, today),
-  }), [enquiries, bookings, sales, vehicles, from, today]);
+  }), [enquiries, sales, vehicles, from, today]);
 
   const f = a.funnel;
   const lostTotal = a.lost.reduce((s, r) => s + r.value, 0);
-  const average = f.enquiries ? Math.round((f.retailed / f.enquiries) * 100) : null;
-  const topSales = Math.max(1, ...a.people.map((p) => p.sales));
-  const personColour = Object.fromEntries([...a.people].map((p) => p.name).sort().map((n, i) => [n, PERSON_COLOURS[i % PERSON_COLOURS.length]]));
   const slow = a.age[a.age.length - 1].value;
   const thisMonth = today.slice(0, 7);
 
@@ -205,66 +198,6 @@ export function Analysis({ today, enquiries, bookings, sales, vehicles, loading 
           </ChartCard>
 
           <ChartCard
-            title="By executive"
-            description={`Each person's work ${periodLabel}. Conversion: their enquiries from this period already retailed${average ? `; green is at or above the dealership's ${average}%` : ""}.`}
-            className="lg:col-span-2"
-          >
-            {a.people.length === 0 ? (
-              <Empty>No enquiries, bookings or sales in this period.</Empty>
-            ) : (
-              <>
-                <ul className="flex flex-col divide-y md:hidden">
-                  {a.people.map((p) => (
-                    <li key={p.name} className="flex items-center gap-3 py-2.5">
-                      <Avatar name={p.name} colour={personColour[p.name]} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="text-sm font-semibold">{p.name}</span>
-                        <span className="text-[13px] text-muted-foreground tabular-nums">
-                          {count(p.enquiries, "enquiry", "enquiries")} · {count(p.bookings, "booking", "bookings")} · {p.sales} retailed
-                        </span>
-                      </span>
-                      <Conversion value={p.conversion} average={average} />
-                    </li>
-                  ))}
-                </ul>
-                <div className="overflow-x-auto max-md:hidden">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Executive</TableHead>
-                        <TableHead className="text-right">Enquiries</TableHead>
-                        <TableHead className="text-right">Bookings</TableHead>
-                        <TableHead>Retailed</TableHead>
-                        <TableHead className="text-right">Conversion</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {a.people.map((p) => (
-                        <TableRow key={p.name}>
-                          <TableCell>
-                            <span className="flex items-center gap-2.5 font-semibold"><Avatar name={p.name} colour={personColour[p.name]} />{p.name}</span>
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">{p.enquiries}</TableCell>
-                          <TableCell className="text-right tabular-nums">{p.bookings}</TableCell>
-                          <TableCell>
-                            <span className="flex items-center gap-2.5">
-                              <span aria-hidden="true" className="h-2 w-24 rounded-full bg-muted">
-                                <span className="block h-2 rounded-full" style={{ width: `${(p.sales / topSales) * 100}%`, background: C.orange }} />
-                              </span>
-                              <span className="font-semibold tabular-nums">{p.sales}</span>
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-right"><Conversion value={p.conversion} average={average} /></TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </>
-            )}
-          </ChartCard>
-
-          <ChartCard
             title="Stock age"
             description="Bikes in the showroom now, by days since they arrived."
             className="lg:col-span-2"
@@ -289,27 +222,5 @@ export function Analysis({ today, enquiries, bookings, sales, vehicles, loading 
         </div>
       )}
     </section>
-  );
-}
-
-function Avatar({ name, colour }) {
-  return (
-    <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold text-foreground" style={{ background: tint(colour, 30) }}>
-      {initials(name)}
-    </span>
-  );
-}
-
-/**
- * Conversion as a badge: green at or above the dealership's average, amber below it; grey while the average is 0
- * (nobody has converted yet, so there is nothing to compare). Text always says the number.
- */
-function Conversion({ value, average }) {
-  if (value == null) return <span className="text-muted-foreground">–</span>;
-  const bg = !average ? "var(--muted)" : tint(value >= average ? C.aqua : C.amber, 22);
-  return (
-    <span className="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums text-foreground" style={{ background: bg }}>
-      {value}%
-    </span>
   );
 }

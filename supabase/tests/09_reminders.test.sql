@@ -1,9 +1,9 @@
 -- Daily reminders in the bell, and subscription warnings.
 begin;
 \ir _fixtures.sql
-select plan(27);
+select plan(26);
 
--- Set-up (as the database): Exec Two's follow-up is overdue; two Pearl White bikes in stock
+-- Set-up (as the database): one follow-up is overdue; two Pearl White bikes in stock
 select tests.login(null);
 update public.enquiries set next_follow_up_on = public.today_ist() - 2 where id = '60000000-0000-0000-0000-000000000002';
 insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no, received_on) values
@@ -15,7 +15,7 @@ insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chass
 insert into public.notifications (dealer_id, recipient_id, kind, title, reminder_on) values
   ('20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-0000000000a2', 'followups_due', 'Old reminder', public.today_ist() - 1);
 
--- Exec One: books enquiry 1 without a bike (one is in stock), then sells another bike 40 days ago
+-- Sale: books enquiry 1 without a bike (one is in stock), then sells another bike 40 days ago
 select tests.login('30000000-0000-0000-0000-0000000000a2');
 select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000003', 'Pearl White');
 select public.create_enquiry('50000000-0000-0000-0000-000000000001', null, '40000000-0000-0000-0000-000000000002',
@@ -28,36 +28,37 @@ select public.record_retail((select id from public.bookings where vehicle_id = '
 select tests.login(null);
 delete from public.notifications where reminder_on is null;
 
--- Exec One's reminders
+-- Sale: follow-ups and bikes to block
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select is(public.make_my_reminders(), 3, 'Exec One gets 3 reminders: bike to block, paperwork, services');
+select is(public.make_my_reminders(), 2, 'Sale gets 2 reminders: follow-ups and bikes to block');
 select is((select count(*)::int from public.notifications where title = 'Old reminder'), 0, 'Yesterday''s reminder is replaced');
-select is((select count(*)::int from public.notifications where kind = 'followups_due'), 0, 'No follow-up reminder when none is due');
+select is((select title || ' / ' || body from public.notifications where kind = 'followups_due'), '1 follow-up due today / 1 overdue.', 'Follow-up reminder');
 select is((select title from public.notifications where kind = 'bikes_to_block'), '1 waiting booking has a bike in stock',
   'Bike to block reminder');
-select is((select title || ' / ' || body from public.notifications where kind = 'paperwork_pending'),
-  '1 sale waiting for paperwork / 1 for insurance.', 'Paperwork reminder');
-select is((select title || ' / ' || body from public.notifications where kind = 'services_to_call'),
-  '1 service to call about / 1 overdue.', 'Services reminder (1st service due 10 days ago)');
-select is((select count(*)::int from public.notifications where kind = 'subscription_ending'), 0, 'Executives get no subscription warnings');
-select is((select reminder_on from public.notifications where kind = 'services_to_call'), public.today_ist(), 'Reminders are dated today');
+select is((select count(*)::int from public.notifications where kind = 'subscription_ending'), 0, 'Sale gets no subscription warnings');
+select is((select reminder_on from public.notifications where kind = 'bikes_to_block'), public.today_ist(), 'Reminders are dated today');
 
 -- Only once a day
 select is(public.make_my_reminders(), 0, 'A second call the same day makes nothing');
-select is((select count(*)::int from public.notifications), 3, 'Still 3 reminders, none doubled');
+select is((select count(*)::int from public.notifications), 2, 'Still 2 reminders, none doubled');
 
--- Exec Two sees only their own work
+-- Service: service calls only
 select tests.login('30000000-0000-0000-0000-0000000000a3');
-select is(public.make_my_reminders(), 1, 'Exec Two gets 1 reminder');
-select is((select title || ' / ' || body from public.notifications), '1 follow-up due today / 1 overdue.',
-  'Exec Two''s overdue follow-up, nothing of Exec One''s');
+select is(public.make_my_reminders(), 1, 'Service gets 1 reminder');
+select is((select title || ' / ' || body from public.notifications),
+  '1 service to call about / 1 overdue.', 'Services reminder (1st service due 10 days ago)');
 
--- Admin A: the whole team
+-- Backoffice: follow-ups, paperwork and service calls
+select tests.login('30000000-0000-0000-0000-0000000000a4');
+select is(public.make_my_reminders(), 3, 'Backoffice gets 3 reminders');
+select is((select string_agg(kind, ', ' order by kind) from public.notifications), 'followups_due, paperwork_pending, services_to_call',
+  'Follow-ups, paperwork and services, but no bikes to block');
+select is((select title || ' / ' || body from public.notifications where kind = 'paperwork_pending'),
+  '1 sale waiting for paperwork / 1 for insurance.', 'Paperwork reminder');
+
+-- Admin A: everything
 select tests.login('30000000-0000-0000-0000-0000000000a1');
-select is(public.make_my_reminders(), 4, 'Admin gets 4 team reminders');
-select is((select title || ' / ' || body from public.notifications where kind = 'followups_due'),
-  '1 follow-up due across the team / 1 overdue.', 'Admin follow-up reminder covers the team');
-select is((select title from public.notifications where kind = 'services_to_call'), '1 service to call about', 'Admin services reminder');
+select is(public.make_my_reminders(), 4, 'Admin gets all 4 reminders');
 
 -- Dealer B's admin gets nothing of dealer A
 select tests.login('30000000-0000-0000-0000-0000000000b1');

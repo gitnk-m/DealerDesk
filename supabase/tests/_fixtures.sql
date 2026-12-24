@@ -1,5 +1,6 @@
 -- Shared test data. Included by each *.test.sql file inside its transaction.
--- Two dealers: A (admin + 2 executives) and B (admin + 1 executive), plus Master.
+-- Two dealers: A with all four logins (a1 Admin, a2 Sale, a3 Service, a4 Backoffice), and B with
+-- Admin (b1) and Sale (b2), plus Master.
 
 create schema if not exists tests;
 
@@ -28,10 +29,11 @@ grant execute on function tests.details(jsonb) to authenticated;
 insert into auth.users (id, email) values
   ('10000000-0000-0000-0000-000000000001', 'master@dealerdesk.test'),
   ('30000000-0000-0000-0000-0000000000a1', 'admin@a.test'),
-  ('30000000-0000-0000-0000-0000000000a2', 'exec1@a.test'),
-  ('30000000-0000-0000-0000-0000000000a3', 'exec2@a.test'),
+  ('30000000-0000-0000-0000-0000000000a2', 'sale@a.test'),
+  ('30000000-0000-0000-0000-0000000000a3', 'service@a.test'),
+  ('30000000-0000-0000-0000-0000000000a4', 'backoffice@a.test'),
   ('30000000-0000-0000-0000-0000000000b1', 'admin@b.test'),
-  ('30000000-0000-0000-0000-0000000000b2', 'exec@b.test');
+  ('30000000-0000-0000-0000-0000000000b2', 'sale@b.test');
 
 insert into public.dealers (id, name, city, subscription_start, subscription_end) values
   ('20000000-0000-0000-0000-00000000000a', 'Dealer A Motors', 'Arani', public.today_ist() - 100, public.today_ist() + 265),
@@ -40,10 +42,11 @@ insert into public.dealers (id, name, city, subscription_start, subscription_end
 insert into public.profiles (id, dealer_id, role, full_name) values
   ('10000000-0000-0000-0000-000000000001', null, 'master', 'Master User'),
   ('30000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-00000000000a', 'admin', 'Admin A'),
-  ('30000000-0000-0000-0000-0000000000a2', '20000000-0000-0000-0000-00000000000a', 'executive', 'Exec One'),
-  ('30000000-0000-0000-0000-0000000000a3', '20000000-0000-0000-0000-00000000000a', 'executive', 'Exec Two'),
+  ('30000000-0000-0000-0000-0000000000a2', '20000000-0000-0000-0000-00000000000a', 'sale', 'Sale A'),
+  ('30000000-0000-0000-0000-0000000000a3', '20000000-0000-0000-0000-00000000000a', 'service', 'Service A'),
+  ('30000000-0000-0000-0000-0000000000a4', '20000000-0000-0000-0000-00000000000a', 'backoffice', 'Backoffice A'),
   ('30000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-00000000000b', 'admin', 'Admin B'),
-  ('30000000-0000-0000-0000-0000000000b2', '20000000-0000-0000-0000-00000000000b', 'executive', 'Exec B');
+  ('30000000-0000-0000-0000-0000000000b2', '20000000-0000-0000-0000-00000000000b', 'sale', 'Sale B');
 
 -- Catalogue for dealer A: Honda > Activa 6G (2 services) > Standard
 insert into public.manufacturers (id, dealer_id, name) values
@@ -56,15 +59,15 @@ insert into public.model_services (dealer_id, model_id, seq, name, due_after_day
 insert into public.variants (id, dealer_id, model_id, name) values
   ('40000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000002', 'Standard');
 
--- One customer + open enquiry for each executive of dealer A
+-- Two customers of dealer A, each with an open enquiry
 insert into public.customers (id, dealer_id, owner_id, name, mobile) values
   ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-0000000000a2', 'Arun Kumar', '9843122075'),
-  ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-0000000000a3', 'Meena R', '9876543210');
+  ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '30000000-0000-0000-0000-0000000000a2', 'Meena R', '9876543210');
 insert into public.enquiries (id, dealer_id, customer_id, owner_id, model_id, colour, next_follow_up_on) values
   ('60000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-000000000001',
    '30000000-0000-0000-0000-0000000000a2', '40000000-0000-0000-0000-000000000002', 'pearl white', public.today_ist()),
   ('60000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-00000000000a', '50000000-0000-0000-0000-000000000002',
-   '30000000-0000-0000-0000-0000000000a3', '40000000-0000-0000-0000-000000000002', 'Pearl White', public.today_ist());
+   '30000000-0000-0000-0000-0000000000a2', '40000000-0000-0000-0000-000000000002', 'Pearl White', public.today_ist());
 
 -- Vendors and financiers: one each for dealer A and dealer B
 insert into public.vendors (id, dealer_id, name, city) values
@@ -73,3 +76,9 @@ insert into public.vendors (id, dealer_id, name, city) values
 insert into public.financiers (id, dealer_id, name) values
   ('46000000-0000-0000-0000-00000000000a', '20000000-0000-0000-0000-00000000000a', 'Shriram Finance'),
   ('46000000-0000-0000-0000-00000000000b', '20000000-0000-0000-0000-00000000000b', 'Muthoot Capital');
+
+-- Staff names of dealer A (one hidden) and dealer B
+insert into public.staff_names (id, dealer_id, name, deleted_at) values
+  ('47000000-0000-0000-0000-0000000000a1', '20000000-0000-0000-0000-00000000000a', 'Karthik R', null),
+  ('47000000-0000-0000-0000-0000000000a2', '20000000-0000-0000-0000-00000000000a', 'Old Name', now()),
+  ('47000000-0000-0000-0000-0000000000b1', '20000000-0000-0000-0000-00000000000b', 'Priya S', null);

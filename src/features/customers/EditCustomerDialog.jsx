@@ -14,7 +14,7 @@ import { CustomerDetailsFields, detailsFrom, validateDetails, toDetails } from "
 const initial = (c) => ({ ...detailsFrom(c, null), name: c?.name ?? "", mobile: c?.mobile ?? "", notes: c?.notes ?? "" });
 
 /**
- * Correct a customer's name, mobile, address, notes and the details taken at retail. Owner or admin.
+ * Correct a customer's name, mobile, address, notes and the details taken at retail.
  * The retail details are optional here (they are required only when recording a retail), but must be valid.
  */
 export function EditCustomerDialog({ open, onOpenChange, customer }) {

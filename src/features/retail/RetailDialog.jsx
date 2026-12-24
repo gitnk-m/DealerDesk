@@ -10,7 +10,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { RadioGroup, RadioOption } from "@/components/ui/radio-group";
 import { Heading, Text } from "@/components/ui/typography";
 import { toast } from "@/components/ui/toaster";
-import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { toISODate } from "@/lib/dates";
 import { PartnerDialog } from "@/features/partners/PartnerDialog";
 import { FINANCIER_CONFIG } from "@/features/financiers/FinanciersPage";
@@ -26,7 +26,7 @@ const ORDER = ["invoice", "date", "financier", ...DETAIL_FIELDS];
  * details (pre-filled from the customer and the last RTO code). No amounts.
  */
 export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
-  const { profile } = useAuth();
+  const { can } = useCan();
   const change = useRetailChange();
   const { data: customers = [] } = useCustomers();
   const { data: sales = [] } = useRetails();
@@ -131,7 +131,7 @@ export function RetailDialog({ open, onOpenChange, booking, onRetailed }) {
                     <FormField label="Financier" required error={errors.financier} id="retail-financier">
                       <FinancierPicker value={financierId} onChange={(v) => { setFinancierId(v); clear("financier"); }} />
                     </FormField>
-                    {profile.role === "admin" ? (
+                    {can("settings") ? (
                       <Button type="button" variant="ghost" className="self-start" onClick={() => setAddingFinancier(true)}>
                         <Plus aria-hidden="true" />
                         Add financier

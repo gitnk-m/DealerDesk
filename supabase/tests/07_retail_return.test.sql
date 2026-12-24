@@ -3,7 +3,7 @@ begin;
 \ir _fixtures.sql
 select plan(22);
 
--- Admin A receives a bike; Exec One books it, retails it on finance, saves insurance
+-- Admin A receives a bike; Sale books and retails it, Backoffice saves the insurance
 select tests.login('30000000-0000-0000-0000-0000000000a1');
 insert into public.vehicles (id, dealer_id, variant_id, vendor_id, colour, chassis_no, engine_no, received_on) values
   ('70000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-000000000003',
@@ -13,6 +13,7 @@ select public.create_booking('60000000-0000-0000-0000-000000000001', '40000000-0
                              'Pearl White', null, '70000000-0000-0000-0000-0000000000f1');
 select public.record_retail((select id from public.bookings where vehicle_id = '70000000-0000-0000-0000-0000000000f1'),
                             'INV-R1', public.today_ist() - 20, 'cash', p_details => tests.details());
+select tests.login('30000000-0000-0000-0000-0000000000a4');
 select public.save_insurance((select id from public.retails where invoice_no = 'INV-R1'), 'New India', 'pol-1', public.today_ist() - 20);
 create temp table r1 as select id from public.retails where invoice_no = 'INV-R1';
 grant select on r1 to authenticated;
@@ -20,7 +21,7 @@ grant select on r1 to authenticated;
 
 -- Only an admin can take a bike back
 select throws_ok($$ select public.return_retail((select id from r1), public.today_ist(), 'Changed mind') $$,
-  '42501', 'Only an admin can do this.', 'Executive cannot record a customer return');
+  '42501', 'Only an admin can do this.', 'Backoffice cannot record a customer return');
 
 select tests.login('30000000-0000-0000-0000-0000000000a1');
 select throws_ok($$ select public.return_retail((select id from r1), public.today_ist(), ' ') $$,
@@ -49,11 +50,12 @@ select throws_ok($$ update public.vehicles set returned_by_customer = false wher
   '42501', null, 'The returned-by-customer mark cannot be removed directly');
 
 -- Paperwork can't continue on a returned sale
-select tests.login('30000000-0000-0000-0000-0000000000a2');
+select tests.login('30000000-0000-0000-0000-0000000000a4');
 select throws_ok($$ select public.save_registration((select id from r1), 'TN25AB1234') $$,
   '23514', 'This bike was returned by the customer, so its paperwork can''t be changed.', 'No registration on a returned sale');
 
 -- The bike can be sold again: new enquiry, booking, retail
+select tests.login('30000000-0000-0000-0000-0000000000a2');
 select public.create_enquiry('50000000-0000-0000-0000-000000000001', null, '40000000-0000-0000-0000-000000000002',
                              null, null, 'walk_in', public.today_ist());
 select lives_ok($$ select public.create_booking(
@@ -70,7 +72,7 @@ select is((select returned_by_customer from public.vehicles where id = '70000000
 select is((select count(*)::int from public.vehicle_services s join public.retails r on r.id = s.retail_id
              where r.invoice_no = 'INV-R2' and s.outcome is null), 2, 'The new sale has its own service schedule');
 
--- Executive B cannot see or return dealer A's sale
+-- Dealer B cannot see or return dealer A's sale
 select tests.login('30000000-0000-0000-0000-0000000000b1');
 select throws_ok($$ select public.return_retail((select id from r1), public.today_ist(), 'x') $$,
   '23503', 'Sale not found.', 'Another dealership''s admin cannot return the sale');

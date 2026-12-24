@@ -5,7 +5,7 @@ import { dealers } from "./dealers";
 import { users } from "./users";
 import { catalogue } from "./catalogue";
 import { customers } from "./customers";
-import { vendors, financiers } from "./partners";
+import { vendors, financiers, staffNames } from "./partners";
 import { vehicles } from "./vehicles";
 import { enquiries } from "./enquiries";
 import { bookings } from "./bookings";
@@ -15,4 +15,4 @@ import { services } from "./services";
 import { activity } from "./activity";
 
 /** @type {import("../contract").DataProvider} */
-export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, vehicles, enquiries, bookings, notifications, retails, services, activity };
+export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, staffNames, vehicles, enquiries, bookings, notifications, retails, services, activity };

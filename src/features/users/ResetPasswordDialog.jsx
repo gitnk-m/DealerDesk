@@ -9,7 +9,7 @@ import { toast } from "@/components/ui/toaster";
 import { useResetPassword } from "./queries";
 
 /**
- * Give someone a new temporary password (Admin: an executive; Master: a dealer admin).
+ * Give someone a new temporary password (Admin: another of their logins; Master: a dealer admin).
  * Nothing is emailed: the new password is shown once, to pass on in person or by phone.
  * user: { id, fullName, email }.
  */

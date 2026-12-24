@@ -10,7 +10,6 @@ import { FormField } from "@/components/ui/form-field";
 import { DatePicker } from "@/components/ui/date-picker";
 import { CheckboxField } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toaster";
-import { DEFAULT_EXECUTIVE_LIMIT } from "@/domain/constants";
 import { toISODate, fromISODate, plusOneYear } from "@/lib/dates";
 import { useSaveDealer } from "./queries";
 
@@ -26,7 +25,6 @@ function initialValues(dealer) {
       isTrial: dealer.isTrial,
       start: fromISODate(dealer.subscriptionStart),
       end: fromISODate(dealer.subscriptionEnd),
-      executiveLimit: String(dealer.executiveLimit),
       serviceReminderDays: String(dealer.serviceReminderDays),
       notes: dealer.notes ?? "",
     };
@@ -35,7 +33,7 @@ function initialValues(dealer) {
   return {
     name: "", city: "", phone: "", email: "", isTrial: false,
     start: today, end: plusOneYear(today),
-    executiveLimit: String(DEFAULT_EXECUTIVE_LIMIT), serviceReminderDays: "7", notes: "",
+    serviceReminderDays: "7", notes: "",
   };
 }
 
@@ -46,8 +44,6 @@ function validate(v) {
   if (!v.start) e.start = "Choose the start date.";
   if (!v.end) e.end = "Choose the end date.";
   else if (v.start && v.end < v.start) e.end = "The end date can't be before the start date.";
-  const limit = Number(v.executiveLimit);
-  if (!Number.isInteger(limit) || limit < 0 || limit > 100) e.executiveLimit = "Enter a whole number from 0 to 100.";
   const days = Number(v.serviceReminderDays);
   if (!Number.isInteger(days) || days < 0 || days > 60) e.serviceReminderDays = "Enter a whole number from 0 to 60.";
   return e;
@@ -91,7 +87,6 @@ export function DealerFormDialog({ open, onOpenChange, dealer, onSaved }) {
       isTrial: values.isTrial,
       subscriptionStart: toISODate(values.start),
       subscriptionEnd: toISODate(values.end),
-      executiveLimit: Number(values.executiveLimit),
       serviceReminderDays: Number(values.serviceReminderDays),
       notes: values.notes.trim() || null,
     };
@@ -151,9 +146,6 @@ export function DealerFormDialog({ open, onOpenChange, dealer, onSaved }) {
               checked={values.isTrial}
               onCheckedChange={(c) => set("isTrial")(c === true)}
             />
-            <FormField label="Executive limit" required error={errors.executiveLimit} hint="Active executives allowed" id="dealer-executiveLimit">
-              <Input type="number" inputMode="numeric" min={0} max={100} value={values.executiveLimit} onChange={onText("executiveLimit")} />
-            </FormField>
             <FormField label="Service reminder" required error={errors.serviceReminderDays} hint="Days before a service is due" id="dealer-serviceReminderDays">
               <Input type="number" inputMode="numeric" min={0} max={60} value={values.serviceReminderDays} onChange={onText("serviceReminderDays")} />
             </FormField>

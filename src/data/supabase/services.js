@@ -1,43 +1,17 @@
 import { supabase } from "./client";
 import { run } from "./run";
 
-// vehicle_services_view adds the status (upcoming / due / overdue / done / skipped / cancelled),
-// worked out from today and the dealer's reminder window.
-const SELECT = `id, retail_id, vehicle_id, customer_id, owner_id, seq, name, service_type, due_on, due_after_km,
-  outcome, done_on, km_reading, skip_reason, next_follow_up_on, status, created_at,
-  customer:customers(name, mobile),
-  owner:profiles(full_name),
-  retail:retails(invoice_no, retail_date, registration_no, status),
-  vehicle:vehicles(chassis_no, colour, variant:variants(name, model:models(name, manufacturer:manufacturers(name))))`;
-
-const flat = ({ customer, owner, retail, vehicle, ...s }) => ({
-  ...s,
-  customerName: customer?.name ?? "",
-  customerMobile: customer?.mobile ?? "",
-  ownerName: owner?.fullName ?? "",
-  invoiceNo: retail?.invoiceNo ?? "",
-  retailDate: retail?.retailDate ?? null,
-  registrationNo: retail?.registrationNo ?? null,
-  saleStatus: retail?.status ?? null,
-  chassisNo: vehicle?.chassisNo ?? "",
-  colour: vehicle?.colour ?? "",
-  modelName: vehicle?.variant?.model ? `${vehicle.variant.model.manufacturer?.name ?? ""} ${vehicle.variant.model.name}`.trim() : "",
-  variantName: vehicle?.variant?.name ?? "",
-});
-
 export const services = {
-  /** Services the user may see (an executive: their own customers'; an admin: everyone's), by due date. */
-  async list() {
-    const rows = await run(
-      supabase.from("vehicle_services_view").select(SELECT).is("deleted_at", null).order("due_on").order("seq")
-    );
-    return rows.map(flat);
-  },
+  /**
+   * Every service of the dealership, by due date, with its status (upcoming / due / overdue / done /
+   * skipped / cancelled), the customer, the bike, and the last call and which login made it.
+   */
+  list: () => run(supabase.rpc("service_list")),
 
   /** The call log of one service, newest first. */
   followUps: (serviceId) =>
     run(
-      supabase.from("follow_ups").select("id, outcome, note, next_follow_up_on, created_at")
+      supabase.from("follow_ups").select("id, outcome, note, next_follow_up_on, created_at, created_by_role")
         .eq("service_id", serviceId).order("created_at", { ascending: false })
     ),
 

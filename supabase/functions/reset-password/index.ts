@@ -1,7 +1,7 @@
 // DealerDesk · reset-password Edge Function
 //
 // Sets a new temporary password for someone else's login:
-//   * An Admin resets an Executive of their own dealership (only while the subscription allows changes).
+//   * An Admin resets the Sale, Service or Backoffice login of their own dealership (only while the subscription allows changes).
 //   * Master resets a dealer's Admin.
 // Nobody resets their own password here (they use Change password in the app).
 // Body: { userId, password }. The password is never stored or logged by DealerDesk; the reset is
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     target && !target.deleted_at &&
     (caller.role === "master"
       ? target.role === "admin"
-      : target.role === "executive" && target.dealer_id === caller.dealer_id);
+      : ["sale", "service", "backoffice"].includes(target.role) && target.dealer_id === caller.dealer_id);
   if (!allowed) return fail(403, "You can't reset this login's password.");
 
   if (caller.role === "admin") {
