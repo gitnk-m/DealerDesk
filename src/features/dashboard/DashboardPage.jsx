@@ -1,3 +1,4 @@
+import * as React from "react";
 import { format } from "date-fns";
 import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw, Wallet, Undo2, ClipboardCheck, Cog, ReceiptText } from "lucide-react";
 import { useAuth } from "@/app/auth";
@@ -16,14 +17,13 @@ import { serviceLine, vehicleLine } from "@/features/services/queries";
 import { promisedText } from "@/features/workshop/labels";
 import { bikeNo, cardNo, isLate } from "@/domain/jobCards";
 import { useDashboard } from "./useDashboard";
-import { DashCard } from "./DashCard";
+import { DashCard, CARD_ROW } from "./DashCard";
 import { StockInShowroom } from "./StockInShowroom";
-import { Analysis } from "./Analysis";
+import { AdminDashboard } from "./AdminDashboard";
 import { ThisMonth } from "./ThisMonth";
 import { DashboardSearch } from "./DashboardSearch";
 import { WorkList } from "./WorkList";
 
-const ROW = "grid grid-cols-2 gap-3 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2";
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const NOTE_TONES = { muted: "text-muted-foreground", accent: "font-semibold text-brand-orange-deep", danger: "font-semibold text-destructive" };
@@ -38,9 +38,25 @@ const jobItem = (c, when) => ({
 
 export default function DashboardPage() {
   const { profile, dealer } = useAuth();
-  const { can } = useCan();
-  const isAdmin = profile.role === "admin";
   const firstName = profile.fullName.split(" ")[0];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <Heading level={1}>Welcome, {firstName}</Heading>
+        <Text tone="muted" className="mt-1">
+          {format(new Date(), "EEEE, dd/MM/yyyy")} · {ROLE_LABELS[profile.role]} · {dealer?.name}
+        </Text>
+      </div>
+
+      {profile.role === "admin" ? <AdminDashboard /> : <StaffDashboard />}
+    </div>
+  );
+}
+
+/** Sale, Service and Backoffice: their cards, today's work, this month and the stock. */
+function StaffDashboard() {
+  const { can } = useCan();
   const d = useDashboard();
   const loading = d.isLoading;
   const shop = can("workshop_view"); // Workshop and parts
@@ -56,16 +72,12 @@ export default function DashboardPage() {
     />
   );
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <Heading level={1}>Welcome, {firstName}</Heading>
-        <Text tone="muted" className="mt-1">
-          {format(new Date(), "EEEE, dd/MM/yyyy")} · {ROLE_LABELS[profile.role]} · {dealer?.name}
-        </Text>
-      </div>
+  const { customers, lists } = d;
+  const searchLists = React.useMemo(() => ({ customers, vehicles: lists.vehicles, sales: lists.sales }), [customers, lists]);
 
-      {can("bookings_view") && <DashboardSearch customers={d.customers} vehicles={d.lists.vehicles} sales={d.lists.sales} loading={loading} />}
+  return (
+    <>
+      {can("bookings_view") && <DashboardSearch lists={searchLists} loading={loading} />}
 
       {d.error && (
         <Card className="p-4">
@@ -77,7 +89,7 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      {can("enquiries") && <section aria-label="Summary" className={cn(ROW, can("accounts") ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+      {can("enquiries") && <section aria-label="Summary" className={cn(CARD_ROW, can("accounts") ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
         {can("enquiries") && (
           <DashCard
             to="/enquiries?tab=due"
@@ -135,7 +147,7 @@ export default function DashboardPage() {
       {(shop || !can("enquiries")) && (
         <section aria-label={can("enquiries") ? "Workshop and parts" : "Summary"} className="flex flex-col gap-3">
           {can("enquiries") && <Heading level={2}>Workshop and parts</Heading>}
-          <div className={cn(ROW, "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+          <div className={cn(CARD_ROW, "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
             {!can("enquiries") && servicesCard}
             {can("workshop_view") && (
               <DashCard
@@ -165,107 +177,103 @@ export default function DashboardPage() {
         </section>
       )}
 
-      {!isAdmin && (
-        <section aria-labelledby="today-work" className="flex flex-col gap-3">
-          <Heading level={2} id="today-work">Today's work</Heading>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {can("enquiries") && (
-              <WorkList
-                title="Follow-ups"
-                icon={MessageSquareText}
-                loading={loading}
-                seeAllTo="/enquiries?tab=due"
-                empty="No follow-ups due. You're up to date."
-                items={d.followUps.map((e) => ({
-                  id: e.id,
-                  to: `/enquiries?open=${e.id}`,
-                  name: e.customerName,
-                  mobile: e.customerMobile,
-                  line: [e.modelName, e.variantName, e.colour].filter(Boolean).join(" · "),
-                  when: <DueLabel enquiry={e} />,
-                }))}
-              />
-            )}
-            {can("bookings") && (
-              <WorkList
-                title="Bike in stock to block"
-                icon={PackageCheck}
-                loading={loading}
-                seeAllTo="/bookings?tab=needs_vehicle"
-                empty="No waiting booking has a matching bike in stock."
-                items={d.canBlock.map((b) => ({
-                  id: b.id,
-                  to: `/bookings?open=${b.id}`,
-                  name: b.customerName,
-                  mobile: b.customerMobile,
-                  line: `${b.modelName} · ${b.variantName} · ${b.colour}`,
-                  when: <Note tone="accent">{plural(b.available, "matching bike")} in stock · booked {formatDate(b.bookedOn)}</Note>,
-                }))}
-              />
-            )}
-            {can("paperwork") && (
-              <WorkList
-                title="Paperwork"
-                icon={FileText}
-                loading={loading}
-                seeAllTo="/bookings?tab=paperwork"
-                empty="All paperwork is done."
-                items={d.paperwork.map((r) => ({
-                  id: r.id,
-                  to: `/bookings?sale=${r.id}`,
-                  name: r.customerName,
-                  mobile: r.customerMobile,
-                  line: <>{r.modelName} · <Mono>{r.chassisNo}</Mono></>,
-                  when: <Note tone="accent">{statusLabel("paperwork", r.paperworkStatus)} · retailed {formatDate(r.retailDate)}</Note>,
-                }))}
-              />
-            )}
-            {can("workshop") && (
-              <WorkList
-                title="Promised today"
-                icon={ClipboardCheck}
-                loading={loading}
-                seeAllTo="/workshop"
-                empty="No bike promised for today is waiting."
-                items={d.promisedToday.map((c) => jobItem(c, <Note tone={isLate(c) ? "danger" : "accent"}>{isLate(c) ? "Late: " : ""}{promisedText(c.promisedAt)}</Note>))}
-              />
-            )}
-            {can("workshop") && (
-              <WorkList
-                title="Ready for delivery"
-                icon={PackageCheck}
-                loading={loading}
-                seeAllTo="/workshop?tab=ready"
-                empty="No bike is waiting for its owner."
-                items={d.ready.map((c) => jobItem(c, <Note>Promised {promisedText(c.promisedAt)}</Note>))}
-              />
-            )}
-            {can("service_calls") && (
-              <WorkList
-                title="Services to call"
-                icon={Wrench}
-                loading={loading}
-                seeAllTo="/services?tab=to_call"
-                empty="No services to call about."
-                items={d.toCall.map((s) => ({
-                  id: s.id,
-                  to: `/services?open=${s.id}`,
-                  name: `${s.customerName} · ${serviceLine(s)}`,
-                  mobile: s.customerMobile,
-                  line: <>{vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono></>,
-                  when: <ServiceDueLabel service={s} />,
-                }))}
-              />
-            )}
-          </div>
-        </section>
-      )}
+      <section aria-labelledby="today-work" className="flex flex-col gap-3">
+        <Heading level={2} id="today-work">Today's work</Heading>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {can("enquiries") && (
+            <WorkList
+              title="Follow-ups"
+              icon={MessageSquareText}
+              loading={loading}
+              seeAllTo="/enquiries?tab=due"
+              empty="No follow-ups due. You're up to date."
+              items={d.followUps.map((e) => ({
+                id: e.id,
+                to: `/enquiries?open=${e.id}`,
+                name: e.customerName,
+                mobile: e.customerMobile,
+                line: [e.modelName, e.variantName, e.colour].filter(Boolean).join(" · "),
+                when: <DueLabel enquiry={e} />,
+              }))}
+            />
+          )}
+          {can("bookings") && (
+            <WorkList
+              title="Bike in stock to block"
+              icon={PackageCheck}
+              loading={loading}
+              seeAllTo="/bookings?tab=needs_vehicle"
+              empty="No waiting booking has a matching bike in stock."
+              items={d.canBlock.map((b) => ({
+                id: b.id,
+                to: `/bookings?open=${b.id}`,
+                name: b.customerName,
+                mobile: b.customerMobile,
+                line: `${b.modelName} · ${b.variantName} · ${b.colour}`,
+                when: <Note tone="accent">{plural(b.available, "matching bike")} in stock · booked {formatDate(b.bookedOn)}</Note>,
+              }))}
+            />
+          )}
+          {can("paperwork") && (
+            <WorkList
+              title="Paperwork"
+              icon={FileText}
+              loading={loading}
+              seeAllTo="/bookings?tab=paperwork"
+              empty="All paperwork is done."
+              items={d.paperwork.map((r) => ({
+                id: r.id,
+                to: `/bookings?sale=${r.id}`,
+                name: r.customerName,
+                mobile: r.customerMobile,
+                line: <>{r.modelName} · <Mono>{r.chassisNo}</Mono></>,
+                when: <Note tone="accent">{statusLabel("paperwork", r.paperworkStatus)} · retailed {formatDate(r.retailDate)}</Note>,
+              }))}
+            />
+          )}
+          {can("workshop") && (
+            <WorkList
+              title="Promised today"
+              icon={ClipboardCheck}
+              loading={loading}
+              seeAllTo="/workshop"
+              empty="No bike promised for today is waiting."
+              items={d.promisedToday.map((c) => jobItem(c, <Note tone={isLate(c) ? "danger" : "accent"}>{isLate(c) ? "Late: " : ""}{promisedText(c.promisedAt)}</Note>))}
+            />
+          )}
+          {can("workshop") && (
+            <WorkList
+              title="Ready for delivery"
+              icon={PackageCheck}
+              loading={loading}
+              seeAllTo="/workshop?tab=ready"
+              empty="No bike is waiting for its owner."
+              items={d.ready.map((c) => jobItem(c, <Note>Promised {promisedText(c.promisedAt)}</Note>))}
+            />
+          )}
+          {can("service_calls") && (
+            <WorkList
+              title="Services to call"
+              icon={Wrench}
+              loading={loading}
+              seeAllTo="/services?tab=to_call"
+              empty="No services to call about."
+              items={d.toCall.map((s) => ({
+                id: s.id,
+                to: `/services?open=${s.id}`,
+                name: `${s.customerName} · ${serviceLine(s)}`,
+                mobile: s.customerMobile,
+                line: <>{vehicleLine(s)} · <Mono>{s.registrationNo || s.chassisNo}</Mono></>,
+                when: <ServiceDueLabel service={s} />,
+              }))}
+            />
+          )}
+        </div>
+      </section>
 
-      <ThisMonth month={loading ? null : d.thisMonth} today={d.today} isAdmin={isAdmin} loading={loading} />
-
-      {isAdmin && <Analysis today={d.today} {...d.lists} loading={loading} />}
+      <ThisMonth month={loading ? null : d.thisMonth} today={d.today} loading={loading} />
 
       <StockInShowroom vehicles={d.lists.vehicles} loading={loading} />
-    </div>
+    </>
   );
 }

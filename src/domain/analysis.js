@@ -1,4 +1,5 @@
-// Counts behind the dashboard: stock in the showroom and the admin's charts. Plain functions, no React.
+// Counts behind the dashboards of Sale, Service and Backoffice. The Admin's come from the database (admin_dashboard()).
+// Plain functions, no React.
 // Every input is a list the app already loads (vehicles, enquiries, bookings, sales). Dates are "YYYY-MM-DD"
 // (timestamps are cut to their date). Counts only; no amounts.
 
@@ -9,8 +10,6 @@ const day = (d) => {
   const s = String(d);
   return s.length > 10 ? IST_DAY.format(new Date(s)) : s;
 };
-const MS_DAY = 86400000;
-const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / MS_DAY);
 
 /** "YYYY-MM" of the month n months before today's month. */
 function monthBack(today, n) {
@@ -19,13 +18,12 @@ function monthBack(today, n) {
   return d.toISOString().slice(0, 7);
 }
 
-/** The periods offered on the dashboard. from: first day included. */
+/** The periods offered for the Admin's charts, in months (admin_dashboard() in the database). */
 export const PERIODS = Object.freeze([
   { value: "1", label: "This month" },
   { value: "3", label: "Last 3 months" },
   { value: "6", label: "Last 6 months" },
 ]);
-export const periodStart = (today, months) => `${monthBack(today, Number(months) - 1)}-01`;
 const within = (d, from, today) => Boolean(d) && day(d) >= from && day(d) <= today;
 
 /**
@@ -50,128 +48,26 @@ export function stockByBrand(vehicles) {
     .sort((a, b) => byTotal(a, b) || a.brand.localeCompare(b.brand));
 }
 
-/** Sales (not counting bikes the customer returned) in each of the last 6 months, oldest first. */
-export function salesPerMonth(sales, today, months = 6) {
-  const keys = Array.from({ length: months }, (_, i) => monthBack(today, months - 1 - i));
-  const counts = Object.fromEntries(keys.map((k) => [k, 0]));
-  for (const s of sales) {
-    const k = day(s.retailDate).slice(0, 7);
-    if (s.status !== "returned" && k in counts) counts[k] += 1;
-  }
-  return keys.map((k) => ({ month: k, value: counts[k] }));
-}
-
-/**
- * Enquiries made in the period, and how far they got: booked (now booked, retailed, or booked then cancelled),
- * retailed, lost, still open.
- */
-export function enquiryFunnel(enquiries, from, today) {
-  const made = enquiries.filter((e) => within(e.createdAt, from, today));
-  const n = (statuses) => made.filter((e) => statuses.includes(e.status)).length;
-  return {
-    enquiries: made.length,
-    booked: n(["booked", "retailed", "cancelled"]),
-    retailed: n(["retailed"]),
-    lost: n(["lost"]),
-    open: n(["open"]),
-  };
-}
-
-/** Enquiries lost in the period, by reason, most first. */
-export function lostReasons(enquiries, from, today) {
-  const counts = new Map();
-  for (const e of enquiries) {
-    if (e.status !== "lost" || !within(e.closedAt ?? e.createdAt, from, today)) continue;
-    const r = e.lostReason || "Other";
-    counts.set(r, (counts.get(r) ?? 0) + 1);
-  }
-  return [...counts].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-}
-
-const activeSalesIn = (sales, from, today) => sales.filter((s) => s.status !== "returned" && within(s.retailDate, from, today));
-
-/** Models sold in the period, most first. The first `top` are named; the rest are one "Other models" row. */
-export function topModels(sales, from, today, top = 5) {
-  const counts = new Map();
-  for (const s of activeSalesIn(sales, from, today)) counts.set(s.modelName, (counts.get(s.modelName) ?? 0) + 1);
-  const rows = [...counts].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label));
-  if (rows.length <= top + 1) return rows;
-  const rest = rows.slice(top).reduce((sum, r) => sum + r.value, 0);
-  return [...rows.slice(0, top), { label: "Other models", value: rest, other: true }];
-}
-
-/** Cash and finance sales in the period, and finance sales by financier (most first). */
-export function paymentSplit(sales, from, today) {
-  const inPeriod = activeSalesIn(sales, from, today);
-  const finance = inPeriod.filter((s) => s.paymentMethod === "finance");
-  const byFinancier = new Map();
-  for (const s of finance) byFinancier.set(s.financierName || "Not named", (byFinancier.get(s.financierName || "Not named") ?? 0) + 1);
-  return {
-    cash: inPeriod.length - finance.length,
-    finance: finance.length,
-    financiers: [...byFinancier].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)),
-  };
-}
-
-/**
- * Paperwork of the sales made in the period: how many wait for insurance, for registration, or are complete,
- * and for the waiting ones, the longest wait in days since the retail.
- */
-export function afterRetail(sales, from, today) {
-  const rows = { insurance_pending: { count: 0, oldest: 0 }, registration_pending: { count: 0, oldest: 0 }, complete: { count: 0, oldest: 0 } };
-  for (const s of activeSalesIn(sales, from, today)) {
-    const r = rows[s.paperworkStatus];
-    if (!r) continue;
-    r.count += 1;
-    if (s.paperworkStatus !== "complete") r.oldest = Math.max(r.oldest, daysBetween(day(s.retailDate), today));
-  }
-  return rows;
-}
-
-/** Bikes in the showroom by days since they arrived. */
-export const STOCK_AGE_BANDS = Object.freeze([
-  { label: "0–30 days", max: 30 },
-  { label: "31–60 days", max: 60 },
-  { label: "61–90 days", max: 90 },
-  { label: "Over 90 days", max: Infinity },
-]);
-export function stockAge(vehicles, today) {
-  const counts = STOCK_AGE_BANDS.map((b) => ({ label: b.label, value: 0 }));
-  for (const v of vehicles) {
-    if ((v.status !== "in_stock" && v.status !== "blocked") || !v.receivedOn) continue;
-    const age = daysBetween(day(v.receivedOn), today);
-    counts[STOCK_AGE_BANDS.findIndex((b) => age <= b.max)].value += 1;
-  }
-  return counts;
-}
-
 /** Share of a total as a whole percent ("0%" when the total is 0). */
 export const percent = (value, total) => `${total ? Math.round((value / total) * 100) : 0}%`;
-
-/** The first day monthToDate() looks at. */
-export const previousMonthStart = (today) => `${monthBack(today, 1)}-01`;
 
 /**
  * This month so far, next to the same days of last month (1st to today's day, cut to last month's length),
  * so a comparison partway through the month is fair. Bikes returned by the customer are not counted as retailed.
- * partsSold: counter sales less returns, plus the parts on delivered job cards; labour is not in it.
  * Returns { current, previous, previousMonth: "YYYY-MM", previousTo: "YYYY-MM-DD" }; each has enquiries,
- * bookings, retailed, servicesDone, jobsDelivered and partsSold (rupees).
+ * bookings, retailed and servicesDone.
  */
-export function monthToDate({ enquiries, bookings, sales, services, jobs = [], partBills = [], partReturns = [] }, today) {
+export function monthToDate({ enquiries, bookings, sales, services }, today) {
   const from = `${today.slice(0, 7)}-01`;
   const previousMonth = monthBack(today, 1);
   const [y, m] = previousMonth.split("-").map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const previousTo = `${previousMonth}-${String(Math.min(Number(today.slice(8, 10)), lastDay)).padStart(2, "0")}`;
-  const sum = (rows, date, amount, a, b) => rows.reduce((t, r) => t + (within(r[date], a, b) ? r[amount] : 0), 0);
   const counts = (a, b) => ({
     enquiries: enquiries.filter((e) => within(e.createdAt, a, b)).length,
     bookings: bookings.filter((x) => within(x.bookedOn, a, b)).length,
     retailed: sales.filter((s) => s.status !== "returned" && within(s.retailDate, a, b)).length,
     servicesDone: services.filter((s) => s.outcome === "done" && within(s.doneOn, a, b)).length,
-    jobsDelivered: jobs.filter((j) => within(j.deliveredOn, a, b)).length,
-    partsSold: sum(partBills, "soldOn", "total", a, b) - sum(partReturns, "returnedOn", "total", a, b) + sum(jobs, "deliveredOn", "partsTotal", a, b),
   });
   return { current: counts(from, today), previous: counts(`${previousMonth}-01`, previousTo), previousMonth, previousTo };
 }

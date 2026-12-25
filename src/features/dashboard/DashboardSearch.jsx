@@ -6,16 +6,23 @@ import { SearchInput } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Mono, Text } from "@/components/ui/typography";
 import { formatMobile } from "@/lib/utils";
+import { useDashboardSearch } from "./queries";
 import { search, SEARCH_MIN, normalise } from "@/domain/search";
 
 const bikeName = (v, s) =>
   v ? [v.manufacturerName, v.modelName, v.variantName].filter(Boolean).join(" ") + (v.colour ? ` · ${v.colour}` : "") : s?.modelName ?? "";
 
-/** Find a customer by mobile, or a bike by registration or (part of its) chassis number. */
-export function DashboardSearch({ customers, vehicles, sales, loading }) {
+/**
+ * Find a customer by mobile, or a bike by registration or (part of its) chassis number.
+ * lists: { customers, vehicles, sales } the page has already loaded. Without them the database is asked (the Admin's dashboard).
+ */
+export function DashboardSearch({ lists = null, loading: listsLoading = false }) {
   const [query, setQuery] = React.useState("");
   const deferred = React.useDeferredValue(query);
-  const result = React.useMemo(() => search(deferred, { customers, vehicles, sales }), [deferred, customers, vehicles, sales]);
+  const local = React.useMemo(() => (lists ? search(deferred, lists) : null), [deferred, lists]);
+  const remote = useDashboardSearch(query, !lists);
+  const result = local ?? remote.result;
+  const loading = lists ? listsLoading : remote.loading;
   const typed = normalise(query).length;
   const none = !result.tooShort && result.customers.length === 0 && result.bikes.length === 0;
 
@@ -38,7 +45,9 @@ export function DashboardSearch({ customers, vehicles, sales, loading }) {
         {!result.tooShort && (
           <Card>
             <CardContent className="flex flex-col gap-3 py-3">
-              {loading ? (
+              {!lists && remote.error ? (
+                <Text variant="small" className="text-destructive">{remote.error.message}</Text>
+              ) : loading ? (
                 <Text variant="small" tone="muted">Loading…</Text>
               ) : none ? (
                 <Text variant="small" tone="muted">Nothing matches "{query.trim()}". Check the number, or try more characters.</Text>

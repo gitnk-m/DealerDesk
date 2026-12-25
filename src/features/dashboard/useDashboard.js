@@ -6,11 +6,10 @@ import { useRetails } from "@/features/retail/queries";
 import { useServices, callState, callDate } from "@/features/services/queries";
 import { useOpenBalances } from "@/features/accounts/queries";
 import { useParts } from "@/features/parts/queries";
-import { usePartBills, usePartReturns } from "@/features/parts-sales/queries";
-import { useActiveJobCards, useClosedJobCards } from "@/features/workshop/queries";
-import { useAuth } from "@/app/auth";
+import { usePartBills } from "@/features/parts-sales/queries";
+import { useActiveJobCards } from "@/features/workshop/queries";
 import { useCan } from "@/app/use-can";
-import { monthToDate, previousMonthStart } from "@/domain/analysis";
+import { monthToDate } from "@/domain/analysis";
 import { canWork, isLate } from "@/domain/jobCards";
 import { needsReorder } from "@/domain/parts";
 import { toISODate } from "@/lib/dates";
@@ -18,7 +17,7 @@ import { toISODate } from "@/lib/dates";
 const PAPERWORK_ORDER = { insurance_pending: 0, registration_pending: 1 };
 
 /**
- * Everything the dashboard shows, worked out from the lists the app already loads.
+ * Everything the dashboard of Sale, Service and Backoffice shows, worked out from the lists the app already loads.
  * Lists the login may not see (src/domain/access.js) are never loaded and stay empty.
  */
 export function useDashboard() {
@@ -29,17 +28,12 @@ export function useDashboard() {
   const services = useServices();
   const customers = useCustomers(); // for the search only
   const balances = useOpenBalances();
-  // Workshop and parts. Only the Admin sees the month's figures, so only the Admin loads both months.
   const { can } = useCan();
-  const isAdmin = useAuth().profile.role === "admin";
   const now = todayISO();
-  const months = { from: previousMonthStart(now), to: now };
   const jobs = useActiveJobCards(can("workshop_view"));
   const parts = useParts(can("parts_view"));
-  const bills = usePartBills(isAdmin ? months : { from: now, to: now }, can("parts_sales_view"));
-  const returns = usePartReturns(months, isAdmin && can("parts_sales_view"));
-  const delivered = useClosedJobCards({ status: "delivered", ...months }, isAdmin && can("workshop_view"));
-  const queries = [enquiries, bookings, vehicles, sales, services, customers, balances, jobs, parts, bills, returns, delivered];
+  const bills = usePartBills({ from: now, to: now }, can("parts_sales_view"));
+  const queries = [enquiries, bookings, vehicles, sales, services, customers, balances, jobs, parts, bills];
   const isLoading = queries.some((q) => q.isLoading);
   const failed = queries.find((q) => q.isError);
 
@@ -67,16 +61,16 @@ export function useDashboard() {
 
     const inWorkshop = jobs.data ?? []; // promised first on top
     const low = (parts.data ?? []).filter(needsReorder);
-    const soldToday = (bills.data ?? []).filter((b) => b.soldOn === today);
+    const soldToday = bills.data ?? [];
 
     const thisMonth = monthToDate(
-      { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], services: services.data ?? [], jobs: delivered.data ?? [], partBills: bills.data ?? [], partReturns: returns.data ?? [] },
+      { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], services: services.data ?? [] },
       today
     );
 
     return {
       today,
-      lists: { enquiries: enq, bookings: bookings.data ?? [], sales: sales.data ?? [], vehicles: stock },
+      lists: { sales: sales.data ?? [], vehicles: stock },
       customers: customers.data ?? [],
       followUps,
       followUpsOverdue: followUps.filter((e) => dueState(e, today) === "overdue").length,
@@ -97,7 +91,7 @@ export function useDashboard() {
       partsOut: low.filter((p) => p.stock <= 0).length,
       soldToday: { count: soldToday.length, amount: soldToday.reduce((t, b) => t + b.total, 0) },
     };
-  }, [enquiries.data, bookings.data, vehicles.data, sales.data, services.data, customers.data, balances.data, jobs.data, parts.data, bills.data, returns.data, delivered.data]);
+  }, [enquiries.data, bookings.data, vehicles.data, sales.data, services.data, customers.data, balances.data, jobs.data, parts.data, bills.data]);
 
   return { ...result, isLoading, error: failed?.error ?? null, refetch: () => queries.filter((q) => q.isError).forEach((q) => q.refetch()) };
 }

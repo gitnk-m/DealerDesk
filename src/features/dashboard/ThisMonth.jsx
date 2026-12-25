@@ -18,6 +18,7 @@ const STATS = [
 export function ThisMonth({ month, today, isAdmin, loading }) {
   const { can } = useCan();
   const stats = STATS.filter((s) => can(s.action) && (isAdmin || !s.adminOnly));
+  const slim = stats.length > 4; // the Admin's six: one row, without icons
   const prev = month ? parseISO(`${month.previousMonth}-01`) : null;
   const prevShort = prev ? format(prev, "MMM") : "";
   return (
@@ -34,20 +35,22 @@ export function ThisMonth({ month, today, isAdmin, loading }) {
           </span>
         )}
       </div>
-      <ul className={cn("relative grid grid-cols-2 gap-2.5 lg:gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2", stats.length > 4 ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+      <ul className={cn("relative grid grid-cols-2 gap-2.5 lg:gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2", slim ? "sm:grid-cols-3 xl:grid-cols-6" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
         {stats.map(({ key, label, money, icon: Icon, colour }) => {
           const now = month?.current[key] ?? 0;
           const diff = now - (month?.previous[key] ?? 0);
           return (
-            <li key={key} className="flex min-w-0 items-center gap-2.5 rounded-lg border border-white/12 bg-white/8 px-2.5 py-3 sm:gap-3 sm:px-3.5">
-              <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg sm:size-9" style={{ background: colour }}>
-                <Icon className="size-4 text-white sm:size-5" />
-              </span>
+            <li key={key} className={cn("flex min-w-0 items-center gap-2.5 rounded-lg border border-white/12 bg-white/8 sm:gap-3 sm:px-3.5", slim ? "px-3 py-2.5" : "px-2.5 py-3")}>
+              {!slim && (
+                <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg sm:size-9" style={{ background: colour }}>
+                  <Icon className="size-4 text-white sm:size-5" />
+                </span>
+              )}
               <span className="flex min-w-0 flex-col">
                 {loading ? (
                   <Skeleton className="h-6 w-10 bg-white/15" />
                 ) : (
-                  <span className={cn("font-display leading-6 font-bold tabular-nums", money ? "text-lg sm:text-2xl" : "text-2xl")}>{money ? formatINR(now) : now}</span>
+                  <span className={cn("font-display leading-6 font-bold tabular-nums", slim ? "text-xl" : "text-2xl")}>{money ? formatINR(now) : now}</span>
                 )}
                 <span className="mt-0.5 text-xs leading-4 text-[#c9d3e0]">{label}</span>
                 {!loading && month && (

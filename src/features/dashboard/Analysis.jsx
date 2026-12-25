@@ -1,226 +1,180 @@
-import * as React from "react";
 import { format, parseISO } from "date-fns";
 import { Link } from "react-router-dom";
-import { Check, Clock } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { SimpleSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Heading, Text } from "@/components/ui/typography";
-import { BarList } from "@/components/charts/BarList";
 import { ColumnChart } from "@/components/charts/ColumnChart";
 import { FunnelChart } from "@/components/charts/FunnelChart";
 import { DonutChart } from "@/components/charts/DonutChart";
-import { GaugeChart } from "@/components/charts/GaugeChart";
-import { SplitBar } from "@/components/charts/SplitBar";
+import { StackedBars } from "@/components/charts/StackedBars";
 import { Legend } from "@/components/charts/Legend";
-import {
-  PERIODS, periodStart, salesPerMonth, enquiryFunnel, lostReasons, topModels, paymentSplit, afterRetail, stockAge, percent,
-} from "@/domain/analysis";
+import { PERIODS, percent } from "@/domain/analysis";
+import { JOB_TYPES } from "@/domain/jobCards";
 import { LOST_REASONS } from "@/features/enquiries/queries";
+import { formatINR } from "@/lib/utils";
 
 // Chart colours (src/index.css). Categories keep the same colour whatever is filtered or sorted.
 const C = { blue: "var(--chart-3)", orange: "var(--chart-2)", aqua: "var(--chart-aqua)", amber: "var(--chart-amber)", grey: "var(--chart-5)" };
 const REASON_COLOURS = Object.fromEntries(LOST_REASONS.map((r, i) => [r, [C.blue, C.orange, C.aqua, C.amber, C.grey][i] ?? C.grey]));
-const AGE_COLOURS = ["var(--chart-orange-1)", "var(--chart-orange-2)", "var(--chart-orange-3)", "var(--chart-orange-4)"];
-const tint = (colour, pct = 16) => `color-mix(in oklab, ${colour} ${pct}%, transparent)`;
+const FINANCIER_COLOURS = [C.orange, C.aqua, C.amber];
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const total = (rows) => rows.reduce((t, r) => t + r.value, 0);
 
-function ChartCard({ title, description, aside, className, children }) {
+function ChartCard({ title, description, className, children }) {
   return (
     <Card className={className}>
       <CardHeader>
         <div className="min-w-0">
           <CardTitle>{title}</CardTitle>
-          {description && <CardDescription>{description}</CardDescription>}
+          <CardDescription>{description}</CardDescription>
         </div>
-        {aside}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>
   );
 }
-
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const Big = ({ children }) => <span className="font-display text-[17px] font-bold text-foreground">{children}</span>;
 const Empty = ({ children }) => <p className="py-3 text-[13px] text-muted-foreground">{children}</p>;
 
-/** Paperwork after retail: a split bar and one tile per state. */
-function AfterRetail({ paper }) {
-  const states = [
-    { key: "insurance_pending", label: "Insurance pending", colour: C.amber, icon: Clock },
-    { key: "registration_pending", label: "Registration pending", colour: C.blue, icon: Clock },
-    { key: "complete", label: "Complete", colour: C.aqua, icon: Check },
+/** Cash, the three financiers with the most bikes, and the others together. */
+function paidParts(paid) {
+  const [cash, financiers] = [paid.filter((p) => p.label === "Cash"), paid.filter((p) => p.label !== "Cash")];
+  const top = financiers.slice(0, financiers.length > 4 ? 3 : 4);
+  const rest = total(financiers.slice(top.length));
+  return [
+    ...cash.map((p) => ({ ...p, color: C.blue })),
+    ...top.map((p, i) => ({ ...p, color: FINANCIER_COLOURS[i] ?? C.grey })),
+    ...(rest ? [{ label: "Other financiers", value: rest, color: C.grey }] : []),
   ];
-  const total = states.reduce((s, x) => s + paper[x.key].count, 0);
-  if (!total) return <Empty>No sales in this period.</Empty>;
-  return (
-    <div className="flex flex-col gap-3">
-      <SplitBar parts={states.map((x) => ({ label: x.label, value: paper[x.key].count, color: x.colour }))} />
-      <div className="grid grid-cols-3 gap-2">
-        {states.map(({ key, label, colour, icon: Icon }) => {
-          const p = paper[key];
-          const tile = (
-            <>
-              <span className="flex items-start gap-1.5 text-xs font-semibold text-foreground">
-                <Icon aria-hidden="true" className="mt-px size-3.5 shrink-0" style={{ color: colour }} />
-                {label}
-              </span>
-              <span className="font-display text-2xl leading-8 font-bold tabular-nums">{p.count}</span>
-              <span className="text-xs text-muted-foreground">
-                {key === "complete" ? `${percent(p.count, total)} of sales` : p.count ? `oldest ${count(p.oldest, "day", "days")}` : "none waiting"}
-              </span>
-            </>
-          );
-          const cls = "flex flex-col gap-0.5 rounded-lg p-2.5 sm:p-3";
-          return key === "complete" ? (
-            <div key={key} className={cls} style={{ background: tint(colour) }}>{tile}</div>
-          ) : (
-            <Link key={key} to="/bookings?tab=paperwork" className={`${cls} hover:ring-2 hover:ring-border focus-visible:outline-2 focus-visible:outline-ring`} style={{ background: tint(colour) }}>
-              {tile}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
-  );
 }
 
-/** Admin only: charts on sales, enquiries, paperwork and stock. Counts only. */
-export function Analysis({ today, enquiries, sales, vehicles, loading }) {
-  const [period, setPeriod] = React.useState("1");
-  const from = periodStart(today, period);
-  const periodLabel = PERIODS.find((p) => p.value === period).label.toLowerCase();
-
-  const a = React.useMemo(() => ({
-    months: salesPerMonth(sales, today),
-    funnel: enquiryFunnel(enquiries, from, today),
-    lost: lostReasons(enquiries, from, today),
-    models: topModels(sales, from, today),
-    pay: paymentSplit(sales, from, today),
-    paper: afterRetail(sales, from, today),
-    age: stockAge(vehicles, today),
-  }), [enquiries, sales, vehicles, from, today]);
-
-  const f = a.funnel;
-  const lostTotal = a.lost.reduce((s, r) => s + r.value, 0);
-  const slow = a.age[a.age.length - 1].value;
-  const thisMonth = today.slice(0, 7);
-
+/** Admin only: charts on sales, the workshop, enquiries, stock and paperwork. d: from useAdminDashboard(); totals only. */
+export function Analysis({ d, months, onMonths }) {
+  const period = months === "1" ? "this month" : `in the last ${months} months`;
   return (
-    <section aria-labelledby="analysis" className="flex flex-col gap-3">
+    <section aria-labelledby="analysis" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Heading level={2} id="analysis">Analysis</Heading>
-        <SimpleSelect aria-label="Period" className="w-auto min-w-44" value={period} onValueChange={setPeriod} options={PERIODS} />
+        <SimpleSelect aria-label="Period" className="w-auto min-w-44" value={months} onValueChange={onMonths} options={PERIODS} />
       </div>
-      {loading ? (
+      {d ? <Charts d={d} period={period} /> : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-56 w-full rounded-lg" />)}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
-          <ChartCard title="Sales per month" description="Bikes retailed in the last 6 months.">
-            <ColumnChart
-              label="Sales per month"
-              items={a.months.map((m) => {
-                const d = parseISO(`${m.month}-01`);
-                const now = m.month === thisMonth;
-                return {
-                  key: m.month, label: format(d, "MMM"), value: m.value, strong: now,
-                  color: now ? C.orange : C.blue,
-                  title: `${format(d, "MMMM yyyy")}: ${m.value} sold${now ? " so far" : ""}`,
-                };
-              })}
-            />
-            <Legend className="mt-3" items={[{ label: "Earlier months", color: C.blue }, { label: "This month so far", color: C.orange }]} />
-          </ChartCard>
-
-          <ChartCard title="Enquiry funnel" description={`Enquiries made ${periodLabel}, and how far they got.`}>
-            {f.enquiries ? (
-              <>
-                <FunnelChart
-                  label="Enquiry funnel"
-                  steps={[
-                    { label: "Enquiries", value: f.enquiries, share: "100%" },
-                    { label: "Booked", value: f.booked, share: percent(f.booked, f.enquiries), note: "booked" },
-                    { label: "Retailed", value: f.retailed, share: percent(f.retailed, f.enquiries), note: "bought" },
-                  ]}
-                />
-                <Text variant="small" tone="muted" className="mt-3">{f.lost} lost · {f.open} still open</Text>
-              </>
-            ) : <Empty>No enquiries in this period.</Empty>}
-          </ChartCard>
-
-          <ChartCard title="Why enquiries were lost" description={`Enquiries closed as lost ${periodLabel}.`}>
-            {lostTotal ? (
-              <DonutChart
-                label="Why enquiries were lost"
-                centre={lostTotal}
-                centreLabel="lost"
-                items={a.lost.map((r) => ({ ...r, color: REASON_COLOURS[r.label] ?? C.grey }))}
-              />
-            ) : <Empty>No enquiries lost in this period.</Empty>}
-          </ChartCard>
-
-          <ChartCard title="After retail status" description={`Paperwork of bikes retailed ${periodLabel}.`}>
-            <AfterRetail paper={a.paper} />
-          </ChartCard>
-
-          <ChartCard title="Top models sold" description={`Bikes retailed ${periodLabel}, by model.`}>
-            <BarList ranked label="Top models sold" empty="No sales in this period." items={a.models.map((m) => ({ ...m, muted: m.other }))} />
-          </ChartCard>
-
-          <ChartCard title="Cash and finance" description={`How customers paid for bikes retailed ${periodLabel}.`}>
-            {a.pay.cash + a.pay.finance ? (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center gap-5">
-                  <GaugeChart
-                    label="Cash and finance"
-                    caption="on finance"
-                    parts={[{ label: "Cash", value: a.pay.cash, color: C.blue }, { label: "Finance", value: a.pay.finance, color: C.orange }]}
-                  />
-                  <Legend
-                    className="flex-col text-sm"
-                    items={[
-                      { label: "Cash", color: C.blue, value: a.pay.cash, note: percent(a.pay.cash, a.pay.cash + a.pay.finance) },
-                      { label: "Finance", color: C.orange, value: a.pay.finance, note: percent(a.pay.finance, a.pay.cash + a.pay.finance) },
-                    ]}
-                  />
-                </div>
-                {a.pay.financiers.length > 0 && (
-                  <ul className="flex flex-wrap gap-2" aria-label="Finance by financier">
-                    {a.pay.financiers.map((x) => (
-                      <li key={x.label} className="rounded-full border px-3 py-1 text-[13px]">
-                        {x.label} <span className="ml-1 font-semibold tabular-nums">{x.value}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ) : <Empty>No sales in this period.</Empty>}
-          </ChartCard>
-
-          <ChartCard
-            title="Stock age"
-            description="Bikes in the showroom now, by days since they arrived."
-            className="lg:col-span-2"
-            aside={slow > 0 && (
-              <Link to="/stock?tab=showroom" className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-brand-orange-deep hover:underline" style={{ background: tint(C.orange, 14) }}>
-                {slow} slow moving
-              </Link>
-            )}
-          >
-            {a.age.some((b) => b.value) ? (
-              <ColumnChart
-                label="Stock age"
-                grid={false}
-                height={120}
-                items={a.age.map((b, i) => ({
-                  key: b.label, label: b.label, value: b.value, color: AGE_COLOURS[i], strong: i === a.age.length - 1,
-                  title: `${b.label}: ${count(b.value, "bike", "bikes")}`,
-                }))}
-              />
-            ) : <Empty>No bikes in the showroom.</Empty>}
-          </ChartCard>
-        </div>
       )}
     </section>
+  );
+}
+
+function Charts({ d, period }) {
+  const f = d.funnel;
+  const income = (d.income ?? []).map((i) => ({ ...i, name: i.type === "counter" ? "Counter sales" : JOB_TYPES[i.type] }));
+  const incomeTotal = income.reduce((t, i) => t + i.parts + i.labour, 0);
+  const bikes = d.brands.reduce((t, b) => t + b.inStock + b.booked, 0);
+  const paid = paidParts(d.paid);
+  const retailed = total(d.paid);
+  const onFinance = retailed - total(d.paid.filter((p) => p.label === "Cash"));
+  const lost = total(d.lost);
+  const paper = [
+    { label: "For insurance", value: d.paperwork.insurance, color: C.amber },
+    { label: "For registration", value: d.paperwork.registration, color: C.blue },
+    { label: "Complete", value: d.paperwork.complete, color: C.aqua },
+  ];
+  const series = [{ label: "Bikes retailed", color: C.orange }, ...(d.shop ? [{ label: "Job cards delivered", color: C.blue }] : [])];
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        <ChartCard title={d.shop ? "Sales and workshop per month" : "Sales per month"} description="The last 6 months.">
+          <ColumnChart
+            label="Per month"
+            items={d.months.map((m, n) => {
+              const day = parseISO(`${m.month}-01`);
+              const now = n === d.months.length - 1;
+              return {
+                key: m.month, label: format(day, "MMM"), strong: now,
+                values: [{ ...series[0], value: m.retailed }, ...(d.shop ? [{ ...series[1], value: m.jobs }] : [])],
+                title: `${format(day, "MMMM yyyy")}: ${count(m.retailed, "bike")} retailed${d.shop ? `, ${count(m.jobs, "job card")} delivered` : ""}${now ? " so far" : ""}`,
+              };
+            })}
+          />
+          {series.length > 1 && <Legend className="mt-3" items={series} />}
+        </ChartCard>
+
+        <ChartCard title="Enquiry funnel" description={`Enquiries made ${period}, and how far they got.`}>
+          {f.enquiries ? (
+            <>
+              <FunnelChart
+                label="Enquiry funnel"
+                steps={[
+                  { label: "Enquiries", value: f.enquiries, share: "100%" },
+                  { label: "Booked", value: f.booked, share: percent(f.booked, f.enquiries), note: "booked" },
+                  { label: "Retailed", value: f.retailed, share: percent(f.retailed, f.enquiries), note: "bought" },
+                ]}
+              />
+              <Text variant="small" tone="muted" className="mt-3">{f.lost} lost · {f.open} still open</Text>
+            </>
+          ) : <Empty>No enquiries in this period.</Empty>}
+        </ChartCard>
+
+        {d.shop && (
+          <ChartCard title="Workshop and parts income" description={<><Big>{formatINR(incomeTotal)}</Big> {period}, by type of job.</>}>
+            {income.length ? (
+              <>
+                <StackedBars
+                  label="Workshop and parts income"
+                  items={income.map((i) => ({
+                    label: i.name, total: formatINR(i.parts + i.labour),
+                    parts: [{ label: "Parts", value: i.parts, color: C.blue }, { label: "Labour", value: i.labour, color: C.orange }],
+                    title: `${i.name}: parts ${formatINR(i.parts)}${i.type === "counter" ? ", less returns" : `, labour ${formatINR(i.labour)}`}`,
+                  }))}
+                />
+                <Legend className="mt-3" items={[{ label: "Parts", color: C.blue }, { label: "Labour", color: C.orange }]} />
+              </>
+            ) : <Empty>No income in this period.</Empty>}
+          </ChartCard>
+        )}
+
+        <ChartCard
+          title="Stock in showroom"
+          className={d.shop ? undefined : "lg:col-span-2"}
+          description={<><Big>{count(bikes, "bike")}</Big> here now. Under each brand: {d.shop ? "sold and job cards" : "sold"} {period}.</>}
+        >
+          {d.brands.length ? (
+            <>
+              <StackedBars
+                label="Stock in showroom"
+                items={d.brands.map((b) => ({
+                  label: b.brand, total: b.inStock + b.booked, to: `/stock?${new URLSearchParams({ tab: "showroom", brand: b.brand })}`,
+                  parts: [{ label: "In stock", value: b.inStock, color: C.blue }, { label: "Booked", value: b.booked, color: C.amber }],
+                  note: `${b.sold} sold${d.shop ? ` · ${count(b.jobs, "job card")}` : ""}`,
+                  title: `${b.brand}: ${b.inStock} in stock, ${b.booked} booked`,
+                }))}
+              />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <Legend items={[{ label: "In stock", color: C.blue }, { label: "Booked", color: C.amber }]} />
+                {d.over90Days > 0 && (
+                  <Link to="/stock?tab=showroom" className="rounded-full bg-brand-orange/14 px-2.5 py-1 text-xs font-semibold text-brand-orange-deep hover:underline">
+                    {count(d.over90Days, "bike")} here over 90 days
+                  </Link>
+                )}
+              </div>
+            </>
+          ) : <Empty>No bikes in the showroom.</Empty>}
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
+        <ChartCard title="How customers paid" description={`Bikes retailed ${period}.`}>
+          {retailed ? <DonutChart label="How customers paid" centre={percent(onFinance, retailed)} centreLabel="on finance" items={paid} /> : <Empty>No sales in this period.</Empty>}
+        </ChartCard>
+        <ChartCard title="Paperwork" description={`Bikes retailed ${period}.`}>
+          {total(paper) ? <DonutChart label="Paperwork" centre={total(paper)} centreLabel={total(paper) === 1 ? "bike" : "bikes"} items={paper} /> : <Empty>No sales in this period.</Empty>}
+        </ChartCard>
+        <ChartCard title="Lost enquiries" description={`Closed as lost ${period}.`}>
+          {lost ? <DonutChart label="Lost enquiries" centre={lost} centreLabel="lost" items={d.lost.map((r) => ({ ...r, color: REASON_COLOURS[r.label] ?? C.grey }))} /> : <Empty>No enquiries lost in this period.</Empty>}
+        </ChartCard>
+      </div>
+    </>
   );
 }

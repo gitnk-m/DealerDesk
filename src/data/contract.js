@@ -244,6 +244,8 @@
  * @property {Object} me
  * @property {(userId: string) => Promise<Me>} me.get
  * @property {Object} dealers
+ * @property {(months: 1|3|6) => Promise<Object>} dashboard.admin        Admin only; totals, never lists
+ * @property {(text: string) => Promise<{customers: Object[], bikes: Object[], more: boolean}>} dashboard.search   from 6 letters or digits
  * @property {() => Promise<DealerRecord[]>} dealers.list                 Master only
  * @property {(id: string) => Promise<DealerRecord|null>} dealers.get
  * @property {(input: DealerInput) => Promise<DealerRecord>} dealers.create        Master only

@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, is built and waiting for the owner to check (25/12/2026).** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, is built and waiting for the owner to check (25/12/2026). The Admin's dashboard has been redesigned after it, also waiting for the owner to check.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -308,3 +308,25 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.5 and 3.
 - A login that is already open follows the switch the next time its page is loaded. The database refuses it at once.
 - The switch is written to the activity log as Settings, where the dealer's Admin sees it too.
 - Master still reads a dealer's workshop and parts records while they are switched off.
+
+## The Admin's dashboard (approved and built 25/12/2026)
+
+Asked by the owner after step 7: include the workshop in the charts, show totals only, and take less space. A first idea with tables was turned down; cards and charts were chosen, without refunds.
+
+**What the Admin sees**
+
+- **Sales and accounts:** Follow-ups due, Bookings waiting, Paperwork pending, Balance due. **Service and parts:** Services to call, In workshop, Ready, Low stock, Parts sales. Refund pending is only in Accounts.
+- **This month:** the six figures in one row.
+- **Charts:** Sales and workshop per month, Enquiry funnel, Workshop and parts income (parts and labour by type of job, and counter sales less returns), Stock in showroom by brand with bikes sold and job cards, and three rings: How customers paid, Paperwork, Lost enquiries.
+- Single models are no longer on it; Vehicle stock has them.
+
+**Rules**
+1. The period applies to the charts, except the six-month one. Stock counts are always today's.
+2. Bikes sold elsewhere count in the job card totals, but under no brand.
+3. While Master has Workshop and parts switched off, its cards and charts are gone and Services to call moves to the first group.
+4. Sale, Service and Backoffice keep their dashboards.
+
+**How it works**
+
+- `admin_dashboard()` counts everything in the database and sends only totals. `dashboard_search()` answers the search box, from 6 letters or digits. Both are in `20261225000800_admin_dashboard.sql`, tested in `22_admin_dashboard.test.sql`.
+- The three financiers with the most bikes are named when there are more than four; the rest are "Other financiers".
