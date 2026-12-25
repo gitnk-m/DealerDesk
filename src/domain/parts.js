@@ -18,6 +18,8 @@ export const MOVEMENTS = Object.freeze({
   vendor_return: "Returned to vendor",
   sold: "Sold",
   sale_return: "Returned by customer",
+  job_used: "Used in the workshop",
+  job_back: "Taken off a job card",
 });
 export const ADJUST_KINDS = Object.freeze(["count", "damaged", "lost", "vendor_return"]);
 

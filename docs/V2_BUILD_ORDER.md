@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5 approved and built (25/12/2026): the owner installs its database file, then tries it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -178,7 +178,7 @@ Built before step 5. This replaces "Service can only add, while receiving" in st
 - Prices on bills and job cards still can't be changed for one customer.
 - Editing a part's other details and hiding it stay with Admin and Backoffice.
 
-## Step 5 in detail (proposed 25/12/2026, not yet approved)
+## Step 5 in detail (approved 25/12/2026)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8, 13, 16 and 19. Closing the scheduled service, the "came in" shortcut and the bike's service history on other screens are step 6.
 
@@ -216,3 +216,12 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8
 6. When the Admin reopens a delivered job card, it goes back to Ready and is delivered again with the same bill number.
 7. An outside bike's chassis number can be 6 to 20 letters and digits, as older bikes have shorter ones than 17.
 8. If a bike has a new owner, the desk chooses another customer at check-in. The original sale stays as it was.
+
+**Small additions while building**
+
+- A **Cancelled** tab next to Delivered, with the reason, so a cancelled job card can still be looked up.
+- Reopening a delivered job card asks for a reason, like cancelling. It is kept in the activity log.
+- The job card shows the bike's earlier visits (date, type and kilometres).
+- **Copy bill** on a delivered job card copies the bill as text for WhatsApp.
+- A reopened job card can't be cancelled, because it already has a bill number.
+- Demo data has eight sample job cards and two outside bikes. It only loads for a dealer with no data, so the test dealer does not get them.

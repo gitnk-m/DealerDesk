@@ -13,6 +13,7 @@ import VendorsPage from "@/features/vendors/VendorsPage";
 import FinanciersPage from "@/features/financiers/FinanciersPage";
 import AccountsPage from "@/features/accounts/AccountsPage";
 import PartsPage from "@/features/parts/PartsPage";
+import WorkshopPage from "@/features/workshop/WorkshopPage";
 import PartsSalesPage from "@/features/parts-sales/PartsSalesPage";
 import LoginsPage from "@/features/users/LoginsPage";
 import StockPage from "@/features/stock/StockPage";
@@ -49,6 +50,9 @@ export default function App() {
               </Route>
               <Route element={<RequireCan action="service_calls" />}>
                 <Route path="services" element={<ServicesPage />} />
+              </Route>
+              <Route element={<RequireCan action="workshop_view" />}>
+                <Route path="workshop" element={<WorkshopPage />} />
               </Route>
               <Route element={<RequireCan action="parts_view" />}>
                 <Route path="parts" element={<PartsPage />} />

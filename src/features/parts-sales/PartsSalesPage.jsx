@@ -158,7 +158,7 @@ export default function PartsSalesPage() {
       <NewSaleDialog open={dialog?.type === "sale"} onOpenChange={close} onSaved={setOpenId} />
       <ReturnDialog open={dialog?.type === "return"} onOpenChange={close} bill={shown?.bill} />
       <NumberingDialog
-        open={dialog?.type === "numbers"} onOpenChange={close} manual={manual} noun="bill" per="sale"
+        open={dialog?.type === "numbers"} onOpenChange={close} manual={manual} noun="bill" per="bill" note="Workshop and parts bills share one series."
         save={(on) => change.mutateAsync((d) => d.setManualNumbers(on))} saving={change.isPending}
       />
     </div>

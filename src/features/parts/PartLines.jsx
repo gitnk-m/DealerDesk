@@ -2,6 +2,7 @@ import * as React from "react";
 import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
 import { MoneyInput, SearchInput } from "@/components/ui/input";
 import { Text } from "@/components/ui/typography";
 import { formatQty, parsePrice, parseQty, searchParts } from "@/domain/parts";
@@ -145,11 +146,12 @@ PartSearch.displayName = "PartSearch";
 
 /**
  * The rows. `amountOf(row)` adds price and amount columns; `editPrice` adds a box to correct the selling price.
+ * `warranty` adds a tick to each row that makes it free (lines.setWarranty).
  * Enter goes from the quantity to the price (when it can be typed) and then back to the search box.
  */
-export function PartLineList({ lines, searchRef, amountOf, editPrice = false, emptyText }) {
+export function PartLineList({ lines, searchRef, amountOf, editPrice = false, warranty = false, emptyText }) {
   const listRef = React.useRef(null);
-  const cols = amountOf ? "md:grid-cols-[1.5rem_1fr_5rem_8rem_5.5rem_2.25rem]" : editPrice ? "md:grid-cols-[1.5rem_1fr_8rem_9rem_2.25rem]" : "md:grid-cols-[1.5rem_1fr_8rem_2.25rem]";
+  const cols = amountOf && warranty ? "md:grid-cols-[1.5rem_1fr_5rem_8rem_5rem_5.5rem_2.25rem]" : amountOf ? "md:grid-cols-[1.5rem_1fr_5rem_8rem_5.5rem_2.25rem]" : editPrice ? "md:grid-cols-[1.5rem_1fr_8rem_9rem_2.25rem]" : "md:grid-cols-[1.5rem_1fr_8rem_2.25rem]";
   const onEnter = (go) => (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault(); // never saves the form
@@ -165,7 +167,7 @@ export function PartLineList({ lines, searchRef, amountOf, editPrice = false, em
   return (
     <div className="flex min-h-0 flex-col overflow-hidden max-md:-mx-4 max-md:border-t md:rounded-md md:border">
       <div aria-hidden="true" className={cn("hidden h-9 shrink-0 items-center gap-3 bg-muted px-3 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid", cols)}>
-        <span>#</span><span>Part</span>{amountOf && <span className="text-right">Price</span>}<span className="text-center">Quantity</span>{amountOf && <span className="text-right">Amount</span>}{editPrice && <span>Selling price</span>}<span />
+        <span>#</span><span>Part</span>{amountOf && <span className="text-right">Price</span>}<span className="text-center">Quantity</span>{warranty && <span className="text-center leading-tight">Under warranty</span>}{amountOf && <span className="text-right">Amount</span>}{editPrice && <span>Selling price</span>}<span />
       </div>
       <ol ref={listRef} tabIndex={-1} aria-label="Parts" className="min-h-0 overflow-y-auto outline-none">
         {lines.rows.map((r, i) => {
@@ -200,6 +202,7 @@ export function PartLineList({ lines, searchRef, amountOf, editPrice = false, em
                   />
                   <button type="button" tabIndex={-1} aria-label={`One more ${p.name}`} onClick={() => change(1)} className="flex w-9 shrink-0 cursor-pointer items-center justify-center hover:bg-accent"><Plus aria-hidden="true" className="size-3.5" /></button>
                 </span>
+                {warranty && <span className="flex justify-center max-md:hidden"><Checkbox aria-label={`${p.name} under warranty`} checked={r.underWarranty} onCheckedChange={(on) => lines.setWarranty(r.partId, on === true)} /></span>}
                 {amountOf && <span className="text-right text-sm font-semibold tabular-nums">{r.qty ? formatINR(amountOf(r)) : "—"}</span>}
                 {editPrice && (
                   <MoneyInput
@@ -210,6 +213,7 @@ export function PartLineList({ lines, searchRef, amountOf, editPrice = false, em
                 )}
                 <Button type="button" variant="ghost" size="icon" className="size-9 max-md:hidden" aria-label={`Remove ${p.name}`} onClick={() => remove(r.partId)}><Trash2 aria-hidden="true" /></Button>
               </div>
+              {warranty && <CheckboxField className="md:hidden" label="Under warranty" checked={r.underWarranty} onCheckedChange={(on) => lines.setWarranty(r.partId, on === true)} />}
               {r.error && <Text id={`${qtyId(r.partId)}-error`} role="alert" variant="small" tone="danger" className="pb-1 text-right text-xs font-medium md:pr-12">{r.error}</Text>}
               {editPrice && (r.priceError || r.newPrice) && (
                 <Text id={`${priceId(r.partId)}-note`} role={r.priceError ? "alert" : undefined} variant="small" tone={r.priceError ? "danger" : "muted"} className="pb-1 text-right text-xs font-medium md:pr-12">
@@ -222,6 +226,15 @@ export function PartLineList({ lines, searchRef, amountOf, editPrice = false, em
       </ol>
     </div>
   );
+}
+
+/** For a dialog with a PartSearch: Esc closes the search results before it closes the dialog. */
+export function closeResultsFirst(e) {
+  const box = document.activeElement;
+  if (box?.getAttribute("role") !== "combobox" || box.getAttribute("aria-expanded") !== "true") return;
+  e.preventDefault();
+  box.blur();
+  requestAnimationFrame(() => document.querySelector("[role=dialog]")?.focus());
 }
 
 /**
@@ -239,14 +252,10 @@ export function PartLinesForm({ title, description, list, details, summary, next
     if (phone && step === "parts") return setStep("details");
     await onSave();
   }
-  // Esc closes the search results first. With parts on the list, only Cancel or the X closes the form.
+  // With parts on the list, only Cancel or the X closes the form.
   const onEscapeKeyDown = (e) => {
-    const box = document.activeElement;
-    if (box?.getAttribute("role") === "combobox" && box.getAttribute("aria-expanded") === "true") {
-      e.preventDefault();
-      box.blur();
-      requestAnimationFrame(() => document.querySelector("[role=dialog]")?.focus());
-    } else if (dirty || saving) e.preventDefault();
+    closeResultsFirst(e);
+    if (dirty || saving) e.preventDefault();
   };
   return (
     <DialogContent

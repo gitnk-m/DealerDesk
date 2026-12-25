@@ -28,10 +28,10 @@ export const parts = {
   async history(partId) {
     const rows = await all(() =>
       supabase.from("part_movements")
-        .select("id, kind, quantity, stock_after, note, created_at, created_by_role, receipt:part_receipts(id, invoice_no, vendor:vendors(name)), bill:part_bills(id, number, customer_name)")
+        .select("id, kind, quantity, stock_after, note, created_at, created_by_role, receipt:part_receipts(id, invoice_no, vendor:vendors(name)), bill:part_bills(id, number, customer_name), job:job_cards(id, number, registration_no, chassis_no)")
         .eq("part_id", partId).order("id", { ascending: false })
     );
-    return rows.map(({ receipt, bill, ...m }) => ({ ...m, billNo: bill?.number ?? null, customerName: bill?.customerName ?? "", receiptId: receipt?.id ?? null, invoiceNo: receipt?.invoiceNo ?? "", vendorName: receipt?.vendor?.name ?? "" }));
+    return rows.map(({ receipt, bill, job, ...m }) => ({ ...m, jobCardNo: job?.number ?? null, bikeNo: job ? job.registrationNo ?? job.chassisNo : "", billNo: bill?.number ?? null, customerName: bill?.customerName ?? "", receiptId: receipt?.id ?? null, invoiceNo: receipt?.invoiceNo ?? "", vendorName: receipt?.vendor?.name ?? "" }));
   },
 
   create: (part, opening = 0) => run(supabase.rpc("create_part", { p_part: toSnake(part), p_opening: opening })),

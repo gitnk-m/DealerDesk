@@ -3,7 +3,7 @@
 -- Keeps:   the dealer itself (name, subscription) and every login.
 -- Deletes: everything else of that dealer: catalogue (brands, models, variants, service schedules),
 --          vendors, financiers, staff names, customers, enquiries and follow-ups, stock, bookings, sales, receipts,
---          spare parts with their stock history, receipts, bills and returns,
+--          job cards and outside bikes, spare parts with their stock history, receipts, bills and returns,
 --          services, notifications, reminder records and the activity log.
 -- Other dealers are not touched.
 --
@@ -49,6 +49,8 @@ create temp view clear_counts as
   union all select 'variants', count(*) from public.variants where dealer_id in (select id from clear_target)
   union all select 'parts', count(*) from public.parts where dealer_id in (select id from clear_target)
   union all select 'part_bills', count(*) from public.part_bills where dealer_id in (select id from clear_target)
+  union all select 'job_cards', count(*) from public.job_cards where dealer_id in (select id from clear_target)
+  union all select 'workshop_bikes', count(*) from public.workshop_bikes where dealer_id in (select id from clear_target)
   union all select 'part_receipts', count(*) from public.part_receipts where dealer_id in (select id from clear_target)
   union all select 'vendors', count(*) from public.vendors where dealer_id in (select id from clear_target)
   union all select 'financiers', count(*) from public.financiers where dealer_id in (select id from clear_target)
@@ -79,6 +81,10 @@ alter table public.financiers       disable trigger user;
 alter table public.staff_names      disable trigger user;
 
 delete from public.part_movements   where dealer_id in (select id from clear_target);
+delete from public.job_card_parts   where dealer_id in (select id from clear_target);
+delete from public.job_card_work    where dealer_id in (select id from clear_target);
+delete from public.job_cards        where dealer_id in (select id from clear_target);
+delete from public.workshop_bikes   where dealer_id in (select id from clear_target);
 delete from public.part_return_lines where dealer_id in (select id from clear_target);
 delete from public.part_returns     where dealer_id in (select id from clear_target);
 delete from public.part_bill_lines  where dealer_id in (select id from clear_target);

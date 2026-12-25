@@ -624,5 +624,59 @@ begin
   select v_dealer, l.part_id, 'sale_return', l.quantity, r.bill_id, r.reason, r.created_at, v_service, 'service'
     from public.part_return_lines l join public.part_returns r on r.id = l.return_id where r.dealer_id = v_dealer;
 
-  raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales, 17 spare parts, 10 parts bills.', v_n, v_inv;
+  -- ---------------------------------------------------------------------------------------------
+  -- 10. Workshop: four bikes in it (one late), three delivered, one cancelled. Two are outside bikes.
+  -- ---------------------------------------------------------------------------------------------
+  insert into public.workshop_bikes (dealer_id, registration_no, chassis_no, engine_no, model_name, colour, created_by)
+  values (v_dealer, 'TN23AQ5518', 'MBLHA10AMDEMO5518', 'HA10EJDEMO5518', 'Hero Splendor Plus', 'Black', v_service),
+         (v_dealer, 'TN25K7702', 'ME1RG0721DEMO', 'RG07DEMO7702', 'Yamaha FZ', 'Matte Grey', v_service);
+  -- pick: which sold bike (by registration, 1 is the first), or an outside bike. at: hours after midnight on the promised day
+  create temp table demo_job (no integer, pick integer, outside text, mobile text, name text, ago integer, type text, km integer, status text, due integer, at integer,
+                              complaints text[], work text[], labour integer, method text, bill integer, notes text) on commit drop;
+  insert into demo_job values
+    (1, 1, null, null, null, 12, 'free', 710, 'delivered', 12, 17, '{"General check"}', '{"First free service","Chain cleaned"}', 0, 'cash', 11, null),
+    (2, null, 'TN25K7702', '9843055011', 'Prakash V', 6, 'repair', 31240, 'delivered', 5, 13, '{"Front brake weak"}', '{"Brake pads replaced"}', 250, 'upi', 12, 'Front tyre wearing out, change within 1,000 km'),
+    (3, 2, null, null, null, 2, 'paid', 5230, 'delivered', 1, 18, '{"Engine noise","Low mileage"}', '{"General service","Oil changed"}', 450, 'cash', 13, null),
+    (4, 3, null, null, null, 1, 'repair', 8120, 'cancelled', 0, 12, '{}', '{}', null, null, null, null),
+    (5, null, 'TN23AQ5518', '9843055012', 'Velu S', 1, 'repair', 42890, 'in_progress', 1, 17, '{"Clutch slips when starting on a slope"}', '{"Clutch opened"}', null, null, null, null),
+    (6, 3, null, null, null, 0, 'warranty', 6420, 'in_progress', -1, 11, '{"Headlight goes off on bad roads"}', '{}', null, null, null, null),
+    (7, 4, null, null, null, 0, 'paid', 9870, 'open', -1, 17, '{"Brake makes a sound","Horn weak"}', '{}', null, null, null, null),
+    (8, 5, null, null, null, 0, 'free', 690, 'ready', -1, 10, '{}', '{"First free service"}', null, null, null, null);
+  insert into public.customers (dealer_id, owner_id, name, mobile, created_by)
+  select v_dealer, v_service, name, mobile, v_service from demo_job where mobile is not null;
+  alter table public.job_cards disable trigger job_cards_touch;
+  insert into public.job_cards (dealer_id, number, vehicle_id, bike_id, registration_no, chassis_no, model_name, colour, sold_on, customer_id, customer_name, customer_mobile,
+                                km_reading, job_type, complaints, promised_at, notes, status, labour, parts_total, total, method, bill_no, bill_manual,
+                                delivered_on, delivered_at, delivered_by_role, cancelled_on, cancel_reason, created_at, created_by, created_by_role)
+  select v_dealer, x.no, r.vehicle_id, w.id, coalesce(r.registration_no, w.registration_no), coalesce(r.chassis_no, w.chassis_no), coalesce(r.label, w.model_name),
+         coalesce(r.colour, w.colour), r.retail_date, c.id, c.name, c.mobile, x.km, x.type, x.complaints,
+         ((d - x.due) + x.at * interval '1 hour') at time zone 'Asia/Kolkata', x.notes, x.status, x.labour, case when x.bill is not null then 0 end, x.labour,
+         case when x.labour > 0 then x.method end, x.bill, case when x.bill is not null then false end, case when x.bill is not null then d - x.due end,
+         case when x.bill is not null then ((d - x.due) + x.at * interval '1 hour') at time zone 'Asia/Kolkata' end, case when x.bill is not null then 'service' end,
+         case when x.status = 'cancelled' then d - x.ago end, case when x.status = 'cancelled' then 'Wrong bike chosen' end,
+         least(now(), ((d - x.ago) + time '09:30' + x.no * interval '5 minutes') at time zone 'Asia/Kolkata'), v_service, 'service'
+    from demo_job x
+    left join public.workshop_bikes w on w.dealer_id = v_dealer and w.registration_no = x.outside
+    left join (select t.*, row_number() over (order by t.retail_date, t.registration_no) as n
+                 from (select rr.vehicle_id, rr.registration_no, rr.retail_date, rr.customer_id, v.chassis_no, v.colour, concat_ws(' ', mk.name, mo.name, va.name) as label
+                         from public.retails rr join public.vehicles v on v.id = rr.vehicle_id join public.variants va on va.id = v.variant_id
+                         join public.models mo on mo.id = va.model_id join public.manufacturers mk on mk.id = mo.manufacturer_id
+                        where rr.dealer_id = v_dealer and rr.status = 'active' and rr.registration_no is not null) t) r on r.n = x.pick
+    join public.customers c on c.dealer_id = v_dealer and (c.id = r.customer_id or c.mobile = x.mobile);
+  insert into public.job_card_work (job_card_id, dealer_id, text)
+  select j.id, v_dealer, w.text from demo_job x join public.job_cards j on j.dealer_id = v_dealer and j.number = x.no cross join lateral unnest(x.work) with ordinality w (text, i) order by x.no, w.i;
+  create temp table demo_job_part (no integer, part text, q numeric, free boolean) on commit drop;
+  insert into demo_job_part values (1, 'OIL-10W30-1', 0.8, false), (2, 'N9200-250', 1, false), (3, 'OIL-10W30-1', 1, false), (3, '31916-KRM-841', 1, false),
+    (5, '22535-KWP', 1, false), (6, '34901-KPL', 1, true), (8, 'OIL-10W30-1', 0.8, false);
+  insert into public.job_card_parts (job_card_id, part_id, dealer_id, quantity, price, under_warranty, amount)
+  select j.id, p.id, v_dealer, l.q, p.price, l.free, case when l.free then 0 else round(p.price * l.q) end
+    from demo_job_part l join public.job_cards j on j.dealer_id = v_dealer and j.number = l.no join public.parts p on p.dealer_id = v_dealer and p.part_no = l.part;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, job_card_id, created_at, created_by, created_by_role)
+  select v_dealer, l.part_id, 'job_used', -l.quantity, j.id, j.created_at, v_service, 'service'
+    from public.job_card_parts l join public.job_cards j on j.id = l.job_card_id where j.dealer_id = v_dealer order by j.number;
+  update public.job_cards j set parts_total = t.amount, total = t.amount + j.labour, method = (select method from demo_job where no = j.number)
+    from (select job_card_id, sum(amount) as amount from public.job_card_parts group by job_card_id) t where t.job_card_id = j.id and j.dealer_id = v_dealer and j.status = 'delivered';
+  alter table public.job_cards enable trigger job_cards_touch;
+
+  raise notice 'Demo Motors is ready: % bikes, 42 customers, % sales, 17 spare parts, 10 parts bills, 8 job cards.', v_n, v_inv;
 end $$;

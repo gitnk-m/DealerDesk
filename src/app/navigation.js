@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark, Wallet, ShoppingBag, Settings2, Cog, Package, ReceiptText } from "lucide-react";
+import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark, Wallet, ShoppingBag, Settings2, Cog, Package, ReceiptText, ClipboardCheck } from "lucide-react";
 import { DEALER_ROLES } from "@/domain/constants";
 import { roleCan } from "@/domain/access";
 
@@ -19,9 +19,10 @@ const DEALER_NAV = [
   },
   { to: "/services", label: "Services", icon: Wrench, action: "service_calls", count: "servicesToCall" },
   {
-    label: "Parts",
+    label: "Workshop and parts",
     icon: Package,
     items: [
+      { to: "/workshop", label: "Workshop", icon: ClipboardCheck, action: "workshop_view" },
       { to: "/parts", label: "Spare parts", icon: Cog, action: "parts_view" },
       { to: "/parts-sales", label: "Parts sales", icon: ReceiptText, action: "parts_sales_view" },
     ],

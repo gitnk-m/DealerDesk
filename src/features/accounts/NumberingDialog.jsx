@@ -9,9 +9,9 @@ import { toast } from "@/components/ui/toaster";
 
 /**
  * Admin: who gives a receipt (or parts bill) its number, the app or the paper book.
- * `noun`: "receipt" or "bill". `per`: what gets a number, "payment" or "sale". `save(on)` returns a promise.
+ * `noun`: "receipt" or "bill". `per`: what gets a number, "payment" or "bill". `note`: one more sentence. `save(on)` returns a promise.
  */
-export function NumberingDialog({ open, onOpenChange, manual, noun, per, save, saving }) {
+export function NumberingDialog({ open, onOpenChange, manual, noun, per, note, save, saving }) {
   const Noun = noun === "bill" ? "Bill" : "Receipt";
   const [value, setValue] = React.useState("app");
   React.useEffect(() => { if (open) setValue(manual ? "typed" : "app"); }, [open, manual]);
@@ -33,7 +33,7 @@ export function NumberingDialog({ open, onOpenChange, manual, noun, per, save, s
         <form onSubmit={submit} noValidate className="contents">
           <DialogHeader>
             <DialogTitle>{Noun} numbers</DialogTitle>
-            <DialogDescription>For everyone in your dealership, from the next {per} on. {Noun}s already entered keep their numbers.</DialogDescription>
+            <DialogDescription>For everyone in your dealership, from the next {per} on. {Noun}s already entered keep their numbers.{note && ` ${note}`}</DialogDescription>
           </DialogHeader>
           <DialogBody>
             <FieldGroup legend="Who gives the number?">

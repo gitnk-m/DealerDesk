@@ -30,6 +30,7 @@ export const KINDS = {
   bookings: { label: "Bookings", tone: "info" },
   stock: { label: "Stock", tone: "warning" },
   services: { label: "Services", tone: "info" },
+  workshop: { label: "Workshop", tone: "info" },
   parts: { label: "Spare parts", tone: "warning" },
   people: { label: "Logins", tone: "neutral" },
   settings: { label: "Settings", tone: "neutral" },
@@ -59,6 +60,10 @@ const ACTIONS = {
   vehicle_returned_to_vendor: { kind: "stock", label: "Returned to vendor" },
   service_done: { kind: "services", label: "Service done" },
   service_skipped: { kind: "services", label: "Service skipped" },
+  job_card_opened: { kind: "workshop", label: "Job card opened" },
+  job_card_delivered: { kind: "workshop", label: "Job card delivered" },
+  job_card_cancelled: { kind: "workshop", label: "Job card cancelled" },
+  job_card_reopened: { kind: "workshop", label: "Job card reopened" },
   part_added: { kind: "parts", label: "Part added" },
   part_price_changed: { kind: "parts", label: "Part price changed" },
   part_hidden: { kind: "parts", label: "Part hidden" },
@@ -100,6 +105,7 @@ export function entryLink(e, role) {
     case "part": return id && `/parts?open=${id}`;
     case "part_receipt": return id && `/parts?tab=receipts&receipt=${id}`;
     case "part_bill": return id && `/parts-sales?open=${id}`;
+    case "job_card": return id && `/workshop?open=${id}`;
     case "model": return "/catalogue";
     case "profile": return "/logins";
     case "dealer": return { service_reminder_changed: "/services", receipt_numbers_changed: "/accounts", bill_numbers_changed: "/parts-sales" }[e.action] ?? null;

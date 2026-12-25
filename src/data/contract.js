@@ -136,6 +136,23 @@
  * @property {{partId, partNo, name, unit, quantity, price, amount, returned}[]} lines
  * @property {{id, returnedOn, reason, method, total, lines}[]} returns
  *
+ * @typedef {Object} JobCard              one visit of a bike to the workshop
+ * @property {string} id
+ * @property {number} number                 shown as JC-12
+ * @property {string|null} vehicleId         sold here; else bikeId, an outside bike
+ * @property {string|null} registrationNo    null: not registered yet
+ * @property {string} chassisNo              also modelName, colour, customerName, customerMobile as at check-in
+ * @property {string|null} soldOn
+ * @property {number} kmReading
+ * @property {"free"|"paid"|"repair"|"accident"|"warranty"} jobType
+ * @property {string[]} complaints
+ * @property {string} promisedAt             a time, not only a date
+ * @property {"open"|"in_progress"|"ready"|"delivered"|"cancelled"} status
+ * @property {{id, text}[]} work
+ * @property {{partId, partNo, name, unit, quantity, price, underWarranty, amount}[]} parts   price of the day it was added
+ * @property {number|null} billNo            also labour, partsTotal, total, method (null for a bill of zero), deliveredOn
+ * @property {number} version
+ *
  * @typedef {Object} Login                one of the dealership's logins
  * @property {string} id
  * @property {Role} role
@@ -324,6 +341,19 @@
  * @property {(dealerId: string) => Promise<boolean>} partBills.manualNumbers       bill numbers are typed by hand
  * @property {(on: boolean) => Promise<void>} partBills.setManualNumbers           Admin
  * @property {() => Promise<{firstNo, lastNo, missing, afterOn, beforeOn}[]>} partBills.missingNumbers
+ * @property {Object} jobCards                the workshop; writes: Service and Admin
+ * @property {() => Promise<JobCard[]>} jobCards.active              bikes in the workshop, first promised on top
+ * @property {(q: {status: "delivered"|"cancelled", from?, to?}) => Promise<JobCard[]>} jobCards.closed
+ * @property {(id: string) => Promise<JobCard|null>} jobCards.get
+ * @property {(card: JobCard) => Promise<Object[]>} jobCards.visits   earlier delivered job cards of the same bike
+ * @property {(text: string) => Promise<Object[]>} jobCards.findBikes   by registration, chassis or mobile; at most 10
+ * @property {(j: {bike, mobile, name?, km, type, complaints: string[], promisedAt: Date}) => Promise<string>} jobCards.open   bike: {vehicleId}, {bikeId} or a new outside bike
+ * @property {(id, version, j: {km, type, complaints, promisedAt}) => Promise<void>} jobCards.update
+ * @property {(id, p: {partId, quantity, underWarranty}) => Promise<void>} jobCards.setPart   the whole quantity; 0 takes it off
+ * @property {(id, status: "in_progress"|"ready") => Promise<void>} jobCards.move
+ * @property {(id, b: {labour, total, method?, billNo?}) => Promise<void>} jobCards.deliver
+ * @property {(id, reason: string) => Promise<void>} jobCards.cancel   also setNotes(id, notes), addWork(id, text), removeWork(id, workId)
+ * @property {(id, reason: string) => Promise<void>} jobCards.reopen   Admin
  * @property {Object} activity
  * @property {(q: {from?: string, to?: string, dealerId?: string, before?: number}) => Promise<{entries: Object[], hasMore: boolean}>} activity.list
  *           newest first, 200 at a time; admin: own dealership without Master visits; Master: all dealers
