@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 and 2 done and accepted by the owner (24 and 25/12/2026; step 2 without printed receipts). Step 3 built 25/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1, 2 and 3 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 4 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -90,7 +90,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 
 | Action | Admin | Sale | Service | Backoffice |
 |---|---|---|---|---|
-| See parts, stock and prices | Yes | Yes | Yes | Yes |
+| See parts, stock and prices | Yes | No | Yes | Yes |
 | See receipts and the reorder list | Yes | No | Yes | Yes |
 | Receive parts | Yes | No | Yes | Yes |
 | Add, edit and hide parts, change prices | Yes | No | Only add, while receiving | Yes |
@@ -116,7 +116,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 7. Settled while building: Service can't add a new vendor (Backoffice or Admin does). The same vendor invoice can't be entered twice. A receipt can't be cancelled once some of its parts are gone. The unit of a part can't change once it has stock history. Receiving parts marks the vendor as supplying parts.
 8. **Sale does not see spare parts** (owner, 25/12/2026, after trying it).
 
-## Receipt numbers typed by hand (approved and built 25/12/2026)
+## Receipt numbers typed by hand (built and accepted 25/12/2026)
 
 The owner's change to step 2, so paper receipts can be checked with the team.
 
@@ -125,3 +125,41 @@ The owner's change to step 2, so paper receipts can be checked with the team.
 - **Missing numbers** in Accounts (Admin and Backoffice) lists the gaps between the first and last typed number. A cancelled receipt is not a gap. Numbers after the last one typed can't be known to be missing.
 - The receipts list shows the number only for dealers who type it. Inside the sale it always shows.
 - Refunds are always numbered by the app.
+
+## Step 4 in detail (proposed 25/12/2026, not yet approved)
+
+Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Parts used on job cards are step 5.
+
+**Database** (one new migration file)
+- Parts bills with their lines, numbered per dealer. Each line keeps the price it was sold at.
+- Returns against a bill, with a reason. Bills and returns are never edited or deleted.
+- Two new kinds of stock movement: sold and returned by customer. Selling more than the stock is refused.
+- Actions to save a bill and take parts back, both written to the activity log.
+
+**Who can do what**
+
+| Action | Admin | Sale | Service | Backoffice |
+|---|---|---|---|---|
+| See parts bills | Yes | No | Yes | Yes |
+| Make a bill | Yes | No | Yes | No |
+| Take parts back | Yes | No | Yes | No |
+
+**App**
+- `src/domain/`: access rules, and the bill sums and checks.
+- `src/data/`: new parts bills file.
+- New `src/features/parts-sales/`: Parts sales screen (Today, This week, All) with totals by payment method, the New parts sale form, the bill panel and the return dialog.
+- `src/features/parts/`: sold and returned entries in the stock history, linked to the bill.
+- `src/app/` (menu and route) and `src/features/activity/`: the Parts sales link and new log entries.
+- `supabase/seed/demo_motors.sql` and `supabase/scripts/clear_dealer_data.sql`: include parts bills.
+
+**Tests:** a new test file for the bill and return rules and who can do what, plus browser checks.
+
+**To confirm with the owner**
+1. Is the bill printed from the app, or not (as with receipts in step 2)? Suggested: no printing, and a "Copy bill" button for WhatsApp.
+2. Bill numbers: made by the app, or typed from a paper bill book? Suggested: the same choice per dealer as receipts, set separately, with its own missing numbers list.
+3. Parts can be returned within 7 days; after that only the Admin can take them back.
+4. The bill is paid in full when it is made, by cash, UPI or card. No credit.
+5. No discount: the price comes from the parts list and can't be changed on the bill.
+6. The customer is found by mobile number, a new one is saved with name and mobile, or the bill is for "Walk-in customer". Service sees only the name, not the customer's record.
+7. A wrong bill is corrected by returning all its parts, with a reason. There is no separate cancel.
+8. This money shows on the Parts sales screen. Accounts stays for bike sales.
