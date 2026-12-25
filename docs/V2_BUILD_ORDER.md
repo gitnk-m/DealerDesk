@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5 approved and built (25/12/2026): the owner installs its database file, then tries it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -225,3 +225,37 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8
 - **Copy bill** on a delivered job card copies the bill as text for WhatsApp.
 - A reopened job card can't be cancelled, because it already has a bill number.
 - Demo data has eight sample job cards and two outside bikes. It only loads for a dealer with no data, so the test dealer does not get them.
+
+## Step 6 in detail (proposed 25/12/2026, not yet approved)
+
+Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4, 3 and 5. It joins the workshop to the service call list and shows each bike's history.
+
+**What the owner will see**
+
+- **Job card and scheduled service:** the check-in form and Edit details get a **Scheduled service** field for bikes sold here, such as "2nd free service, due 14/01/2027".
+- **Delivery marks it Done**, with the job card's delivery date and kilometres. The service then shows its job card number.
+- **Services screen:** a **Came in** button on an open service opens the check-in form with the bike, customer and service filled in.
+- **Service history** on the bike panel (Vehicle stock) and the customer panel: sold on, job cards, services done or skipped, and calls, on one timeline.
+- **Copied bill:** ends with the bike's next service due, if there is one.
+
+**Database** (one new migration file)
+- A link from the job card to the scheduled service; at most one job card that isn't cancelled per service.
+- Opening, editing, delivering, cancelling and reopening a job card keep the service in step. Logging a call and taking a bike back from a customer respect the link.
+- Finding a bike also returns its open scheduled services. A new action returns a bike's history, with what each login may see.
+
+**App**
+- `src/domain/jobCards.js`, `src/data/` (job cards, services, contract).
+- `src/features/workshop/`: the Scheduled service field, the link on the job card, and opening check-in for a given bike.
+- `src/features/services/`: Came in, "In the workshop" and the job card number.
+- `src/features/stock/VehicleSheet.jsx`, `src/features/customers/CustomerSheet.jsx`, and one new shared history component.
+- `supabase/seed/demo_motors.sql`, and `supabase/scripts/clear_dealer_data.sql` if the delete order changes.
+
+**Tests:** a new database test file, plus browser checks per role and on a phone.
+
+**To confirm**
+1. The service is filled in by itself only for **Free service** and **Paid service** job cards, when one is due or overdue. Other types start with None. The desk can choose any open service or None.
+2. While the bike is in the workshop, its linked service leaves the **To call** list and the daily reminder, and shows "In the workshop". Cancelling the job card brings it back.
+3. When the Admin reopens a delivered job card, the service is open again until it is redelivered.
+4. **Service done** in Log call stays, for services done elsewhere, but can't be used while a job card holds that service.
+5. **Sale** sees dates, kilometres, type and work done in the history, but no parts and no amounts.
+6. Job cards delivered before this step are not linked to a service. They still show in the history.
