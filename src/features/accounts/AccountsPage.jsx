@@ -19,8 +19,9 @@ import { BookingPanel } from "@/features/bookings/BookingPanel";
 import { useRetails } from "@/features/retail/queries";
 import { SalePanel } from "@/features/retail/SalePanel";
 import { paymentName } from "./MoneyDialogs";
-import { ReceiptNumbersDialog } from "./ReceiptNumbersDialog";
-import { useManualNumbers, useMissingNumbers, useOpenBalances, usePaymentList } from "./queries";
+import { MissingNumbers } from "./MissingNumbers";
+import { NumberingDialog } from "./NumberingDialog";
+import { useManualNumbers, useMissingNumbers, useMoneyChange, useOpenBalances, usePaymentList } from "./queries";
 
 const TABS = ["balance", "refund", "receipts", "missing"];
 const total = (rows, ...keys) => rows.reduce((sum, r) => sum + keys.reduce((s, k) => s + r[k], 0), 0);
@@ -109,13 +110,6 @@ const receiptColumns = (manual) => [
   },
 ];
 
-const MISSING_COLUMNS = [
-  { accessorKey: "firstNo", header: "Missing no.", meta: { variant: "strong", sortKind: "number" }, cell: ({ row: { original: g } }) => (g.missing === 1 ? g.firstNo : `${g.firstNo} to ${g.lastNo}`) },
-  { accessorKey: "missing", header: "How many", meta: right },
-  { accessorKey: "afterOn", header: "Receipt before", meta: { variant: "muted", sortKind: "date" }, cell: ({ row: { original: g } }) => `No. ${g.firstNo - 1}, ${formatDate(g.afterOn)}` },
-  { accessorKey: "beforeOn", header: "Receipt after", meta: { variant: "muted", sortKind: "date" }, cell: ({ row: { original: g } }) => `No. ${g.lastNo + 1}, ${formatDate(g.beforeOn)}` },
-];
-
 /** Date range, totals and every receipt, refund and kept amount in it. */
 function Receipts({ onOpen, manual }) {
   const columns = React.useMemo(() => receiptColumns(manual), [manual]);
@@ -178,6 +172,7 @@ export default function AccountsPage() {
   const { canDo } = useCan();
   const { data: manual = false } = useManualNumbers();
   const { data: gaps = [], ...missing } = useMissingNumbers(manual);
+  const change = useMoneyChange();
   const [choosing, setChoosing] = React.useState(false);
   const wanted = TABS.includes(params.get("tab")) ? params.get("tab") : "balance";
   const tab = wanted === "missing" && !manual ? "balance" : wanted;
@@ -236,23 +231,14 @@ export default function AccountsPage() {
         <TabsContent value="receipts">{tab === "receipts" && <Receipts onOpen={openRow} manual={manual} />}</TabsContent>
         {manual && (
           <TabsContent value="missing">
-            {missing.isError ? (
-              <LoadError title="Couldn't load the missing numbers" error={missing.error} refetch={missing.refetch} loading={missing.isFetching} />
-            ) : (
-              <div className="flex flex-col gap-4">
-                <Text variant="small" tone="muted">Receipt numbers nobody has typed in, between the first and the last one entered. Check them with your team.</Text>
-                <Table>
-                  <DataTable
-                    columns={MISSING_COLUMNS} data={gaps} loading={missing.isLoading} getRowId={(g) => String(g.firstNo)} searchable={false} pageSize={20}
-                    emptyState={{ icon: Hash, title: "No missing numbers", description: "Every receipt number so far has been entered." }}
-                  />
-                </Table>
-              </div>
-            )}
+            <MissingNumbers noun="receipt" gaps={gaps} query={missing} />
           </TabsContent>
         )}
       </Tabs>
-      <ReceiptNumbersDialog open={choosing} onOpenChange={setChoosing} manual={manual} />
+      <NumberingDialog
+        open={choosing} onOpenChange={setChoosing} manual={manual} noun="receipt" per="payment"
+        save={(on) => change.mutateAsync((d) => d.payments.setManualNumbers(on))} saving={change.isPending}
+      />
 
       <SalePanel saleId={open?.sale ?? null} onClose={() => setOpen(null)} sales={sales} />
       <BookingPanel bookingId={open?.booking ?? null} onClose={() => setOpen(null)} bookings={bookings} available={0} sales={sales} onOpenSale={(id) => setOpen({ sale: id })} />

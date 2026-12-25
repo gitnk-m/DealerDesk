@@ -59,7 +59,7 @@ export default function CustomersPage() {
       <div>
         <Heading level={1}>Customers</Heading>
         <Text tone="muted" className="mt-1">
-          Every customer in your dealership. New customers are added with New enquiry.
+          Every customer in your dealership. New customers are added with New enquiry or a parts sale.
         </Text>
       </div>
 

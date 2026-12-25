@@ -66,6 +66,9 @@ const ACTIONS = {
   parts_received: { kind: "parts", label: "Parts received" },
   parts_receipt_cancelled: { kind: "parts", label: "Parts receipt cancelled" },
   part_stock_adjusted: { kind: "parts", label: "Stock adjusted" },
+  parts_sold: { kind: "parts", label: "Parts sold" },
+  parts_returned: { kind: "parts", label: "Parts returned" },
+  bill_numbers_changed: { kind: "parts", label: "Bill numbers setting" },
   user_added: { kind: "people", label: "Login added" },
   user_enabled: { kind: "people", label: "Login turned on" },
   user_disabled: { kind: "people", label: "Login turned off" },
@@ -96,9 +99,10 @@ export function entryLink(e, role) {
     case "vehicle": return id && `/stock?open=${id}`;
     case "part": return id && `/parts?open=${id}`;
     case "part_receipt": return id && `/parts?tab=receipts&receipt=${id}`;
+    case "part_bill": return id && `/parts-sales?open=${id}`;
     case "model": return "/catalogue";
     case "profile": return "/logins";
-    case "dealer": return e.action === "service_reminder_changed" ? "/services" : e.action === "receipt_numbers_changed" ? "/accounts" : null;
+    case "dealer": return { service_reminder_changed: "/services", receipt_numbers_changed: "/accounts", bill_numbers_changed: "/parts-sales" }[e.action] ?? null;
     default: return null;
   }
 }

@@ -123,6 +123,19 @@
  * @property {boolean} hidden
  * @property {number} version
  *
+ * @typedef {Object} PartBill
+ * @property {string} id
+ * @property {number} number
+ * @property {string|null} customerName      null: walk-in customer
+ * @property {string|null} customerMobile
+ * @property {string} soldOn
+ * @property {"cash"|"upi"|"card"} method
+ * @property {number} total                  whole rupees, as sold
+ * @property {number} returnedTotal          given back so far
+ * @property {boolean} fullyReturned
+ * @property {{partId, partNo, name, unit, quantity, price, amount, returned}[]} lines
+ * @property {{id, returnedOn, reason, method, total, lines}[]} returns
+ *
  * @typedef {Object} Login                one of the dealership's logins
  * @property {string} id
  * @property {Role} role
@@ -300,6 +313,16 @@
  * @property {(id: string, reason: string) => Promise<void>} parts.cancelReceipt   Admin
  * @property {(id: string, a: {kind, quantity, note?}) => Promise<void>} parts.adjust   Admin; kind "count" takes the counted stock
  * @property {() => Promise<{partId, vendorId}[]>} parts.lastVendors
+ * @property {Object} partBills               counter sales of parts; only the name and mobile of the customer
+ * @property {(q: {from?: string, to?: string}) => Promise<PartBill[]>} partBills.list   by date of sale, newest first
+ * @property {(id: string) => Promise<PartBill|null>} partBills.get
+ * @property {(q: {from?: string, to?: string}) => Promise<{method, total}[]>} partBills.returns   money given back, by date of return
+ * @property {(mobile: string) => Promise<string|null>} partBills.customerName      Service and Admin
+ * @property {(s: {lines: {partId, quantity}[], total, method, soldOn, mobile?, name?, billNo?}) => Promise<string>} partBills.sell
+ * @property {(id: string, r: {lines: {partId, quantity}[], method, reason}) => Promise<string>} partBills.takeBack
+ * @property {(dealerId: string) => Promise<boolean>} partBills.manualNumbers       bill numbers are typed by hand
+ * @property {(on: boolean) => Promise<void>} partBills.setManualNumbers           Admin
+ * @property {() => Promise<{firstNo, lastNo, missing, afterOn, beforeOn}[]>} partBills.missingNumbers
  * @property {Object} activity
  * @property {(q: {from?: string, to?: string, dealerId?: string, before?: number}) => Promise<{entries: Object[], hasMore: boolean}>} activity.list
  *           newest first, 200 at a time; admin: own dealership without Master visits; Master: all dealers

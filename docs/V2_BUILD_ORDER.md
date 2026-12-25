@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1, 2 and 3 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 4 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1, 2 and 3 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 4 built 25/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -126,7 +126,7 @@ The owner's change to step 2, so paper receipts can be checked with the team.
 - The receipts list shows the number only for dealers who type it. Inside the sale it always shows.
 - Refunds are always numbered by the app.
 
-## Step 4 in detail (proposed 25/12/2026, not yet approved)
+## Step 4 in detail (approved 25/12/2026)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Parts used on job cards are step 5.
 
@@ -154,12 +154,13 @@ Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Pa
 
 **Tests:** a new test file for the bill and return rules and who can do what, plus browser checks.
 
-**To confirm with the owner**
-1. Is the bill printed from the app, or not (as with receipts in step 2)? Suggested: no printing, and a "Copy bill" button for WhatsApp.
-2. Bill numbers: made by the app, or typed from a paper bill book? Suggested: the same choice per dealer as receipts, set separately, with its own missing numbers list.
+**Details confirmed by the owner**
+1. Bills are not printed. **Copy bill** gives the text for WhatsApp.
+2. Bill numbers are made by the app or typed from a paper bill book: the same choice per dealer as receipts, set separately on Parts sales, with its own missing numbers list.
 3. Parts can be returned within 7 days; after that only the Admin can take them back.
 4. The bill is paid in full when it is made, by cash, UPI or card. No credit.
 5. No discount: the price comes from the parts list and can't be changed on the bill.
 6. The customer is found by mobile number, a new one is saved with name and mobile, or the bill is for "Walk-in customer". Service sees only the name, not the customer's record.
 7. A wrong bill is corrected by returning all its parts, with a reason. There is no separate cancel.
 8. This money shows on the Parts sales screen. Accounts stays for bike sales.
+9. Settled while building: amounts are rounded to whole rupees per line (0.8 litre at ₹ 425 is ₹ 340). Hidden parts can't be sold. If a price changes while a bill is being made, the app asks to check the new total. Once a bill is returned in full, its typed number can be used again. The sidebar groups Spare parts and Parts sales under **Parts**.

@@ -43,7 +43,7 @@ function History({ part }) {
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-sm font-medium">{MOVEMENTS[m.kind]}</span>
               <span className="text-xs text-muted-foreground">
-                {[formatDate(new Date(m.createdAt)), m.vendorName, m.invoiceNo && `invoice ${m.invoiceNo}`, ROLE_LABELS[m.createdByRole] && `by ${ROLE_LABELS[m.createdByRole]}`].filter(Boolean).join(" · ")}
+                {[formatDate(new Date(m.createdAt)), m.vendorName, m.invoiceNo && `invoice ${m.invoiceNo}`, m.billNo && `bill ${m.billNo}`, m.customerName, ROLE_LABELS[m.createdByRole] && `by ${ROLE_LABELS[m.createdByRole]}`].filter(Boolean).join(" · ")}
               </span>
               {m.note && <span className="text-xs break-words text-muted-foreground">{m.note}</span>}
             </span>

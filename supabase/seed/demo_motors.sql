@@ -591,5 +591,38 @@ begin
     from public.parts where dealer_id = v_dealer and part_no = '88210-KWP';
   update public.parts set deleted_at = now() where dealer_id = v_dealer and part_no = 'OLD-CARB-77';
 
-  raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales, 17 spare parts.', v_n, v_inv;
+  -- ---------------------------------------------------------------------------------------------
+  -- 9. Counter sales of parts: ten bills over two weeks, two of them with a return
+  -- ---------------------------------------------------------------------------------------------
+  create temp table demo_bill (no integer, ago integer, method text, mobile text) on commit drop;
+  insert into demo_bill values (1, 13, 'cash', null), (2, 11, 'upi', '9843020039'), (3, 9, 'cash', null), (4, 6, 'card', '9843020033'), (5, 4, 'cash', null),
+    (6, 3, 'upi', null), (7, 2, 'cash', '9843020030'), (8, 1, 'upi', null), (9, 0, 'cash', null), (10, 0, 'upi', '9843020029');
+  create temp table demo_bill_line (no integer, part text, q numeric, back numeric) on commit drop;
+  insert into demo_bill_line values (1, '31916-KRM-841', 2, null), (2, '06430-KWP-900', 1, null), (2, 'OIL-10W30-1', 1, null), (3, 'ACC-GRIP-01', 1, null),
+    (4, 'YTX4L-BS', 1, null), (5, '34901-KPL', 2, 1), (5, '31916-KRM-841', 1, null), (6, 'ACC-SEAT-01', 1, 1), (7, 'N9200-250', 1, null), (7, 'OIL-10W30-1', 0.8, null),
+    (8, '88220-KWP', 1, null), (9, 'OIL-GEAR', 0.5, null), (9, '31916-KRM-841', 1, null), (10, '22535-KWP', 1, null), (10, 'JK-5310', 1, null);
+  insert into public.part_bills (dealer_id, number, customer_id, customer_name, customer_mobile, sold_on, method, total, fully_returned, created_at, created_by, created_by_role)
+  select v_dealer, x.no, c.id, c.name, c.mobile, d - x.ago, x.method,
+         (select sum(round(p.price * l.q)) from demo_bill_line l join public.parts p on p.dealer_id = v_dealer and p.part_no = l.part where l.no = x.no),
+         x.no = 6, ((d - x.ago) + time '10:00' + x.no * interval '12 minutes') at time zone 'Asia/Kolkata', v_service, 'service'
+    from demo_bill x left join public.customers c on c.dealer_id = v_dealer and c.mobile = x.mobile;
+  insert into public.part_bill_lines (bill_id, part_id, dealer_id, quantity, price, amount)
+  select b.id, p.id, v_dealer, l.q, p.price, round(p.price * l.q)
+    from demo_bill_line l join public.part_bills b on b.dealer_id = v_dealer and b.number = l.no join public.parts p on p.dealer_id = v_dealer and p.part_no = l.part;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, bill_id, created_at, created_by, created_by_role)
+  select v_dealer, l.part_id, 'sold', -l.quantity, b.id, b.created_at, v_service, 'service'
+    from public.part_bill_lines l join public.part_bills b on b.id = l.bill_id where b.dealer_id = v_dealer order by b.number;
+  insert into public.part_returns (dealer_id, bill_id, returned_on, reason, method, total, created_at, created_by, created_by_role)
+  select v_dealer, b.id, d - 1, case b.number when 5 then 'One bulb too many' else 'Wrong size' end, b.method, sum(l.back * p.price), ((d - 1) + time '15:00') at time zone 'Asia/Kolkata', v_service, 'service'
+    from demo_bill_line l join public.part_bills b on b.dealer_id = v_dealer and b.number = l.no join public.parts p on p.dealer_id = v_dealer and p.part_no = l.part
+   where l.back is not null group by b.id;
+  insert into public.part_return_lines (return_id, part_id, dealer_id, quantity, amount)
+  select r.id, p.id, v_dealer, l.back, l.back * p.price
+    from demo_bill_line l join public.part_bills b on b.dealer_id = v_dealer and b.number = l.no join public.part_returns r on r.bill_id = b.id
+    join public.parts p on p.dealer_id = v_dealer and p.part_no = l.part where l.back is not null;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, bill_id, note, created_at, created_by, created_by_role)
+  select v_dealer, l.part_id, 'sale_return', l.quantity, r.bill_id, r.reason, r.created_at, v_service, 'service'
+    from public.part_return_lines l join public.part_returns r on r.id = l.return_id where r.dealer_id = v_dealer;
+
+  raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales, 17 spare parts, 10 parts bills.', v_n, v_inv;
 end $$;

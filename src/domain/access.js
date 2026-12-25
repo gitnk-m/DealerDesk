@@ -1,5 +1,5 @@
 // Who may do what (docs/V2_PLAN.md, section 4). No React, no Supabase.
-// The database enforces the same table in role_can() (latest version: supabase/migrations/20261225000200_receipt_numbers.sql):
+// The database enforces the same table in role_can() (latest version: supabase/migrations/20261225000300_parts_sales.sql):
 // change both together. This copy only decides which screens and buttons to show.
 
 const ACCESS = Object.freeze({
@@ -19,6 +19,8 @@ const ACCESS = Object.freeze({
   parts_receive: ["admin", "service", "backoffice"], // receive parts, see receipts, reorder list
   parts_manage: ["admin", "backoffice"], // add, edit and hide parts, prices
   parts_adjust: ["admin"], // adjust stock, cancel a receipt
+  parts_sales_view: ["admin", "service", "backoffice"], // see parts bills
+  parts_sell: ["admin", "service"], // make a parts bill, take parts back
   settings: ["admin"], // logins, staff names, returns, activity log
 });
 

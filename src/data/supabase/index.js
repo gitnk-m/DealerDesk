@@ -15,6 +15,7 @@ import { services } from "./services";
 import { activity } from "./activity";
 import { payments } from "./payments";
 import { parts } from "./parts";
+import { partBills } from "./partBills";
 
 /** @type {import("../contract").DataProvider} */
-export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, staffNames, vehicles, enquiries, bookings, notifications, retails, services, activity, payments, parts };
+export const supabaseProvider = { configured: isConfigured, auth, me, dealers, users, catalogue, customers, vendors, financiers, staffNames, vehicles, enquiries, bookings, notifications, retails, services, activity, payments, parts, partBills };

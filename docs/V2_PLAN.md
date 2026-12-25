@@ -45,7 +45,7 @@ They connect to version 1:
 1. Open **New parts sale**. Add the customer by mobile number: an existing customer is found automatically, otherwise a name and mobile are entered. A sale without customer details is allowed: the bill shows **Walk-in customer**.
 2. Add parts by searching part number or name. The screen shows stock in hand. Selling more than that is **blocked** until the missing receipt or an adjustment is entered.
 3. Choose the payment: cash, UPI or card.
-4. Save. This gives a **bill number** (per dealer, in sequence) and stock goes down. The bill is a **simple bill**, with parts, quantities, prices and the total but no GST breakdown, and it can be printed or shared.
+4. Save. This gives a **bill number** (per dealer, in sequence) and stock goes down. The bill is a **simple bill**, with parts, quantities, prices and the total but no GST breakdown, and it can be copied for WhatsApp (not printed; owner, 25/12/2026).
 5. **Returns:** a bill can take back some or all of its parts within a set number of days. The parts go back into stock, and the return is logged.
 
 ### 2.4 Service: the job card

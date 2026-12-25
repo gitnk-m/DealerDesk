@@ -22,8 +22,8 @@ import { useLogins, useCreateLogin, useSetActive } from "./queries";
 const ROLES = {
   admin: { icon: ShieldCheck, work: "Everything in the dealership." },
   sale: { icon: Bike, work: "Enquiries, bookings, retail and receiving bikes." },
-  service: { icon: Wrench, work: "Service follow-up calls." },
-  backoffice: { icon: FileText, work: "Accounts, insurance, registration, service calls, enquiries, receiving bikes and the catalogue." },
+  service: { icon: Wrench, work: "Service follow-up calls, receiving and selling spare parts." },
+  backoffice: { icon: FileText, work: "Accounts, insurance, registration, service calls, enquiries, receiving bikes and parts, the parts list and the catalogue." },
 };
 
 /** One of the four logins: who has it, or a button to add it. */
