@@ -1,6 +1,7 @@
 import { format, parseISO } from "date-fns";
-import { MessageSquareText, CalendarCheck, Bike, Wrench, ArrowUp, ArrowDown } from "lucide-react";
+import { MessageSquareText, CalendarCheck, Bike, Wrench, ClipboardCheck, Cog, ArrowUp, ArrowDown } from "lucide-react";
 import { useCan } from "@/app/use-can";
+import { cn, formatINR } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Each count has its own colour; the same colours as the dashboard charts. The words always say what it is.
@@ -9,12 +10,14 @@ const STATS = [
   { key: "bookings", label: "Bookings", action: "bookings_view", icon: CalendarCheck, colour: "var(--chart-amber)" },
   { key: "retailed", label: "Bikes retailed", action: "bookings_view", icon: Bike, colour: "var(--chart-2)" },
   { key: "servicesDone", label: "Services done", action: "service_calls", icon: Wrench, colour: "var(--chart-aqua)" },
+  { key: "jobsDelivered", label: "Job cards delivered", action: "workshop_view", adminOnly: true, icon: ClipboardCheck, colour: "var(--chart-3)" },
+  { key: "partsSold", label: "Parts sold", action: "parts_sales_view", adminOnly: true, money: true, icon: Cog, colour: "var(--chart-2)" },
 ];
 
 /** This month so far as a navy banner: a count for each area the login works in, with the change since the same days of last month. */
-export function ThisMonth({ month, today, loading }) {
+export function ThisMonth({ month, today, isAdmin, loading }) {
   const { can } = useCan();
-  const stats = STATS.filter((s) => can(s.action));
+  const stats = STATS.filter((s) => can(s.action) && (isAdmin || !s.adminOnly));
   const prev = month ? parseISO(`${month.previousMonth}-01`) : null;
   const prevShort = prev ? format(prev, "MMM") : "";
   return (
@@ -31,8 +34,8 @@ export function ThisMonth({ month, today, loading }) {
           </span>
         )}
       </div>
-      <ul className="relative grid grid-cols-2 gap-2.5 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2">
-        {stats.map(({ key, label, icon: Icon, colour }) => {
+      <ul className={cn("relative grid grid-cols-2 gap-2.5 lg:gap-3 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2", stats.length > 4 ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+        {stats.map(({ key, label, money, icon: Icon, colour }) => {
           const now = month?.current[key] ?? 0;
           const diff = now - (month?.previous[key] ?? 0);
           return (
@@ -44,14 +47,14 @@ export function ThisMonth({ month, today, loading }) {
                 {loading ? (
                   <Skeleton className="h-6 w-10 bg-white/15" />
                 ) : (
-                  <span className="font-display text-2xl leading-6 font-bold tabular-nums">{now}</span>
+                  <span className={cn("font-display leading-6 font-bold tabular-nums", money ? "text-lg sm:text-2xl" : "text-2xl")}>{money ? formatINR(now) : now}</span>
                 )}
                 <span className="mt-0.5 text-xs leading-4 text-[#c9d3e0]">{label}</span>
                 {!loading && month && (
                   <span className={`mt-0.5 flex items-center gap-0.5 text-[11px] font-semibold ${diff > 0 ? "text-[#5ee0b8]" : diff < 0 ? "text-[#ffb48a]" : "text-[#c9d3e0]"}`}>
                     {diff > 0 && <ArrowUp aria-hidden="true" className="size-3" />}
                     {diff < 0 && <ArrowDown aria-hidden="true" className="size-3" />}
-                    {diff === 0 ? `Same as ${prevShort}` : <><span className="sr-only">{diff > 0 ? "Up" : "Down"}</span>{Math.abs(diff)} vs {prevShort}</>}
+                    {diff === 0 ? `Same as ${prevShort}` : <><span className="sr-only">{diff > 0 ? "Up" : "Down"}</span>{money ? formatINR(Math.abs(diff)) : Math.abs(diff)} vs {prevShort}</>}
                   </span>
                 )}
               </span>

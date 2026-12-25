@@ -4,8 +4,8 @@ import { useAuth } from "@/app/auth";
 
 const key = (...parts) => ["partBills", ...parts];
 
-export const usePartBills = (range) => useQuery({ queryKey: key("list", range), queryFn: () => data.partBills.list(range) });
-export const usePartReturns = (range) => useQuery({ queryKey: key("returns", range), queryFn: () => data.partBills.returns(range) });
+export const usePartBills = (range, enabled = true) => useQuery({ queryKey: key("list", range), queryFn: () => data.partBills.list(range), enabled });
+export const usePartReturns = (range, enabled = true) => useQuery({ queryKey: key("returns", range), queryFn: () => data.partBills.returns(range), enabled });
 export const usePartBill = (id) => useQuery({ queryKey: key("bill", id), queryFn: () => data.partBills.get(id), enabled: Boolean(id) });
 
 /** The name for a full mobile number: null when it is new. */

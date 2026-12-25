@@ -30,3 +30,6 @@ const ACCESS = Object.freeze({
 
 /** May this role do this? Unknown actions are refused. */
 export const roleCan = (role, action) => Boolean(ACCESS[action]?.includes(role));
+
+/** Workshop and parts: hidden when Master has switched it off for the dealer (module_on() in the database). */
+export const isWorkshopAction = (action) => /^(workshop|parts)(_|$)/.test(action);

@@ -248,6 +248,7 @@
  * @property {(id: string) => Promise<DealerRecord|null>} dealers.get
  * @property {(input: DealerInput) => Promise<DealerRecord>} dealers.create        Master only
  * @property {(id: string, version: number, changes: DealerInput) => Promise<DealerRecord>} dealers.update   Master only; throws code "conflict" if changed meanwhile
+ *           changes.workshopParts false switches Workshop and parts off; refused while bikes are in the workshop
  * @property {(id: string) => Promise<void>} dealers.recordMasterVisit   Master only; logged, hidden from the dealer
  * @property {Object} users
  * @property {(dealerId: string) => Promise<Profile[]>} users.listForDealer

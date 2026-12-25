@@ -9,7 +9,7 @@ export const partKeys = {
   lastVendors: () => ["parts", "lastVendors"],
 };
 
-export const useParts = () => useQuery({ queryKey: partKeys.list(), queryFn: () => data.parts.list() });
+export const useParts = (enabled = true) => useQuery({ queryKey: partKeys.list(), queryFn: () => data.parts.list(), enabled });
 export const usePartHistory = (id) => useQuery({ queryKey: partKeys.history(id), queryFn: () => data.parts.history(id), enabled: Boolean(id) });
 export const usePartReceipts = (range) => useQuery({ queryKey: partKeys.receipts(range), queryFn: () => data.parts.receipts(range) });
 export const usePartReceipt = (id) => useQuery({ queryKey: partKeys.receipt(id), queryFn: () => data.parts.receipt(id), enabled: Boolean(id) });

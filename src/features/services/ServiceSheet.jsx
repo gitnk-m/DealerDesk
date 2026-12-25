@@ -27,7 +27,7 @@ function Row({ label, children }) {
 }
 
 /** One service: customer, bike, when it's due, and every call. Calls are logged here, and "Came in" opens a job card. */
-export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canCheckIn, canOpenSale, onLogCall }) {
+export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canCheckIn, canSeeJob, canOpenSale, onLogCall }) {
   const navigate = useNavigate();
   const { data: logs = [], isLoading } = useServiceFollowUps(open ? s?.id : null);
   if (!s) return null;
@@ -78,7 +78,7 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canChec
             <Row label="Due">{formatDate(s.dueOn)}{km}</Row>
             {s.nextFollowUpOn && isOpen(s) && !held && <Row label="Next call">{formatDate(s.nextFollowUpOn)}</Row>}
             {s.outcome === "done" && <Row label="Done on">{formatDate(s.doneOn)}{s.kmReading != null ? ` · ${s.kmReading.toLocaleString("en-IN")} km` : ""}</Row>}
-            {s.jobCardId && (
+            {s.jobCardId && canSeeJob && (
               <Row label="Job card">
                 <button type="button" onClick={() => go(`/workshop?open=${s.jobCardId}`)} className="cursor-pointer font-medium text-brand-orange-deep underline-offset-4 hover:underline">
                   JC-{s.jobCardNo}

@@ -1,6 +1,5 @@
 import { LayoutDashboard, MessageSquareText, CalendarCheck, Bike, Users, Wrench, Layers, UserCog, History, Building2, Truck, Landmark, Wallet, ShoppingBag, Settings2, Cog, Package, ReceiptText, ClipboardCheck } from "lucide-react";
 import { DEALER_ROLES } from "@/domain/constants";
-import { roleCan } from "@/domain/access";
 
 // Sidebar entries, top to bottom: a link, or a category (with `items`) that opens to its links.
 // `action` is what the role must be able to do (src/domain/access.js) to see a link; without one, every
@@ -49,13 +48,14 @@ const MASTER_NAV = [
 const MAX_ROWS = 6; // docs/design-system/components/Sidebar.md
 
 /**
- * The entries a role sees. A category left with one link becomes that link, and an empty one is dropped.
+ * The entries a role sees. `can(action)`: from useCan().
+ * A category left with one link becomes that link, and an empty one is dropped.
  * A role with few links in all (Sale, Service) sees them directly, without categories.
  */
-export function navFor(role) {
+export function navFor(role, can) {
   if (role === "master") return MASTER_NAV;
   if (!DEALER_ROLES.includes(role)) return [];
-  const allowed = (entries) => entries.filter((e) => !e.action || roleCan(role, e.action));
+  const allowed = (entries) => entries.filter((e) => !e.action || can(e.action));
   const links = DEALER_NAV.flatMap((e) => allowed(e.items ?? [e]));
   if (links.length <= MAX_ROWS) return links;
   return allowed(DEALER_NAV).flatMap((entry) => {

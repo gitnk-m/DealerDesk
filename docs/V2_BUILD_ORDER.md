@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, is built and waiting for the owner to check (25/12/2026).** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -267,7 +267,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4, 3 and 5. It joins the workshop to
 - If a customer returns a bike to the dealer, its cancelled services stay cancelled, also when an old job card is reopened.
 - Services whose bike is in the workshop are counted under the Services heading and found in All services.
 
-## Step 7 in detail (proposed 25/12/2026, not yet approved)
+## Step 7 in detail (approved and built 25/12/2026)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.5 and 3.
 
@@ -292,7 +292,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.5 and 3.
 
 **Tests:** a new database test file for the reminders and the switch, plus browser checks per role, with the switch on and off, and on a phone.
 
-**To confirm**
+**Confirmed by the owner**
 1. The switch is **on** for every dealer at first, existing and new. Master turns it off where it isn't part of the subscription.
 2. Switching it off deletes nothing. Switching it on again brings everything back.
 3. Master can't switch it off while bikes are in the workshop: those job cards are delivered or cancelled first.
@@ -300,3 +300,11 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.5 and 3.
 5. **Parts sold** is counter sales less returns, plus the parts charged on delivered job cards. Labour is not in it.
 6. **Parts sales today** is counter sales only, before returns.
 7. Backoffice gets the cards but not the two work lists, as it doesn't work on job cards.
+
+**Small choices while building**
+
+- On the Service dashboard, Services to call and the four new cards stand in one row without a heading, as they are all its own work.
+- Switching off also removes that day's low-stock and promised-bike reminders from the dealer's bells.
+- A login that is already open follows the switch the next time its page is loaded. The database refuses it at once.
+- The switch is written to the activity log as Settings, where the dealer's Admin sees it too.
+- Master still reads a dealer's workshop and parts records while they are switched off.

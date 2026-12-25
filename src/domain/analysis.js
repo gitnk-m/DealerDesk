@@ -148,23 +148,30 @@ export function stockAge(vehicles, today) {
 /** Share of a total as a whole percent ("0%" when the total is 0). */
 export const percent = (value, total) => `${total ? Math.round((value / total) * 100) : 0}%`;
 
+/** The first day monthToDate() looks at. */
+export const previousMonthStart = (today) => `${monthBack(today, 1)}-01`;
+
 /**
  * This month so far, next to the same days of last month (1st to today's day, cut to last month's length),
  * so a comparison partway through the month is fair. Bikes returned by the customer are not counted as retailed.
+ * partsSold: counter sales less returns, plus the parts on delivered job cards; labour is not in it.
  * Returns { current, previous, previousMonth: "YYYY-MM", previousTo: "YYYY-MM-DD" }; each has enquiries,
- * bookings, retailed and servicesDone.
+ * bookings, retailed, servicesDone, jobsDelivered and partsSold (rupees).
  */
-export function monthToDate({ enquiries, bookings, sales, services }, today) {
+export function monthToDate({ enquiries, bookings, sales, services, jobs = [], partBills = [], partReturns = [] }, today) {
   const from = `${today.slice(0, 7)}-01`;
   const previousMonth = monthBack(today, 1);
   const [y, m] = previousMonth.split("-").map(Number);
   const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const previousTo = `${previousMonth}-${String(Math.min(Number(today.slice(8, 10)), lastDay)).padStart(2, "0")}`;
+  const sum = (rows, date, amount, a, b) => rows.reduce((t, r) => t + (within(r[date], a, b) ? r[amount] : 0), 0);
   const counts = (a, b) => ({
     enquiries: enquiries.filter((e) => within(e.createdAt, a, b)).length,
     bookings: bookings.filter((x) => within(x.bookedOn, a, b)).length,
     retailed: sales.filter((s) => s.status !== "returned" && within(s.retailDate, a, b)).length,
     servicesDone: services.filter((s) => s.outcome === "done" && within(s.doneOn, a, b)).length,
+    jobsDelivered: jobs.filter((j) => within(j.deliveredOn, a, b)).length,
+    partsSold: sum(partBills, "soldOn", "total", a, b) - sum(partReturns, "returnedOn", "total", a, b) + sum(jobs, "deliveredOn", "partsTotal", a, b),
   });
   return { current: counts(from, today), previous: counts(`${previousMonth}-01`, previousTo), previousMonth, previousTo };
 }

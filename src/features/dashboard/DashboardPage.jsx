@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw, Wallet, Undo2 } from "lucide-react";
+import { MessageSquareText, CalendarCheck, FileText, Wrench, PackageCheck, RefreshCw, Wallet, Undo2, ClipboardCheck, Cog, ReceiptText } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { useCan } from "@/app/use-can";
 import { ROLE_LABELS } from "@/domain/constants";
@@ -13,6 +13,8 @@ import { cn, formatINR } from "@/lib/utils";
 import { DueLabel } from "@/features/enquiries/DueLabel";
 import { ServiceDueLabel } from "@/features/services/ServiceDueLabel";
 import { serviceLine, vehicleLine } from "@/features/services/queries";
+import { promisedText } from "@/features/workshop/labels";
+import { bikeNo, cardNo, isLate } from "@/domain/jobCards";
 import { useDashboard } from "./useDashboard";
 import { DashCard } from "./DashCard";
 import { StockInShowroom } from "./StockInShowroom";
@@ -21,11 +23,18 @@ import { ThisMonth } from "./ThisMonth";
 import { DashboardSearch } from "./DashboardSearch";
 import { WorkList } from "./WorkList";
 
+const ROW = "grid grid-cols-2 gap-3 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2";
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+const NOTE_TONES = { muted: "text-muted-foreground", accent: "font-semibold text-brand-orange-deep", danger: "font-semibold text-destructive" };
 function Note({ tone = "muted", children }) {
-  return <span className={tone === "accent" ? "text-xs font-semibold text-brand-orange-deep" : "text-xs text-muted-foreground"}>{children}</span>;
+  return <span className={cn("text-xs", NOTE_TONES[tone])}>{children}</span>;
 }
+
+/** A job card as a row of today's work. */
+const jobItem = (c, when) => ({
+  id: c.id, to: `/workshop?open=${c.id}`, name: `${bikeNo(c)} · ${c.customerName}`, mobile: c.customerMobile, line: `${c.modelName} · ${cardNo(c)}`, when,
+});
 
 export default function DashboardPage() {
   const { profile, dealer } = useAuth();
@@ -34,6 +43,18 @@ export default function DashboardPage() {
   const firstName = profile.fullName.split(" ")[0];
   const d = useDashboard();
   const loading = d.isLoading;
+  const shop = can("workshop_view"); // Workshop and parts
+  const servicesCard = can("service_calls") && (
+    <DashCard
+      to="/services?tab=to_call"
+      icon={Wrench}
+      label="Services to call"
+      value={d.toCall.length}
+      note={d.servicesOverdue ? `${d.servicesOverdue} overdue` : "None overdue"}
+      alert={d.servicesOverdue > 0}
+      loading={loading}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -56,7 +77,7 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section aria-label="Summary" className={cn("grid grid-cols-2 gap-3 [&>*]:min-w-0 max-lg:[&>*:last-child:nth-child(odd)]:col-span-2", can("accounts") ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+      {can("enquiries") && <section aria-label="Summary" className={cn(ROW, can("accounts") ? "lg:grid-cols-3" : "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
         {can("enquiries") && (
           <DashCard
             to="/enquiries?tab=due"
@@ -88,17 +109,7 @@ export default function DashboardPage() {
             loading={loading}
           />
         )}
-        {can("service_calls") && (
-          <DashCard
-            to="/services?tab=to_call"
-            icon={Wrench}
-            label="Services to call"
-            value={d.toCall.length}
-            note={d.servicesOverdue ? `${d.servicesOverdue} overdue` : "None overdue"}
-            alert={d.servicesOverdue > 0}
-            loading={loading}
-          />
-        )}
+        {can("enquiries") && servicesCard}
         {can("accounts") && (
           <DashCard
             to="/accounts?tab=balance"
@@ -119,7 +130,40 @@ export default function DashboardPage() {
             loading={loading}
           />
         )}
-      </section>
+      </section>}
+
+      {(shop || !can("enquiries")) && (
+        <section aria-label={can("enquiries") ? "Workshop and parts" : "Summary"} className="flex flex-col gap-3">
+          {can("enquiries") && <Heading level={2}>Workshop and parts</Heading>}
+          <div className={cn(ROW, "lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none")}>
+            {!can("enquiries") && servicesCard}
+            {can("workshop_view") && (
+              <DashCard
+                to="/workshop" icon={ClipboardCheck} label="Bikes in workshop" value={d.inWorkshop.length} loading={loading}
+                note={d.jobsLate ? `${d.jobsLate} late` : "None late"} alert={d.jobsLate > 0}
+              />
+            )}
+            {can("workshop_view") && (
+              <DashCard
+                to="/workshop?tab=ready" icon={PackageCheck} label="Ready for delivery" value={d.ready.length} loading={loading}
+                note={d.ready.length ? "Waiting for the owner" : "None waiting"}
+              />
+            )}
+            {can("parts_view") && (
+              <DashCard
+                to="/parts?tab=low" icon={Cog} label="Parts low stock" value={d.partsLow} loading={loading}
+                note={d.partsOut ? `${d.partsOut} out of stock` : "None out of stock"} alert={d.partsOut > 0}
+              />
+            )}
+            {can("parts_sales_view") && (
+              <DashCard
+                to="/parts-sales" icon={ReceiptText} label="Parts sales today" value={d.soldToday.count} loading={loading}
+                note={d.soldToday.count ? `${d.soldToday.count === 1 ? "bill" : "bills"} · ${formatINR(d.soldToday.amount)}` : "Nothing sold yet"}
+              />
+            )}
+          </div>
+        </section>
+      )}
 
       {!isAdmin && (
         <section aria-labelledby="today-work" className="flex flex-col gap-3">
@@ -176,6 +220,26 @@ export default function DashboardPage() {
                 }))}
               />
             )}
+            {can("workshop") && (
+              <WorkList
+                title="Promised today"
+                icon={ClipboardCheck}
+                loading={loading}
+                seeAllTo="/workshop"
+                empty="No bike promised for today is waiting."
+                items={d.promisedToday.map((c) => jobItem(c, <Note tone={isLate(c) ? "danger" : "accent"}>{isLate(c) ? "Late: " : ""}{promisedText(c.promisedAt)}</Note>))}
+              />
+            )}
+            {can("workshop") && (
+              <WorkList
+                title="Ready for delivery"
+                icon={PackageCheck}
+                loading={loading}
+                seeAllTo="/workshop?tab=ready"
+                empty="No bike is waiting for its owner."
+                items={d.ready.map((c) => jobItem(c, <Note>Promised {promisedText(c.promisedAt)}</Note>))}
+              />
+            )}
             {can("service_calls") && (
               <WorkList
                 title="Services to call"
@@ -197,7 +261,7 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <ThisMonth month={loading ? null : d.thisMonth} today={d.today} loading={loading} />
+      <ThisMonth month={loading ? null : d.thisMonth} today={d.today} isAdmin={isAdmin} loading={loading} />
 
       {isAdmin && <Analysis today={d.today} {...d.lists} loading={loading} />}
 

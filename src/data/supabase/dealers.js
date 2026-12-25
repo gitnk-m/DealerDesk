@@ -4,11 +4,11 @@ import { toSnake } from "@/data/mappers";
 import { DataError } from "@/data/errors";
 
 const COLUMNS =
-  "id, name, city, phone, email, is_trial, subscription_start, subscription_end, service_reminder_days, suspended, notes, created_at, version";
+  "id, name, city, phone, email, is_trial, subscription_start, subscription_end, service_reminder_days, suspended, workshop_parts, notes, created_at, version";
 
 // Fields the app may write. Anything else in the input is ignored.
 const EDITABLE = ["name", "city", "phone", "email", "isTrial", "subscriptionStart", "subscriptionEnd",
-  "serviceReminderDays", "suspended", "notes"];
+  "serviceReminderDays", "suspended", "workshopParts", "notes"];
 const pick = (input) => toSnake(Object.fromEntries(EDITABLE.filter((k) => k in input).map((k) => [k, input[k]])));
 
 export const dealers = {

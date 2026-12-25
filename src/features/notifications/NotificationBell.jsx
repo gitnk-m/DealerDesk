@@ -16,6 +16,8 @@ const REMINDER_LINKS = {
   bikes_to_block: "/bookings?tab=needs_vehicle",
   paperwork_pending: "/bookings?tab=paperwork",
   services_to_call: "/services?tab=to_call",
+  bikes_promised: "/workshop",
+  parts_low: "/parts?tab=low",
 };
 
 /** Where a notification leads. */
@@ -29,7 +31,7 @@ function linkFor(n) {
 /**
  * Bell with the unread count; opens the latest notifications. Checks for new ones every minute.
  * On the first open of the day it asks for today's reminders (follow-ups, bikes to block, paperwork,
- * services, subscription warnings); the database makes them once per person per day.
+ * services, promised bikes, low parts, subscription warnings); the database makes them once per person per day.
  * tone "dark" for the navy sidebar and phone bar.
  */
 export function NotificationBell({ className }) {

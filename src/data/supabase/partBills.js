@@ -43,7 +43,7 @@ export const partBills = {
     return b && toBill(b);
   },
   /** Money given back in these dates, also for older bills. */
-  returns: (range) => all(() => between(supabase.from("part_returns").select("id, method, total"), "returned_on", range).order("id")),
+  returns: (range) => all(() => between(supabase.from("part_returns").select("id, method, total, returned_on"), "returned_on", range).order("id")),
 
   /** The name of the customer with this mobile number, or null. */
   customerName: (mobile) => run(supabase.rpc("part_customer_name", { p_mobile: mobile })),

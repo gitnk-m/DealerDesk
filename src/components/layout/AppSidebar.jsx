@@ -2,6 +2,7 @@ import * as React from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { ChevronDown, ChevronsUpDown, KeyRound, LogOut } from "lucide-react";
 import { useAuth } from "@/app/auth";
+import { useCan } from "@/app/use-can";
 import { navFor } from "@/app/navigation";
 import { ROLE_LABELS } from "@/domain/constants";
 import { Logo } from "@/components/Logo";
@@ -70,8 +71,10 @@ const initials = (name = "") =>
 /** Logo, navigation for the user's role, and the user menu. Used in the sidebar and the phone menu. */
 export function SidebarContent({ onNavigate, showBell = false }) {
   const { profile, dealer, signOut } = useAuth();
+  const { can } = useCan();
   const { pathname } = useLocation();
-  const currentCategory = navFor(profile.role).find((e) => e.items?.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)))?.label ?? null;
+  const nav = navFor(profile.role, can);
+  const currentCategory = nav.find((e) => e.items?.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`)))?.label ?? null;
   // One category open at a time. Going to a page opens the category it is in.
   const [openCategory, setOpenCategory] = React.useState(currentCategory);
   React.useEffect(() => { if (currentCategory) setOpenCategory(currentCategory); }, [currentCategory, pathname]);
@@ -86,7 +89,7 @@ export function SidebarContent({ onNavigate, showBell = false }) {
       </div>
       {/* Only the links scroll: the logo and the user menu always stay in view. The side padding keeps focus rings whole. */}
       <nav aria-label="Main" className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 py-0.5">
-        {navFor(profile.role).map((entry) =>
+        {nav.map((entry) =>
           entry.items ? (
             <NavCategory
               key={entry.label}

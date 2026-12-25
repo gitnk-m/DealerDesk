@@ -53,6 +53,7 @@ export default function DealerDetailPage() {
   const [editing, setEditing] = React.useState(false);
   const [addingAdmin, setAddingAdmin] = React.useState(false);
   const [confirmSuspend, setConfirmSuspend] = React.useState(false);
+  const [switching, setSwitching] = React.useState(false);
   const [resetting, setResetting] = React.useState(null);
   const shownReset = useLastDefined(resetting);
 
@@ -111,6 +112,17 @@ export default function DealerDetailPage() {
     }
   }
 
+  const on = dealer.workshopParts;
+  async function toggleWorkshop() {
+    try {
+      await save.mutateAsync({ id: dealer.id, version: dealer.version, values: { workshopParts: !on } });
+      toast.success(`Workshop and parts switched ${on ? "off" : "on"} for ${dealer.name}`);
+      setSwitching(false);
+    } catch (err) {
+      toast.error(err.message);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       {back}
@@ -152,7 +164,13 @@ export default function DealerDetailPage() {
             <Detail label="Plan">{dealer.isTrial ? "Trial" : "Yearly"}</Detail>
             <Detail label="Logins">{activeLogins} of {DEALER_ROLES.length} in use</Detail>
             <Detail label="Service reminder">{dealer.serviceReminderDays} days before due</Detail>
-            <div className="col-span-2 sm:col-span-3">
+            <Detail label="Workshop and parts">
+              <span className="flex flex-wrap items-center gap-x-3">
+                {on ? "On" : "Off"}
+                <Button variant="link" size="sm" className="h-10 px-0" aria-label={`Switch Workshop and parts ${on ? "off" : "on"}`} onClick={() => setSwitching(true)}>Switch {on ? "off" : "on"}</Button>
+              </span>
+            </Detail>
+            <div className="col-span-2">
               <Detail label="Notes">{dealer.notes && <span className="whitespace-pre-line font-normal">{dealer.notes}</span>}</Detail>
             </div>
           </dl>
@@ -236,6 +254,20 @@ export default function DealerDetailPage() {
       <DealerFormDialog open={editing} onOpenChange={setEditing} dealer={dealer} />
       <AddAdminDialog open={addingAdmin} onOpenChange={setAddingAdmin} dealer={dealer} />
       <ResetPasswordDialog open={!!resetting} onOpenChange={(o) => !o && setResetting(null)} user={shownReset} />
+      <ConfirmDialog
+        open={switching}
+        onOpenChange={setSwitching}
+        title={`Switch Workshop and parts ${on ? "off" : "on"}?`}
+        description={
+          on
+            ? "The dealer's logins no longer see Workshop, Spare parts and Parts sales. Nothing is deleted, and you can switch it on again at any time."
+            : "The dealer's logins see Workshop, Spare parts and Parts sales, with everything that was there before."
+        }
+        confirmLabel={on ? "Switch off" : "Switch on"}
+        cancelLabel="Go back"
+        loading={save.isPending}
+        onConfirm={toggleWorkshop}
+      />
       <ConfirmDialog
         open={confirmSuspend}
         onOpenChange={setConfirmSuspend}
