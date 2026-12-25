@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is approved and built (25/12/2026): the owner installs its database file, then tries it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -266,3 +266,37 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4, 3 and 5. It joins the workshop to
 - The copied bill shows the bike's next service that is not past its date.
 - If a customer returns a bike to the dealer, its cancelled services stay cancelled, also when an old job card is reopened.
 - Services whose bike is in the workshop are counted under the Services heading and found in All services.
+
+## Step 7 in detail (proposed 25/12/2026, not yet approved)
+
+Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.5 and 3.
+
+**What the owner will see**
+
+- **Dashboard, a "Workshop and parts" row** for Admin, Service and Backoffice: **Bikes in workshop** (and how many are late), **Ready for delivery**, **Parts low stock** (and how many are out of stock), **Parts sales today** (bills and amount). Each opens its screen at the right tab.
+- **Today's work for Service** gains two lists: **Promised today** (late ones first) and **Ready for delivery**, each with a call button.
+- **This month for the Admin** adds **Job cards delivered** and **Parts sold**, compared with last month like the other figures.
+- **Bell, once a day:** parts low in stock (Admin, Service, Backoffice), and bikes promised for today or late but not ready (Admin, Service).
+- **Master:** a **Workshop and parts** switch on each dealer's page. Off hides Workshop, Spare parts and Parts sales with their cards and reminders, and the "Came in" button. The database refuses them too.
+
+**Database** (one new migration file)
+- A setting per dealer, and an action for Master to change it, written to the activity log.
+- The access checks for workshop and parts also look at the setting, for reading and for writing.
+- The daily reminder gains its two new kinds.
+
+**App**
+- `src/features/dashboard/`: the cards, the two lists and This month; `src/domain/analysis.js` for the month's figures.
+- `src/features/notifications/`: links for the two reminders.
+- `src/features/master/` and `src/data/`: the switch.
+- `src/app/`: menu, routes and access follow the switch.
+
+**Tests:** a new database test file for the reminders and the switch, plus browser checks per role, with the switch on and off, and on a phone.
+
+**To confirm**
+1. The switch is **on** for every dealer at first, existing and new. Master turns it off where it isn't part of the subscription.
+2. Switching it off deletes nothing. Switching it on again brings everything back.
+3. Master can't switch it off while bikes are in the workshop: those job cards are delivered or cancelled first.
+4. While it is off, a bike's service history still shows its old job cards with date, kilometres, type and work, but no parts and no amounts.
+5. **Parts sold** is counter sales less returns, plus the parts charged on delivered job cards. Labour is not in it.
+6. **Parts sales today** is counter sales only, before returns.
+7. Backoffice gets the cards but not the two work lists, as it doesn't work on job cards.
