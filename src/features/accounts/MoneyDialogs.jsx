@@ -16,7 +16,7 @@ import { toISODate } from "@/lib/dates";
 import { formatINR } from "@/lib/utils";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { PriceFields } from "./PriceFields";
-import { useMoneyChange } from "./queries";
+import { useManualNumbers, useMoneyChange } from "./queries";
 
 const METHOD_OPTIONS = Object.entries(METHODS).map(([value, label]) => ({ value, label }));
 
@@ -98,26 +98,33 @@ function PaymentForm({ balance: b, onClose }) {
   const parties = advance ? ["customer"] : partiesWith(b, "Due");
   const first = parties[0] ?? "customer";
   const due = (party) => b[`${party}Due`];
+  const { data: manual = false } = useManualNumbers();
   return (
     <MoneyForm
       onClose={onClose}
       title={advance ? "Add booking advance" : "Add payment"}
       description={advance ? `${b.customerName} · it carries over to the sale.` : `${b.customerName} · invoice ${b.invoiceNo}`}
       submitLabel={advance ? "Save advance" : "Save payment"}
-      initial={{ party: first, amount: advance ? "" : String(due(first)), method: "", date: new Date(), note: "" }}
+      initial={{ party: first, amount: advance ? "" : String(due(first)), method: "", date: new Date(), note: "", receiptNo: "" }}
       validate={(v) => ({
+        ...(manual && !Number(v.receiptNo) && { receiptNo: "Enter the number on the paper receipt." }),
         ...(!Number(v.amount) ? { amount: "Enter the amount." } : !advance && Number(v.amount) > due(v.party) && { amount: `Only ${formatINR(due(v.party))} is due.` }),
         ...(!v.method && { method: "Choose how it was paid." }),
         ...(!v.date && { date: "Choose the date." }),
       })}
-      save={(d, v) => d.payments.record(b.bookingId, { party: v.party, amount: Number(v.amount), method: v.method, paidOn: toISODate(v.date), note: v.note.trim() || null })}
+      save={(d, v) => d.payments.record(b.bookingId, { party: v.party, amount: Number(v.amount), method: v.method, paidOn: toISODate(v.date), note: v.note.trim() || null, receiptNo: manual ? Number(v.receiptNo) : null })}
       done={(v) => `${formatINR(v.amount)} received`}
     >
       {({ values, set, setValues, errors }) => (
         <>
+          {manual && (
+            <FormField label="Receipt no." required error={errors.receiptNo} hint="The number printed on the paper receipt" id="money-receiptNo">
+              <Input value={values.receiptNo} onChange={(e) => set("receiptNo")(e.target.value.replace(/\D/g, ""))} inputMode="numeric" maxLength={8} autoComplete="off" autoFocus />
+            </FormField>
+          )}
           <PartyField legend="From" field="Due" parties={parties} balance={b} value={values.party} onChange={(p) => setValues((s) => ({ ...s, party: p, amount: String(due(p)) }))} />
           <FormField label="Amount" required error={errors.amount} hint={advance ? undefined : `${formatINR(due(values.party))} is due`} id="money-amount">
-            <MoneyInput value={values.amount} onChange={set("amount")} autoFocus />
+            <MoneyInput value={values.amount} onChange={set("amount")} autoFocus={!manual} />
           </FormField>
           <MethodAndDate values={values} set={set} errors={errors} />
           <FormField label="Note" optional id="money-note">

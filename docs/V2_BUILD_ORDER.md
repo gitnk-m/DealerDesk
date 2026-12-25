@@ -114,3 +114,14 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 5. Receipts record quantities only, not what the dealer paid.
 6. Low stock cards on the dashboard and the bell reminder come in step 7.
 7. Settled while building: Service can't add a new vendor (Backoffice or Admin does). The same vendor invoice can't be entered twice. A receipt can't be cancelled once some of its parts are gone. The unit of a part can't change once it has stock history. Receiving parts marks the vendor as supplying parts.
+8. **Sale does not see spare parts** (owner, 25/12/2026, after trying it).
+
+## Receipt numbers typed by hand (approved and built 25/12/2026)
+
+The owner's change to step 2, so paper receipts can be checked with the team.
+
+- Each dealer's Admin chooses in Accounts, **Receipt numbers**: the app gives the number (as before), or it is typed from the paper receipt. Changing it affects only new payments.
+- A typed number is used once. After a receipt is cancelled, its number can be typed again.
+- **Missing numbers** in Accounts (Admin and Backoffice) lists the gaps between the first and last typed number. A cancelled receipt is not a gap. Numbers after the last one typed can't be known to be missing.
+- The receipts list shows the number only for dealers who type it. Inside the sale it always shows.
+- Refunds are always numbered by the app.

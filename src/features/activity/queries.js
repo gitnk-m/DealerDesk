@@ -48,6 +48,7 @@ const ACTIONS = {
   payment_cancelled: { kind: "money", label: "Receipt or refund cancelled" },
   refund_recorded: { kind: "money", label: "Refund paid" },
   amount_kept: { kind: "money", label: "Amount kept" },
+  receipt_numbers_changed: { kind: "money", label: "Receipt numbers setting" },
   sale_amounts_saved: { kind: "money", label: "Sale amounts added" },
   sale_amounts_changed: { kind: "money", label: "Sale amounts changed" },
   booking_created: { kind: "bookings", label: "Booking made" },
@@ -97,7 +98,7 @@ export function entryLink(e, role) {
     case "part_receipt": return id && `/parts?tab=receipts&receipt=${id}`;
     case "model": return "/catalogue";
     case "profile": return "/logins";
-    case "dealer": return e.action === "service_reminder_changed" ? "/services" : null;
+    case "dealer": return e.action === "service_reminder_changed" ? "/services" : e.action === "receipt_numbers_changed" ? "/accounts" : null;
     default: return null;
   }
 }

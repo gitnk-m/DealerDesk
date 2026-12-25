@@ -1,7 +1,7 @@
 import { supabase } from "./client";
 import { all, run } from "./run";
 
-const COLUMNS = `id, booking_id, kind, number, party, amount, method, paid_on, note, created_at, created_by_role, cancelled_at, cancel_reason`;
+const COLUMNS = `id, booking_id, kind, number, manual, party, amount, method, paid_on, note, created_at, created_by_role, cancelled_at, cancel_reason`;
 
 export const payments = {
   /** Receipts, refunds and kept amounts of one booking (and its sale), oldest first. */
@@ -38,8 +38,17 @@ export const payments = {
     });
   },
 
-  record: (bookingId, { party = "customer", amount, method, paidOn, note = null }) =>
-    run(supabase.rpc("record_payment", { p_booking_id: bookingId, p_party: party, p_amount: amount, p_method: method, p_paid_on: paidOn, p_note: note })),
+  /** Does this dealership type the numbers of its paper receipts? */
+  manualNumbers: async (dealerId) =>
+    Boolean((await run(supabase.from("dealers").select("manual_receipt_numbers").eq("id", dealerId).maybeSingle()))?.manualReceiptNumbers),
+  setManualNumbers: (on) => run(supabase.rpc("set_manual_receipt_numbers", { p_on: on })),
+
+  /** Gaps in the typed receipt numbers: [{ firstNo, lastNo, missing, afterOn, beforeOn }], latest first. */
+  missingNumbers: () =>
+    all(() => supabase.from("missing_receipt_numbers").select("first_no, last_no, missing, after_on, before_on").order("first_no", { ascending: false })),
+
+  record: (bookingId, { party = "customer", amount, method, paidOn, note = null, receiptNo = null }) =>
+    run(supabase.rpc("record_payment", { p_booking_id: bookingId, p_party: party, p_amount: amount, p_method: method, p_paid_on: paidOn, p_note: note, p_receipt_no: receiptNo })),
 
   refund: (bookingId, { party = "customer", amount, method, paidOn, keptAmount = 0, keptReason = null }) =>
     run(

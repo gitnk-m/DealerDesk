@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { data } from "@/data";
+import { useAuth } from "@/app/auth";
 import { useCan } from "@/app/use-can";
 
 export const paymentKeys = {
@@ -7,6 +8,8 @@ export const paymentKeys = {
   balance: (id) => ["payments", "balance", id],
   open: () => ["payments", "open"],
   list: (q) => ["payments", "list", q],
+  manualNumbers: () => ["payments", "manualNumbers"],
+  missingNumbers: () => ["payments", "missingNumbers"],
 };
 
 /** Receipts, refunds and kept amounts of one booking and its sale. */
@@ -21,6 +24,13 @@ export function useOpenBalances() {
   return useQuery({ queryKey: paymentKeys.open(), queryFn: () => data.payments.open(), enabled: can("accounts") });
 }
 export const usePaymentList = (range) => useQuery({ queryKey: paymentKeys.list(range), queryFn: () => data.payments.list(range) });
+
+/** true when this dealership types the numbers of its paper receipts. */
+export function useManualNumbers() {
+  const { dealer } = useAuth();
+  return useQuery({ queryKey: paymentKeys.manualNumbers(), queryFn: () => data.payments.manualNumbers(dealer.id), enabled: Boolean(dealer) });
+}
+export const useMissingNumbers = (enabled) => useQuery({ queryKey: paymentKeys.missingNumbers(), queryFn: () => data.payments.missingNumbers(), enabled });
 
 /** Any money change: fn receives the data provider. Balances, sales and the activity log refresh afterwards. */
 export function useMoneyChange() {

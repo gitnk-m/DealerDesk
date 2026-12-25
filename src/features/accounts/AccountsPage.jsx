@@ -1,7 +1,8 @@
 import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { startOfMonth } from "date-fns";
-import { RefreshCw, Wallet, Undo2, ReceiptText } from "lucide-react";
+import { Hash, RefreshCw, Wallet, Undo2, ReceiptText } from "lucide-react";
+import { useCan } from "@/app/use-can";
 import { Heading, Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,9 +19,10 @@ import { BookingPanel } from "@/features/bookings/BookingPanel";
 import { useRetails } from "@/features/retail/queries";
 import { SalePanel } from "@/features/retail/SalePanel";
 import { paymentName } from "./MoneyDialogs";
-import { useOpenBalances, usePaymentList } from "./queries";
+import { ReceiptNumbersDialog } from "./ReceiptNumbersDialog";
+import { useManualNumbers, useMissingNumbers, useOpenBalances, usePaymentList } from "./queries";
 
-const TABS = ["balance", "refund", "receipts"];
+const TABS = ["balance", "refund", "receipts", "missing"];
 const total = (rows, ...keys) => rows.reduce((sum, r) => sum + keys.reduce((s, k) => s + r[k], 0), 0);
 const money = ({ getValue }) => (getValue() ? formatINR(getValue()) : <span className="text-muted-foreground">—</span>);
 const right = { align: "right" };
@@ -81,9 +83,10 @@ const ENTRY_STATUS = {
   kept: { label: "Kept", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "destructive" },
 };
-const RECEIPT_COLUMNS = [
+const receiptColumns = (manual) => [
   customer,
-  { id: "entry", accessorFn: paymentName, header: "Entry" },
+  // the app's own numbers are not worth a column; typed ones are checked against the receipt book
+  ...(manual ? [{ id: "number", accessorFn: (p) => (p.manual ? p.number : ""), header: "Receipt no.", meta: { variant: "mono", sortKind: "number" }, cell: ({ getValue }) => getValue() || "—" }] : []),
   { accessorKey: "paidOn", header: "Date", meta: { variant: "muted", sortKind: "date" }, cell: ({ getValue }) => formatDate(getValue()) },
   { id: "party", accessorFn: (p) => PARTIES[p.party], header: "Customer or financier", meta: { variant: "muted", mobileLabel: "From or to" } },
   { id: "method", accessorKey: "method", header: "Paid by", cell: ({ getValue }) => METHODS[getValue()] ?? "—" },
@@ -106,8 +109,16 @@ const RECEIPT_COLUMNS = [
   },
 ];
 
+const MISSING_COLUMNS = [
+  { accessorKey: "firstNo", header: "Missing no.", meta: { variant: "strong", sortKind: "number" }, cell: ({ row: { original: g } }) => (g.missing === 1 ? g.firstNo : `${g.firstNo} to ${g.lastNo}`) },
+  { accessorKey: "missing", header: "How many", meta: right },
+  { accessorKey: "afterOn", header: "Receipt before", meta: { variant: "muted", sortKind: "date" }, cell: ({ row: { original: g } }) => `No. ${g.firstNo - 1}, ${formatDate(g.afterOn)}` },
+  { accessorKey: "beforeOn", header: "Receipt after", meta: { variant: "muted", sortKind: "date" }, cell: ({ row: { original: g } }) => `No. ${g.lastNo + 1}, ${formatDate(g.beforeOn)}` },
+];
+
 /** Date range, totals and every receipt, refund and kept amount in it. */
-function Receipts({ onOpen }) {
+function Receipts({ onOpen, manual }) {
+  const columns = React.useMemo(() => receiptColumns(manual), [manual]);
   const [from, setFrom] = React.useState(() => startOfMonth(new Date()));
   const [to, setTo] = React.useState(() => new Date());
   const { data: rows = [], isLoading, isError, error, refetch, isFetching } = usePaymentList({ from: toISODate(from), to: toISODate(to) });
@@ -130,11 +141,11 @@ function Receipts({ onOpen }) {
       ) : (
         <Table>
           <DataTable
-            columns={RECEIPT_COLUMNS}
+            columns={columns}
             data={rows}
             loading={isLoading}
             getRowId={(p) => p.id}
-            searchPlaceholder="Name, mobile or receipt…"
+            searchPlaceholder={manual ? "Name, mobile or receipt no.…" : "Name or mobile…"}
             searchLabel="Search receipts"
             filters={[
               { columnId: "status", label: "Statuses", options: Object.entries(ENTRY_STATUS).map(([value, { label }]) => ({ value, label })) },
@@ -164,7 +175,12 @@ export default function AccountsPage() {
   const { data: bookings = [] } = useBookings();
   const { data: sales = [] } = useRetails();
   const [params, setParams] = useSearchParams();
-  const tab = TABS.includes(params.get("tab")) ? params.get("tab") : "balance";
+  const { canDo } = useCan();
+  const { data: manual = false } = useManualNumbers();
+  const { data: gaps = [], ...missing } = useMissingNumbers(manual);
+  const [choosing, setChoosing] = React.useState(false);
+  const wanted = TABS.includes(params.get("tab")) ? params.get("tab") : "balance";
+  const tab = wanted === "missing" && !manual ? "balance" : wanted;
   const [open, setOpen] = React.useState(null); // { sale } | { booking }
 
   const due = React.useMemo(() => rows.filter((r) => r.customerDue + r.financierDue > 0).sort((a, b) => a.retailDate.localeCompare(b.retailDate)), [rows]);
@@ -193,19 +209,23 @@ export default function AccountsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Heading level={1}>Accounts</Heading>
-        <Text tone="muted" className="mt-1">
-          {isLoading || isError
-            ? "Balances, refunds and receipts of bike sales."
-            : `${formatINR(total(due, "customerDue", "financierDue"))} balance due · ${formatINR(total(refunds, "customerRefund", "financierRefund"))} to be paid back`}
-        </Text>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <Heading level={1}>Accounts</Heading>
+          <Text tone="muted" className="mt-1">
+            {isLoading || isError
+              ? "Balances, refunds and receipts of bike sales."
+              : `${formatINR(total(due, "customerDue", "financierDue"))} balance due · ${formatINR(total(refunds, "customerRefund", "financierRefund"))} to be paid back`}
+          </Text>
+        </div>
+        {canDo("settings") && <Button variant="outline" onClick={() => setChoosing(true)}><Hash aria-hidden="true" />Receipt numbers</Button>}
       </div>
       <Tabs value={tab} onValueChange={(t) => setParams({ tab: t }, { replace: true })}>
         <TabsList>
           <TabsTrigger value="balance" count={isLoading ? undefined : due.length}>Balance due</TabsTrigger>
           <TabsTrigger value="refund" count={isLoading ? undefined : refunds.length}>Refund pending</TabsTrigger>
           <TabsTrigger value="receipts">Receipts</TabsTrigger>
+          {manual && <TabsTrigger value="missing" count={missing.isLoading ? undefined : total(gaps, "missing")}>Missing numbers</TabsTrigger>}
         </TabsList>
         <TabsContent value="balance">
           {table(DUE_COLUMNS, due, { icon: Wallet, title: "No balance due", description: "Sales with money still to come show here." }, "Search balances")}
@@ -213,8 +233,26 @@ export default function AccountsPage() {
         <TabsContent value="refund">
           {table(REFUND_COLUMNS, refunds, { icon: Undo2, title: "No refunds pending", description: "Advances of cancelled bookings and money for returned bikes show here." }, "Search refunds")}
         </TabsContent>
-        <TabsContent value="receipts">{tab === "receipts" && <Receipts onOpen={openRow} />}</TabsContent>
+        <TabsContent value="receipts">{tab === "receipts" && <Receipts onOpen={openRow} manual={manual} />}</TabsContent>
+        {manual && (
+          <TabsContent value="missing">
+            {missing.isError ? (
+              <LoadError title="Couldn't load the missing numbers" error={missing.error} refetch={missing.refetch} loading={missing.isFetching} />
+            ) : (
+              <div className="flex flex-col gap-4">
+                <Text variant="small" tone="muted">Receipt numbers nobody has typed in, between the first and the last one entered. Check them with your team.</Text>
+                <Table>
+                  <DataTable
+                    columns={MISSING_COLUMNS} data={gaps} loading={missing.isLoading} getRowId={(g) => String(g.firstNo)} searchable={false} pageSize={20}
+                    emptyState={{ icon: Hash, title: "No missing numbers", description: "Every receipt number so far has been entered." }}
+                  />
+                </Table>
+              </div>
+            )}
+          </TabsContent>
+        )}
       </Tabs>
+      <ReceiptNumbersDialog open={choosing} onOpenChange={setChoosing} manual={manual} />
 
       <SalePanel saleId={open?.sale ?? null} onClose={() => setOpen(null)} sales={sales} />
       <BookingPanel bookingId={open?.booking ?? null} onClose={() => setOpen(null)} bookings={bookings} available={0} sales={sales} onOpenSale={(id) => setOpen({ sale: id })} />

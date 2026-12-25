@@ -91,6 +91,7 @@
  * @property {string} bookingId
  * @property {"receipt"|"refund"|"kept"} kind   kept: part of an advance the dealer keeps, no number or method
  * @property {number|null} number            per dealer, receipts and refunds separately
+ * @property {boolean} manual                typed from a paper receipt; the app's own numbers are another series
  * @property {"customer"|"financier"} party
  * @property {number} amount
  * @property {"cash"|"upi"|"card"|"bank_transfer"|"cheque"|null} method
@@ -281,9 +282,12 @@
  * @property {(bookingId: string) => Promise<Balance>} payments.balance
  * @property {() => Promise<Balance[]>} payments.open                 with something due or to be paid back
  * @property {(q: {from?: string, to?: string}) => Promise<Payment[]>} payments.list   by payment date, newest first
- * @property {(bookingId: string, p: {party, amount, method, paidOn, note?}) => Promise<string>} payments.record   Sale: booking advances only
+ * @property {(bookingId: string, p: {party, amount, method, paidOn, note?, receiptNo?}) => Promise<string>} payments.record   Sale: booking advances only
  * @property {(bookingId: string, r: {party, amount, method, paidOn, keptAmount?, keptReason?}) => Promise<void>} payments.refund   Backoffice and Admin
  * @property {(paymentId: string, reason: string) => Promise<void>} payments.cancel   Backoffice and Admin
+ * @property {(dealerId: string) => Promise<boolean>} payments.manualNumbers   receipt numbers are typed by hand
+ * @property {(on: boolean) => Promise<void>} payments.setManualNumbers       Admin
+ * @property {() => Promise<{firstNo, lastNo, missing, afterOn, beforeOn}[]>} payments.missingNumbers
  * @property {Object} parts
  * @property {() => Promise<Part[]>} parts.list                       hidden ones too, by name
  * @property {(partId: string) => Promise<Object[]>} parts.history    stock movements, newest first

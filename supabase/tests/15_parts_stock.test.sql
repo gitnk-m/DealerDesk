@@ -58,10 +58,10 @@ select throws_ok($$ insert into public.vendors (dealer_id, name, supplies_parts)
 select throws_ok($$ update public.parts set stock = 99 $$, '42501', null, 'The app can''t set the stock');
 select throws_ok($$ insert into public.part_movements (dealer_id, part_id, kind, quantity) values ('20000000-0000-0000-0000-00000000000a', tests.id('shoe'), 'count', 5) $$, '42501', null, 'Nor write the history');
 
--- ------------------------------------------------------------ Sale only looks
+-- ------------------------------------------------------------ Sale sees no parts
 select tests.login('30000000-0000-0000-0000-0000000000a2');
-select is((select count(*)::int from public.parts), 3, 'Sale sees the parts');
-select is((select count(*)::int from public.part_receipts) + (select count(*)::int from public.part_receipt_lines), 0, 'But no receipts');
+select is((select count(*)::int from public.parts) + (select count(*)::int from public.part_movements), 0, 'Sale sees no parts');
+select is((select count(*)::int from public.part_receipts) + (select count(*)::int from public.part_receipt_lines), 0, 'And no receipts');
 select throws_ok($$ select public.create_part(tests.part('{"part_no": "X"}')) $$, '42501', 'The Sale login can''t do this.', 'Sale adds no part');
 select throws_ok($$ select tests.receive('P-2', jsonb_build_array(tests.line('plug', 1))) $$, '42501', 'The Sale login can''t do this.', 'Sale receives no parts');
 

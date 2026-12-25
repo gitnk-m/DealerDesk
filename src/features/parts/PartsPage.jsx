@@ -102,7 +102,7 @@ function Receipts({ onOpen }) {
   );
 }
 
-/** The dealership's spare parts: list, stock, receipts. Sale only looks; Service also receives. */
+/** The dealership's spare parts: list, stock, receipts. Service receives; Backoffice and Admin also keep the list. */
 export default function PartsPage() {
   const { can, canDo } = useCan();
   const { data: parts = [], isLoading, isError, error, refetch, isFetching } = useParts();
