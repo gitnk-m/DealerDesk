@@ -12,7 +12,7 @@ import { SimpleSelect } from "@/components/ui/select";
 import { RadioGroup, RadioOption } from "@/components/ui/radio-group";
 import { toast } from "@/components/ui/toaster";
 import { toISODate } from "@/lib/dates";
-import { useServiceChange, SKIP_REASONS, serviceLine } from "./queries";
+import { useServiceChange, SKIP_REASONS, serviceLine, inWorkshop } from "./queries";
 
 const QUICK = [
   { label: "Tomorrow", days: 1 },
@@ -49,6 +49,7 @@ export function LogServiceCallDialog({ open, onOpenChange, service }) {
   }, [open, service?.id]);
 
   if (!service) return null;
+  const held = inWorkshop(service);
   const clear = (k) => errors[k] && setErrors(({ [k]: _, ...rest }) => rest);
 
   async function submit(e) {
@@ -99,8 +100,8 @@ export function LogServiceCallDialog({ open, onOpenChange, service }) {
             <FieldGroup legend="What next?" required>
               <RadioGroup value={outcome} onValueChange={setOutcome}>
                 <RadioOption value="follow_up" label="Call again" description="Pick when to call them next." />
-                <RadioOption value="done" label="Service done" description="The bike was serviced. This closes the service." />
-                <RadioOption value="skipped" label="Skipped" description="It won't be serviced here. This closes the service." />
+                <RadioOption value="done" label="Service done" disabled={held} description={held ? `The bike is in the workshop: job card JC-${service.jobCardNo} closes the service at delivery.` : "The bike was serviced. This closes the service."} />
+                <RadioOption value="skipped" label="Skipped" disabled={held} description="It won't be serviced here. This closes the service." />
               </RadioGroup>
             </FieldGroup>
             {outcome === "follow_up" && (

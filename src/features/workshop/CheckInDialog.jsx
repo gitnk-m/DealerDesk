@@ -13,8 +13,8 @@ import { formatDate } from "@/lib/dates";
 import { formatMobile } from "@/lib/utils";
 import { useCatalogue } from "@/features/catalogue/queries";
 import { usePartCustomerName } from "@/features/parts-sales/queries";
-import { JobFields, jobErrors, jobValues, promisedAt } from "./JobFields";
-import { useFindBikes, useJobCardChange } from "./queries";
+import { JobFields, jobErrors, jobValues, promisedAt, serviceId } from "./JobFields";
+import { useFindBikes, useJobCardChange, useOpenServices } from "./queries";
 
 const FOCUS = ["registrationNo", "chassisNo", "engineNo", "modelName", "colour", "mobile", "name", "km", "type", "promised", "complaints"];
 const about = (b) =>
@@ -23,20 +23,43 @@ const about = (b) =>
     b.visits > 0 && `${b.visits} earlier ${b.visits === 1 ? "visit" : "visits"}, last on ${formatDate(b.lastVisitOn)}`,
   ].filter(Boolean).join(" · ");
 
-/** A bike comes in: find it or add it, then the customer and the job. onOpened(id) shows the job card. */
-export function CheckInDialog({ open, onOpenChange, onOpened }) {
+/** A bike comes in: find it or add it, then the customer and the job. onOpened(id) shows the job card.
+ * `start` ({ chassisNo, serviceId, type }) opens it for a bike that came in for a scheduled service. */
+export function CheckInDialog({ open, onOpenChange, onOpened, start }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && <CheckIn onClose={() => onOpenChange(false)} onOpened={onOpened} />}
+      {open && <CheckIn start={start} onClose={() => onOpenChange(false)} onOpened={onOpened} />}
     </Dialog>
   );
 }
 
-function CheckIn({ onClose, onOpened }) {
-  const [text, setText] = React.useState("");
+function CheckIn({ start, onClose, onOpened }) {
+  const [text, setText] = React.useState(start?.chassisNo ?? "");
   const [bike, setBike] = React.useState(null); // a found bike, or { isNew: true }
+  const [seeking, setSeeking] = React.useState(Boolean(start)); // finding the bike of `start`
+  const found = useFindBikes(start?.chassisNo ?? "", seeking);
+  React.useEffect(() => {
+    if (!seeking || found.isPending) return;
+    setSeeking(false); // not found: the search shows why
+    const b = found.data?.find((x) => x.chassisNo === start.chassisNo);
+    if (b?.openCardId) {
+      onClose();
+      onOpened(b.openCardId);
+    } else if (b) setBike(b);
+  }, [seeking, found.isPending, found.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (seeking) {
+    return (
+      <DialogContent size="lg">
+        <DialogHeader>
+          <DialogTitle>New job card</DialogTitle>
+          <DialogDescription>Finding the bike…</DialogDescription>
+        </DialogHeader>
+        <DialogBody><Skeleton className="h-64 w-full" /></DialogBody>
+      </DialogContent>
+    );
+  }
   return bike ? (
-    <JobForm bike={bike} typed={text} onBack={() => setBike(null)} onClose={onClose} onOpened={onOpened} />
+    <JobForm bike={bike} start={bike.chassisNo === start?.chassisNo ? start : undefined} typed={text} onBack={() => setBike(null)} onClose={onClose} onOpened={onOpened} />
   ) : (
     <FindBike text={text} setText={setText} onPick={setBike} onOpenCard={(id) => { onClose(); onOpened(id); }} />
   );
@@ -94,7 +117,7 @@ function FindBike({ text, setText, onPick, onOpenCard }) {
   );
 }
 
-function JobForm({ bike, typed, onBack, onClose, onOpened }) {
+function JobForm({ bike, start, typed, onBack, onClose, onOpened }) {
   const change = useJobCardChange();
   const { data: makers = [] } = useCatalogue();
   const found = plate(typed);
@@ -103,7 +126,9 @@ function JobForm({ bike, typed, onBack, onClose, onOpened }) {
     registrationNo: /^[A-Z]{2}[A-Z0-9]{4,10}$/.test(found) && !/^[A-Z]+$/.test(found) ? found : "", chassisNo: "", engineNo: "", modelName: "", colour: "",
     mobile: bike.customerMobile ?? (/^[6-9]\d{9}$/.test(found) ? found : ""), name: "",
     ...jobValues(null),
+    ...(start && { type: start.type, service: start.serviceId }),
   }));
+  const services = useOpenServices(bike.vehicleId);
   const [errors, setErrors] = React.useState({});
   const [other, setOther] = React.useState(!known); // the customer is typed, not the one on record
   const customer = usePartCustomerName(other ? v.mobile : "");
@@ -128,6 +153,11 @@ function JobForm({ bike, typed, onBack, onClose, onOpened }) {
       document.getElementById(`job-${first}`)?.focus();
       return;
     }
+    if (bike.vehicleId && !services.isSuccess) {
+      toast.error("Couldn't load the bike's scheduled services yet. Try again.");
+      services.refetch();
+      return;
+    }
     try {
       const id = await change.mutateAsync((d) =>
         d.open({
@@ -136,6 +166,7 @@ function JobForm({ bike, typed, onBack, onClose, onOpened }) {
             : bike.vehicleId ? { vehicleId: bike.vehicleId } : { bikeId: bike.bikeId },
           mobile: v.mobile, name: other ? v.name.trim() || null : null,
           km: Number(v.km), type: v.type, complaints: toLines(v.complaints), promisedAt: promisedAt(v),
+          serviceId: serviceId(v, services.data ?? []),
         })
       );
       toast.success("Job card opened");
@@ -180,7 +211,7 @@ function JobForm({ bike, typed, onBack, onClose, onOpened }) {
               <Button type="button" variant="ghost" onClick={() => { set("mobile")(""); setOther(true); }}>Different customer</Button>
             </div>
           )}
-          <JobFields v={v} set={set} errors={errors} kmHint={bike.lastKm != null ? `Last visit: ${bike.lastKm.toLocaleString("en-IN")} km` : undefined} />
+          <JobFields v={v} set={set} errors={errors} services={services.data} kmHint={bike.lastKm != null ? `Last visit: ${bike.lastKm.toLocaleString("en-IN")} km` : undefined} />
         </DialogBody>
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={change.isPending} onClick={onBack}><ArrowLeft aria-hidden="true" />Back</Button>

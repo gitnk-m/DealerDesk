@@ -4,12 +4,14 @@ import { toSnake } from "@/data/mappers";
 
 const CARD = `id, number, vehicle_id, bike_id, registration_no, chassis_no, model_name, colour, sold_on, customer_name, customer_mobile, km_reading, job_type,
   complaints, promised_at, notes, status, labour, parts_total, total, method, bill_no, delivered_on, delivered_by_role, cancelled_on, cancel_reason,
-  created_at, created_by_role, version,
+  created_at, created_by_role, version, service_id,
+  service:vehicle_services!job_cards_service_fk(name),
   work:job_card_work(id, text),
   parts:job_card_parts(part_id, quantity, price, under_warranty, amount, added_at, part:parts(part_no, name, unit))`;
 
-const toCard = ({ work, parts, ...c }) => ({
+const toCard = ({ work, parts, service, ...c }) => ({
   ...c,
+  serviceName: service?.name ?? null,
   work: work.sort((a, z) => a.id - z.id),
   parts: parts
     .sort((a, z) => a.addedAt.localeCompare(z.addedAt))
@@ -49,12 +51,15 @@ export const jobCards = {
     ),
 
   findBikes: (text) => call("find_bikes", { p_query: text }),
-  open: ({ bike, mobile, name = null, km, type, complaints, promisedAt }) =>
+  open: ({ bike, mobile, name = null, km, type, complaints, promisedAt, serviceId = null }) =>
     call("open_job_card", {
       p_bike: toSnake(bike), p_mobile: mobile, p_name: name, p_km: km, p_type: type, p_complaints: complaints, p_promised_at: promisedAt.toISOString(),
+      p_service_id: serviceId,
     }),
-  update: (id, version, { km, type, complaints, promisedAt }) =>
-    call("update_job_card", { p_id: id, p_version: version, p_km: km, p_type: type, p_complaints: complaints, p_promised_at: promisedAt.toISOString() }),
+  update: (id, version, { km, type, complaints, promisedAt, serviceId = null }) =>
+    call("update_job_card", {
+      p_id: id, p_version: version, p_km: km, p_type: type, p_complaints: complaints, p_promised_at: promisedAt.toISOString(), p_service_id: serviceId,
+    }),
   setNotes: (id, notes) => call("set_job_card_notes", { p_id: id, p_notes: notes }),
   addWork: (id, text) => call("add_job_card_work", { p_id: id, p_text: text }),
   removeWork: (id, workId) => call("remove_job_card_work", { p_id: id, p_work_id: workId }),

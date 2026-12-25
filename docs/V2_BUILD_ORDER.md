@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is approved and built (25/12/2026): the owner installs its database file, then tries it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -226,7 +226,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8
 - A reopened job card can't be cancelled, because it already has a bill number.
 - Demo data has eight sample job cards and two outside bikes. It only loads for a dealer with no data, so the test dealer does not get them.
 
-## Step 6 in detail (proposed 25/12/2026, not yet approved)
+## Step 6 in detail (approved 25/12/2026)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4, 3 and 5. It joins the workshop to the service call list and shows each bike's history.
 
@@ -252,10 +252,17 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4, 3 and 5. It joins the workshop to
 
 **Tests:** a new database test file, plus browser checks per role and on a phone.
 
-**To confirm**
+**Confirmed by the owner**
 1. The service is filled in by itself only for **Free service** and **Paid service** job cards, when one is due or overdue. Other types start with None. The desk can choose any open service or None.
 2. While the bike is in the workshop, its linked service leaves the **To call** list and the daily reminder, and shows "In the workshop". Cancelling the job card brings it back.
 3. When the Admin reopens a delivered job card, the service is open again until it is redelivered.
-4. **Service done** in Log call stays, for services done elsewhere, but can't be used while a job card holds that service.
+4. **Service done** in Log call stays, for services done elsewhere, but can't be used while a job card holds that service. The same goes for **Skipped**.
 5. **Sale** sees dates, kilometres, type and work done in the history, but no parts and no amounts.
 6. Job cards delivered before this step are not linked to a service. They still show in the history.
+
+**Small choices while building**
+
+- When more than one service is due, the oldest one is filled in, first of the same type (free or paid) as the job card.
+- The copied bill shows the bike's next service that is not past its date.
+- If a customer returns a bike to the dealer, its cancelled services stay cancelled, also when an old job card is reopened.
+- Services whose bike is in the workshop are counted under the Services heading and found in All services.

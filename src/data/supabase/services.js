@@ -3,10 +3,20 @@ import { run } from "./run";
 
 export const services = {
   /**
-   * Every service of the dealership, by due date, with its status (upcoming / due / overdue / done /
-   * skipped / cancelled), the customer, the bike, and the last call and which login made it.
+   * Every service of the dealership, by due date, with its status (upcoming / due / overdue /
+   * in_workshop / done / skipped / cancelled), the customer, the bike, the last call and which login made it, and its job card.
    */
   list: () => run(supabase.rpc("service_list")),
+
+  /** The open scheduled services of a bike sold here, by due date. */
+  openForBike: (vehicleId) =>
+    run(
+      supabase.from("vehicle_services_view").select("id, name, service_type, due_on, due_after_km, status")
+        .eq("vehicle_id", vehicleId).is("outcome", null).is("deleted_at", null).order("due_on").order("seq")
+    ),
+
+  /** Everything that happened to one bike ({ vehicleId }) or to a customer's bikes ({ customerId }), newest first. */
+  history: ({ vehicleId = null, customerId = null }) => run(supabase.rpc("service_history", { p_vehicle_id: vehicleId, p_customer_id: customerId })),
 
   /** The call log of one service, newest first. */
   followUps: (serviceId) =>

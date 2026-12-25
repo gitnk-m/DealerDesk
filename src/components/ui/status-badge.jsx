@@ -40,6 +40,7 @@ const TONES = {
     upcoming: ["Upcoming", "neutral"],
     due: ["Due", "warning"],
     overdue: ["Overdue", "destructive"],
+    in_workshop: ["In the workshop", "info"],
     done: ["Done", "success"],
     skipped: ["Skipped", "neutral"],
     cancelled: ["Cancelled (bike returned)", "neutral"],

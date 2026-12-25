@@ -150,6 +150,7 @@
  * @property {"open"|"in_progress"|"ready"|"delivered"|"cancelled"} status
  * @property {{id, text}[]} work
  * @property {{partId, partNo, name, unit, quantity, price, underWarranty, amount}[]} parts   price of the day it was added
+ * @property {string|null} serviceId         the scheduled service it closes at delivery; also serviceName
  * @property {number|null} billNo            also labour, partsTotal, total, method (null for a bill of zero), deliveredOn
  * @property {number} version
  *
@@ -302,7 +303,9 @@
  * @property {(retailId: string, registrationNo: string) => Promise<void>} retails.saveRegistration   after insurance
  * @property {(retailId: string, returnedOn: string, reason: string) => Promise<void>} retails.returnFromCustomer   Admin only
  * @property {Object} services
- * @property {() => Promise<Object[]>} services.list                        the shared call list: Admin, Service and Backoffice; with status and last call
+ * @property {() => Promise<Object[]>} services.list                        the shared call list: Admin, Service and Backoffice; with status, last call and job card
+ * @property {(vehicleId: string) => Promise<Object[]>} services.openForBike   its open scheduled services, by due date
+ * @property {(of: {vehicleId?, customerId?}) => Promise<Object[]>} services.history   events: kind "sold"|"returned"|"job"|"call"; no parts and total for Sale
  * @property {(serviceId: string) => Promise<Object[]>} services.followUps   call log, newest first
  * @property {(serviceId: string, f: {note, outcome: "follow_up"|"done"|"skipped", nextFollowUpOn?, doneOn?, kmReading?, skipReason?}) => Promise<string>} services.logFollowUp
  * @property {(dealerId: string) => Promise<number>} services.reminderDays   days before due that a service becomes Due
@@ -347,8 +350,8 @@
  * @property {(id: string) => Promise<JobCard|null>} jobCards.get
  * @property {(card: JobCard) => Promise<Object[]>} jobCards.visits   earlier delivered job cards of the same bike
  * @property {(text: string) => Promise<Object[]>} jobCards.findBikes   by registration, chassis or mobile; at most 10
- * @property {(j: {bike, mobile, name?, km, type, complaints: string[], promisedAt: Date}) => Promise<string>} jobCards.open   bike: {vehicleId}, {bikeId} or a new outside bike
- * @property {(id, version, j: {km, type, complaints, promisedAt}) => Promise<void>} jobCards.update
+ * @property {(j: {bike, mobile, name?, km, type, complaints: string[], promisedAt: Date, serviceId?}) => Promise<string>} jobCards.open   bike: {vehicleId}, {bikeId} or a new outside bike
+ * @property {(id, version, j: {km, type, complaints, promisedAt, serviceId?}) => Promise<void>} jobCards.update
  * @property {(id, p: {partId, quantity, underWarranty}) => Promise<void>} jobCards.setPart   the whole quantity; 0 takes it off
  * @property {(id, status: "in_progress"|"ready") => Promise<void>} jobCards.move
  * @property {(id, b: {labour, total, method?, billNo?}) => Promise<void>} jobCards.deliver

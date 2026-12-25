@@ -29,21 +29,24 @@ export function useServiceChange() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["services"] });
       qc.invalidateQueries({ queryKey: ["retails"] });
+      qc.invalidateQueries({ queryKey: ["jobCards"] });
     },
   });
 }
 
 export const isOpen = (s) => !s.outcome;
+/** The bike came in for it: its job card closes it. */
+export const inWorkshop = (s) => s.status === "in_workshop";
 
 /**
  * Where an open service stands for calling:
  * - "overdue": the planned call date has passed, or (no call planned) the service is overdue
  * - "due": call today, or (no call planned) the service is in its reminder window
  * - "upcoming": not yet due, or the next call is planned for a later day
- * Closed services (done, skipped, cancelled) return null.
+ * Closed services (done, skipped, cancelled) and those whose bike is in the workshop return null.
  */
 export function callState(s, today = todayISO()) {
-  if (!isOpen(s)) return null;
+  if (!isOpen(s) || inWorkshop(s)) return null;
   if (s.nextFollowUpOn) {
     if (s.nextFollowUpOn < today) return "overdue";
     if (s.nextFollowUpOn === today) return "due";

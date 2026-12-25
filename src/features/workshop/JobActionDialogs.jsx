@@ -12,8 +12,8 @@ import { BILL_METHODS } from "@/domain/partBills";
 import { formatQty } from "@/domain/parts";
 import { formatINR } from "@/lib/utils";
 import { useManualBillNumbers } from "@/features/parts-sales/queries";
-import { JobFields, jobErrors, jobValues, promisedAt } from "./JobFields";
-import { useJobCardChange } from "./queries";
+import { JobFields, jobErrors, jobValues, promisedAt, serviceId } from "./JobFields";
+import { useJobCardChange, useOpenServices } from "./queries";
 
 const METHOD_OPTIONS = Object.entries(BILL_METHODS).map(([value, label]) => ({ value, label }));
 
@@ -131,6 +131,7 @@ export function EditJobDialog({ open, onOpenChange, card }) {
 function EditForm({ card: current, change, onClose }) {
   const [card] = React.useState(current); // as it was when the form opened, so a change made meanwhile is noticed
   const [v, setV] = React.useState(() => jobValues(card));
+  const { data: services = [] } = useOpenServices(card.vehicleId);
   const [errors, setErrors] = React.useState({});
   const set = (field) => (value) => {
     setV((s) => ({ ...s, [field]: value }));
@@ -149,7 +150,7 @@ function EditForm({ card: current, change, onClose }) {
       return;
     }
     try {
-      await change.mutateAsync((d) => d.update(card.id, card.version, { km: Number(v.km), type: v.type, complaints: toLines(v.complaints), promisedAt: promisedAt(v) }));
+      await change.mutateAsync((d) => d.update(card.id, card.version, { km: Number(v.km), type: v.type, complaints: toLines(v.complaints), promisedAt: promisedAt(v), serviceId: serviceId(v, services) }));
       toast.success(`${cardNo(card)} saved`);
       onClose();
     } catch (err) {
@@ -165,7 +166,7 @@ function EditForm({ card: current, change, onClose }) {
           <DialogDescription>{bikeNo(card)} · {card.customerName}</DialogDescription>
         </DialogHeader>
         <DialogBody className="flex flex-col gap-4">
-          <JobFields v={v} set={set} errors={errors} />
+          <JobFields v={v} set={set} errors={errors} services={services} />
           {losesWarranty && <Text variant="small" tone="danger">Its parts under warranty will be charged at their normal price.</Text>}
         </DialogBody>
         <DialogFooter>

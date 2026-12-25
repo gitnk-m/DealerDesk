@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Phone, PhoneCall, CalendarClock, CheckCircle2, XCircle, CircleDot, ArrowRight } from "lucide-react";
+import { Bike, Phone, PhoneCall, CalendarClock, CheckCircle2, XCircle, CircleDot, ArrowRight } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Heading, Mono, Text } from "@/components/ui/typography";
@@ -8,7 +8,7 @@ import { Timeline } from "@/components/ui/timeline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/dates";
 import { madeBy } from "@/features/activity/made-by";
-import { useServiceFollowUps, vehicleLine, serviceLine, isOpen } from "./queries";
+import { useServiceFollowUps, vehicleLine, serviceLine, isOpen, inWorkshop } from "./queries";
 import { ServiceDueLabel } from "./ServiceDueLabel";
 import { formatMobile } from "@/lib/utils";
 
@@ -26,12 +26,18 @@ function Row({ label, children }) {
   );
 }
 
-/** One service: customer, bike, when it's due, and every call. Calls are logged here. */
-export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canOpenSale, onLogCall }) {
+/** One service: customer, bike, when it's due, and every call. Calls are logged here, and "Came in" opens a job card. */
+export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canCheckIn, canOpenSale, onLogCall }) {
   const navigate = useNavigate();
   const { data: logs = [], isLoading } = useServiceFollowUps(open ? s?.id : null);
   if (!s) return null;
   const km = s.dueAfterKm ? ` or ${s.dueAfterKm.toLocaleString("en-IN")} km` : "";
+
+  const held = inWorkshop(s);
+  const go = (url) => {
+    onOpenChange(false);
+    navigate(url);
+  };
 
   const items = [
     ...logs.map((f) => {
@@ -70,8 +76,15 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canOpen
             <Row label="Bike">{vehicleLine(s)}</Row>
             <Row label={s.registrationNo ? "Registration" : "Chassis no."}><Mono>{s.registrationNo || s.chassisNo}</Mono></Row>
             <Row label="Due">{formatDate(s.dueOn)}{km}</Row>
-            {s.nextFollowUpOn && isOpen(s) && <Row label="Next call">{formatDate(s.nextFollowUpOn)}</Row>}
+            {s.nextFollowUpOn && isOpen(s) && !held && <Row label="Next call">{formatDate(s.nextFollowUpOn)}</Row>}
             {s.outcome === "done" && <Row label="Done on">{formatDate(s.doneOn)}{s.kmReading != null ? ` · ${s.kmReading.toLocaleString("en-IN")} km` : ""}</Row>}
+            {s.jobCardId && (
+              <Row label="Job card">
+                <button type="button" onClick={() => go(`/workshop?open=${s.jobCardId}`)} className="cursor-pointer font-medium text-brand-orange-deep underline-offset-4 hover:underline">
+                  JC-{s.jobCardNo}
+                </button>
+              </Row>
+            )}
             {s.outcome === "skipped" && <Row label="Skipped because">{s.skipReason}</Row>}
           </dl>
 
@@ -81,7 +94,7 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canOpen
           </section>
 
           {canOpenSale && (
-            <Button variant="outline" className="self-start" onClick={() => { onOpenChange(false); navigate(`/bookings?sale=${s.retailId}`); }}>
+            <Button variant="outline" className="self-start" onClick={() => go(`/bookings?sale=${s.retailId}`)}>
               Open sale
               <ArrowRight aria-hidden="true" />
             </Button>
@@ -90,10 +103,18 @@ export function ServiceSheet({ open, onOpenChange, service: s, canWrite, canOpen
         <SheetFooter>
           {isOpen(s) ? (
             canWrite && (
-              <Button onClick={onLogCall}>
-                <PhoneCall aria-hidden="true" />
-                Log call
-              </Button>
+              <>
+                {canCheckIn && !held && (
+                  <Button variant="outline" onClick={() => go(`/workshop?${new URLSearchParams({ came: s.chassisNo, service: s.id, type: s.serviceType })}`)}>
+                    <Bike aria-hidden="true" />
+                    Came in
+                  </Button>
+                )}
+                <Button onClick={onLogCall}>
+                  <PhoneCall aria-hidden="true" />
+                  Log call
+                </Button>
+              </>
             )
           ) : (
             <Text variant="small" tone="muted">

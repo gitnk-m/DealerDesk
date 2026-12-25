@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/dates";
 import { DueLabel } from "@/features/enquiries/DueLabel";
 import { formatAadhaar } from "@/domain/customer-details";
 import { formatMobile } from "@/lib/utils";
+import { ServiceHistory } from "@/features/services/ServiceHistory";
 
 function Row({ label, children }) {
   return (
@@ -81,6 +82,7 @@ export function CustomerSheet({ open, onOpenChange, customer, enquiries, sales =
               </ul>
             </section>
           )}
+          <ServiceHistory customerId={customer.id} />
           <section aria-labelledby="customer-enquiries" className="flex flex-col gap-2">
             <Heading level={3} id="customer-enquiries">Enquiries ({enquiries.length})</Heading>
             {enquiries.length === 0 ? (

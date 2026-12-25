@@ -9,11 +9,15 @@ export const useJobCard = (id) => useQuery({ queryKey: key("card", id), queryFn:
 export const useBikeVisits = (card) => useQuery({ queryKey: key("visits", card.id), queryFn: () => data.jobCards.visits(card) });
 export const useFindBikes = (text, enabled) => useQuery({ queryKey: key("find", text), queryFn: () => data.jobCards.findBikes(text), enabled, gcTime: 0 });
 
-/** Any change to a job card: fn receives data.jobCards. Job cards, stock, bill numbers, customers and the activity log refresh afterwards. */
+/** The open scheduled services of a bike sold here. */
+export const useOpenServices = (vehicleId) =>
+  useQuery({ queryKey: ["services", "openForBike", vehicleId], queryFn: () => data.services.openForBike(vehicleId), enabled: Boolean(vehicleId) });
+
+/** Any change to a job card: fn receives data.jobCards. Job cards, stock, bill numbers, customers, services and the activity log refresh afterwards. */
 export function useJobCardChange() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (fn) => fn(data.jobCards),
-    onSettled: () => Promise.all(["jobCards", "parts", "partBills", "customers", "activity"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSettled: () => Promise.all(["jobCards", "parts", "partBills", "customers", "activity", "services", "retails"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
 }

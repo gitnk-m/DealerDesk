@@ -1,5 +1,5 @@
 // Job cards of the workshop (docs/V2_PLAN.md, section 2.4). Whole rupees. No React, no Supabase.
-// The database checks everything again (20261225000500_workshop.sql).
+// The database checks everything again (20261225000600_workshop_links.sql).
 import { BILL_METHODS } from "./partBills";
 import { formatQty } from "./parts";
 
@@ -46,12 +46,26 @@ export function validateJob({ km, type, complaints, promisedAt }) {
   return e;
 }
 
+/**
+ * The scheduled service filled in by itself: for a Free or Paid service, the oldest one that is due or overdue,
+ * of the same type if there is one. Null: none.
+ */
+export function suggestService(type, services) {
+  if (type !== "free" && type !== "paid") return null;
+  const due = services.filter((s) => s.status === "due" || s.status === "overdue");
+  return (due.find((s) => s.serviceType === type) ?? due[0])?.id ?? null;
+}
+/** The bike's next service after a delivery, of its open services in order of due date. */
+export const nextService = (card, services) => services.find((s) => s.id !== card.serviceId && s.dueOn >= card.deliveredOn);
+/** "2nd free service, due 14/01/2027 or 5,000 km" */
+export const serviceDue = (s, date) => `${s.name}, due ${date(s.dueOn)}${s.dueAfterKm ? ` or ${s.dueAfterKm.toLocaleString("en-IN")} km` : ""}`;
+
 /** Money taken, per method: [{ method, label, amount }]. */
 export const jobTakings = (cards) =>
   Object.entries(BILL_METHODS).map(([method, label]) => ({ method, label, amount: cards.filter((c) => c.method === method).reduce((t, c) => t + c.total, 0) }));
 
-/** The bill as text for WhatsApp. */
-export function jobBillText(c, dealerName, { money, date }) {
+/** The bill as text for WhatsApp. `next`: the bike's next service, if there is one. */
+export function jobBillText(c, dealerName, { money, date, next }) {
   return [
     `*${dealerName}*`,
     `Bill ${c.billNo}, ${date(c.deliveredOn)}`,
@@ -66,5 +80,6 @@ export function jobBillText(c, dealerName, { money, date }) {
     `*Total: ${money(c.total)}*`,
     c.method ? `Paid by ${BILL_METHODS[c.method]}` : "Nothing to pay",
     ...(c.notes ? ["", `Please note: ${c.notes}`] : []),
+    ...(next ? ["", `Next service: ${serviceDue(next, date)}`] : []),
   ].join("\n");
 }

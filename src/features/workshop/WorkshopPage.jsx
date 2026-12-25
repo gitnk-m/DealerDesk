@@ -122,6 +122,15 @@ export default function WorkshopPage() {
   const linkOpen = params.get("open");
   React.useEffect(() => { if (linkOpen) setOpenId(linkOpen); }, [linkOpen]);
 
+  // "Came in" on the Services screen: the check-in form opens for that bike and service
+  const came = params.get("came");
+  const mayCheckIn = canDo("workshop");
+  React.useEffect(() => {
+    if (!came) return;
+    if (mayCheckIn) setDialog({ type: "new", start: { chassisNo: came, serviceId: params.get("service"), type: params.get("type") } });
+    setParams({}, { replace: true });
+  }, [came, mayCheckIn]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const cards = active.data ?? [];
   const lists = { all: cards, open: cards.filter((c) => c.status === "open"), in_progress: cards.filter((c) => c.status === "in_progress"), ready: cards.filter((c) => c.status === "ready") };
   const late = cards.filter((c) => isLate(c)).length;
@@ -157,7 +166,7 @@ export default function WorkshopPage() {
 
       {/* the job card steps aside while another dialog is open */}
       <JobCardDialog cardId={openId} open={Boolean(openId) && !dialog} onClose={() => setOpenId(null)} onAction={(type, card) => setDialog({ type, card })} />
-      <CheckInDialog open={is("new")} onOpenChange={close} onOpened={setOpenId} />
+      <CheckInDialog open={is("new")} onOpenChange={close} onOpened={setOpenId} start={shown?.start} />
       <EditJobDialog open={is("edit")} onOpenChange={close} card={shown?.card} />
       <DeliverDialog open={is("deliver")} onOpenChange={close} card={shown?.card} />
       <JobReasonDialog

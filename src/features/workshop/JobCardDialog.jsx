@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toaster";
 import { useAuth } from "@/app/auth";
 import { useCan } from "@/app/use-can";
 import { ROLE_LABELS } from "@/domain/constants";
-import { JOB_TYPES, bikeNo, canWork, cardNo, jobBillText, partsTotal } from "@/domain/jobCards";
+import { JOB_TYPES, bikeNo, canWork, cardNo, jobBillText, nextService, partsTotal } from "@/domain/jobCards";
 import { BILL_METHODS, lineAmount } from "@/domain/partBills";
 import { formatDate } from "@/lib/dates";
 import { formatINR, formatMobile } from "@/lib/utils";
@@ -21,7 +21,7 @@ import { PartLineList, PartSearch, closeResultsFirst } from "@/features/parts/Pa
 import { useParts } from "@/features/parts/queries";
 import { PartsRead } from "./JobActionDialogs";
 import { JobBadge, Promised } from "./labels";
-import { useBikeVisits, useJobCard, useJobCardChange } from "./queries";
+import { useBikeVisits, useJobCard, useJobCardChange, useOpenServices } from "./queries";
 import { useJobParts } from "./use-job-parts";
 
 /** The working view of one job card. `onAction(type, card)`: "edit", "deliver", "cancel" or "reopen". */
@@ -71,15 +71,16 @@ function Card({ card, onAction }) {
   const { dealer } = useAuth();
   const { canDo } = useCan();
   const phone = useIsPhone();
+  const done = card.status === "delivered";
   const change = useJobCardChange();
   const { data: parts = [], isLoading: loadingParts } = useParts();
   const { data: visits = [] } = useBikeVisits(card);
+  const { data: services = [] } = useOpenServices(done ? card.vehicleId : null);
   const lines = useJobParts(card, parts, (p) => change.mutateAsync((d) => d.setPart(card.id, p)));
   const searchRef = React.useRef(null);
   const [moving, setMoving] = React.useState(false);
   const may = canDo("workshop");
   const edit = may && canWork(card);
-  const done = card.status === "delivered";
   const amountOf = (r) => (r.underWarranty || !r.qty ? 0 : lineAmount(r.part.price, r.qty));
   const total = edit ? lines.rows.reduce((t, r) => t + amountOf(r), 0) : partsTotal(card);
 
@@ -104,7 +105,7 @@ function Card({ card, onAction }) {
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(jobBillText(card, dealer.name, { money: formatINR, date: formatDate }));
+      await navigator.clipboard.writeText(jobBillText(card, dealer.name, { money: formatINR, date: formatDate, next: nextService(card, services) }));
       toast.success("Bill copied. Paste it into WhatsApp.");
     } catch {
       toast.error("Couldn't copy the bill. Try again.");
@@ -176,6 +177,12 @@ function Card({ card, onAction }) {
             <Fact label="Came in">
               {formatDate(new Date(card.createdAt))}{ROLE_LABELS[card.createdByRole] && ` · by ${ROLE_LABELS[card.createdByRole]}`}
             </Fact>
+            {card.serviceName && (
+              <Fact label="Scheduled service">
+                <div>{card.serviceName}</div>
+                {card.status !== "cancelled" && <div className="text-xs text-muted-foreground">{done ? "Marked done with this job card" : "Marked done at delivery"}</div>}
+              </Fact>
+            )}
             <Fact label="Bike">
               <div>{card.soldOn ? `Sold here on ${formatDate(card.soldOn)}` : "Outside bike"}</div>
               <div className="font-mono text-xs text-muted-foreground">{card.chassisNo}</div>

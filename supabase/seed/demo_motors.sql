@@ -676,6 +676,13 @@ begin
     from public.job_card_parts l join public.job_cards j on j.id = l.job_card_id where j.dealer_id = v_dealer order by j.number;
   update public.job_cards j set parts_total = t.amount, total = t.amount + j.labour, method = (select method from demo_job where no = j.number)
     from (select job_card_id, sum(amount) as amount from public.job_card_parts group by job_card_id) t where t.job_card_id = j.id and j.dealer_id = v_dealer and j.status = 'delivered';
+  -- Free and Paid service job cards hold the bike's oldest open service; a delivered one closed it
+  update public.job_cards j set service_id = o.id
+    from (select distinct on (vs.vehicle_id) vs.id, vs.vehicle_id as bike from public.vehicle_services vs
+           where vs.dealer_id = v_dealer and vs.outcome is null and vs.deleted_at is null order by vs.vehicle_id, vs.due_on, vs.seq) o
+   where o.bike = j.vehicle_id and j.dealer_id = v_dealer and j.job_type in ('free', 'paid') and j.status <> 'cancelled';
+  update public.vehicle_services vs set outcome = 'done', done_on = j.delivered_on, km_reading = j.km_reading, next_follow_up_on = null
+    from public.job_cards j where j.service_id = vs.id and j.dealer_id = v_dealer and j.status = 'delivered';
   alter table public.job_cards enable trigger job_cards_touch;
 
   raise notice 'Demo Motors is ready: % bikes, 42 customers, % sales, 17 spare parts, 10 parts bills, 8 job cards.', v_n, v_inv;

@@ -18,6 +18,7 @@ export function ServicePanel({ serviceId, onClose, services }) {
         onOpenChange={(o) => !o && onClose()}
         service={shown}
         canWrite={canDo("service_calls")}
+        canCheckIn={canDo("workshop")}
         canOpenSale={can("bookings_view")}
         onLogCall={() => setLogging(true)}
       />

@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatDate } from "@/lib/dates";
 import { formatMobile } from "@/lib/utils";
 import { useCan } from "@/app/use-can";
+import { ServiceHistory } from "@/features/services/ServiceHistory";
 
 const NOTES = {
   blocked: "Booked for a customer. Release it from the booking before it can be edited or returned.",
@@ -119,6 +120,7 @@ export function VehicleSheet({ open, onOpenChange, vehicle, canEdit, onEdit, onR
           {can("bookings_view") && (vehicle.status === "blocked" || vehicle.status === "retailed") && (
             <VehicleCustomer vehicle={vehicle} onLeave={() => onOpenChange(false)} />
           )}
+          {(vehicle.status === "retailed" || vehicle.returnedByCustomer) && <ServiceHistory vehicleId={vehicle.id} />}
           {NOTES[vehicle.status] && <Text variant="small" tone="muted" className="rounded-md bg-muted px-3 py-2">{NOTES[vehicle.status]}</Text>}
         </SheetBody>
         {editable && (

@@ -14,7 +14,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { STATUS_LABELS, statusLabel } from "@/domain/statuses";
 import { formatDate } from "@/lib/dates";
 import { todayISO } from "@/features/enquiries/queries";
-import { useServices, useReminderDays, callState, callDate, vehicleLine, serviceLine, isOpen, lastCall } from "./queries";
+import { useServices, useReminderDays, callState, callDate, vehicleLine, serviceLine, isOpen, inWorkshop, lastCall } from "./queries";
 import { ServiceDueLabel } from "./ServiceDueLabel";
 import { ServicePanel } from "./ServicePanel";
 import { ReminderDaysDialog } from "./ReminderDaysDialog";
@@ -76,6 +76,7 @@ export default function ServicesPage() {
   const due = rows.filter((s) => callState(s, today) === "due").sort(byCallDate);
   const upcoming = rows.filter((s) => callState(s, today) === "upcoming").sort(byCallDate);
   const closed = rows.filter((s) => !isOpen(s));
+  const here = rows.filter(inWorkshop).length;
   const toCall = overdue.length + due.length;
 
   const columns = React.useMemo(
@@ -138,7 +139,7 @@ export default function ServicesPage() {
 
   const subtitle = isLoading || isError
     ? "Service schedules and service follow-ups."
-    : `${overdue.length} overdue · ${due.length} due · ${upcoming.length} upcoming`;
+    : `${overdue.length} overdue · ${due.length} due · ${upcoming.length} upcoming${here ? ` · ${here} in the workshop` : ""}`;
 
   return (
     <div className="flex flex-col gap-6">
