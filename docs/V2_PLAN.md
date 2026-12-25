@@ -29,7 +29,7 @@ They connect to version 1:
   - **unit** (piece, set, litre)
   - **rack/bin location** (optional)
   - **reorder level**: when stock falls to this number, the part is "Low stock"
-  - **selling price**: one current price, edited by Admin or Backoffice when it changes. Each bill keeps the price it was sold at, so old bills never change
+  - **selling price**: one current price, edited by Admin, Service or Backoffice when it changes, also while receiving parts (owner, 25/12/2026). Each bill keeps the price it was sold at, so old bills never change
 - Parts can be hidden when no longer sold, but never deleted, so their history stays.
 
 ### 2.2 Parts arriving (stock in)

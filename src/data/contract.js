@@ -307,7 +307,8 @@
  * @property {(part: Object, opening?: number) => Promise<string>} parts.create   Service without opening stock
  * @property {(id: string, version: number, part: Object) => Promise<void>} parts.update   Backoffice and Admin
  * @property {(id: string, hidden: boolean) => Promise<void>} parts.setHidden
- * @property {(r: {vendorId, invoiceNo, receivedOn, lines: {partId, quantity}[]}) => Promise<string>} parts.receive
+ * @property {(r: {vendorId, invoiceNo, receivedOn, lines: {partId, quantity}[], prices?: {partId, oldPrice, price}[]}) => Promise<string>} parts.receive   prices: only those that change
+ * @property {(id: string, oldPrice: number, price: number) => Promise<void>} parts.setPrice   Admin, Service and Backoffice
  * @property {(q: {from?: string, to?: string}) => Promise<Object[]>} parts.receipts   by date received, newest first
  * @property {(id: string) => Promise<Object>} parts.receipt           one receipt
  * @property {(id: string, reason: string) => Promise<void>} parts.cancelReceipt   Admin

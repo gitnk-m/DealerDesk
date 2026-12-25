@@ -1,5 +1,5 @@
 import * as React from "react";
-import { EyeOff, Eye, Pencil, Scale, XCircle } from "lucide-react";
+import { EyeOff, Eye, IndianRupee, Pencil, Scale, XCircle } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetBody, SheetFooter, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,13 +60,14 @@ function History({ part }) {
 }
 
 /** One part: details, models it fits and its stock history. */
-export function PartPanel({ part: current, open, onClose, onEdit, onAdjust, onHide, onShow }) {
+export function PartPanel({ part: current, open, onClose, onEdit, onPrice, onAdjust, onHide, onShow }) {
   const { canDo } = useCan();
   const part = useLastDefined(current);
   const { data: makers = [] } = useCatalogue();
   if (!part) return null;
   const models = makers.flatMap((m) => m.models.filter((x) => part.modelIds.includes(x.id)).map((x) => `${m.name} ${x.name}`));
   const manage = canDo("parts_manage");
+  const priceOnly = !manage && canDo("parts_price") && !part.hidden; // the Edit form has the price too
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent>
@@ -89,13 +90,14 @@ export function PartPanel({ part: current, open, onClose, onEdit, onAdjust, onHi
             {open && <History key={part.id} part={part} />}
           </section>
         </SheetBody>
-        {(manage || canDo("parts_adjust")) && (
+        {(manage || priceOnly || canDo("parts_adjust")) && (
           <SheetFooter className="flex-wrap">
             {manage && (part.hidden
               ? <Button variant="ghost" onClick={() => onShow(part)}><Eye aria-hidden="true" />Show again</Button>
               : <Button variant="ghost" onClick={() => onHide(part)}><EyeOff aria-hidden="true" />Hide</Button>)}
             {canDo("parts_adjust") && <Button variant="outline" onClick={() => onAdjust(part)}><Scale aria-hidden="true" />Adjust stock</Button>}
             {manage && <Button variant="outline" onClick={() => onEdit(part)}><Pencil aria-hidden="true" />Edit</Button>}
+            {priceOnly && <Button variant="outline" onClick={() => onPrice(part)}><IndianRupee aria-hidden="true" />Change price</Button>}
           </SheetFooter>
         )}
       </SheetContent>

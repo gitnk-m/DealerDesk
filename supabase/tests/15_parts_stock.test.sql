@@ -38,7 +38,7 @@ select throws_ok($$ select public.update_part(tests.id('shoe'), 2, tests.part('{
 select tests.login('30000000-0000-0000-0000-0000000000a3');
 select lives_ok($$ insert into t select 'plug', public.create_part(tests.part('{"part_no": "SP-9", "name": "Spark plug", "category": "engine", "unit": "piece", "price": 120}')) $$, 'Service adds a new part while receiving');
 select throws_ok($$ select public.create_part(tests.part('{"part_no": "X"}'), 5) $$, '42501', 'The Service login can''t do this.', 'But not stock without a receipt');
-select throws_ok($$ select public.update_part(tests.id('shoe'), 2, tests.part('{"price": 1}')) $$, '42501', 'The Service login can''t do this.', 'And changes no price');
+select throws_ok($$ select public.update_part(tests.id('shoe'), 2, tests.part('{"price": 1}')) $$, '42501', 'The Service login can''t do this.', 'And edits no details');
 select throws_ok($$ select public.set_part_hidden(tests.id('shoe'), true) $$, '42501', 'The Service login can''t do this.', 'And hides nothing');
 select throws_ok($$ select tests.receive('P-1', '[]') $$, '23514', 'Add at least one part.', 'A receipt needs parts');
 select throws_ok($$ select tests.receive(' ', jsonb_build_array(tests.line('shoe', 1))) $$, '23514', 'Enter the vendor''s invoice number.', 'And an invoice number');

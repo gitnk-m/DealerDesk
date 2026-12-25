@@ -37,6 +37,9 @@ export function parseQty(text, unit) {
 }
 export const qtyHelp = (unit) => (unit === "litre" ? "Enter litres, like 2 or 0.8." : "Enter a whole number.");
 
+/** Typed selling price → whole rupees, or null when it isn't one. */
+export const parsePrice = (text) => (/^\d{1,7}$/.test(text) && Number(text) > 0 ? Number(text) : null);
+
 /** Parts matching every word typed, in the number or name. Those that start with it come first. */
 export function searchParts(parts, text) {
   const typed = text.trim().toLowerCase();

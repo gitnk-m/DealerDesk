@@ -38,9 +38,12 @@ export const parts = {
   update: (id, version, part) => run(supabase.rpc("update_part", { p_id: id, p_version: version, p_part: toSnake(part) })),
   setHidden: (id, hidden) => run(supabase.rpc("set_part_hidden", { p_id: id, p_hidden: hidden })),
 
-  /** One delivery: lines = [{ partId, quantity }]. Saved together or not at all. */
-  receive: ({ vendorId, invoiceNo, receivedOn, lines }) =>
-    run(supabase.rpc("receive_parts", { p_vendor_id: vendorId, p_invoice_no: invoiceNo, p_received_on: receivedOn, p_lines: toSnake(lines) })),
+  /** Only the price. oldPrice is the one shown, so a change made meanwhile isn't lost. */
+  setPrice: (id, oldPrice, price) => run(supabase.rpc("set_part_price", { p_id: id, p_old_price: oldPrice, p_price: price })),
+
+  /** One delivery: lines = [{ partId, quantity }], prices = [{ partId, oldPrice, price }] that change. Saved together or not at all. */
+  receive: ({ vendorId, invoiceNo, receivedOn, lines, prices = [] }) =>
+    run(supabase.rpc("receive_parts", { p_vendor_id: vendorId, p_invoice_no: invoiceNo, p_received_on: receivedOn, p_lines: toSnake(lines), ...(prices.length && { p_prices: toSnake(prices) }) })),
 
   /** Receipts by date received, newest first. */
   async receipts({ from, to }) {

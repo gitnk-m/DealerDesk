@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are built, waiting for the owner to install their database file and test them. Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -93,7 +93,8 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 | See parts, stock and prices | Yes | No | Yes | Yes |
 | See receipts and the reorder list | Yes | No | Yes | Yes |
 | Receive parts | Yes | No | Yes | Yes |
-| Add, edit and hide parts, change prices | Yes | No | Only add, while receiving | Yes |
+| Add, edit and hide parts | Yes | No | Only add, while receiving | Yes |
+| Change prices (Service since 25/12/2026) | Yes | No | Yes | Yes |
 | Adjust stock, cancel a receipt | Yes | No | No | No |
 
 **App**
@@ -166,11 +167,11 @@ Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Pa
 9. Settled while building: amounts are rounded to whole rupees per line (0.8 litre at ₹ 425 is ₹ 340). Hidden parts can't be sold. If a price changes while a bill is being made, the app asks to check the new total. Once a bill is returned in full, its typed number can be used again. The sidebar groups Spare parts and Parts sales under **Parts**.
 10. **Faster forms for many parts** (owner, 25/12/2026, after trying step 4): New parts sale and Receive parts have one search box and a slim row per part, with the other fields and the total beside the list. On phones they take two steps. At the counter Enter adds a part with quantity 1, and once more adds one; on a delivery the quantity is typed next. With parts on the list, only Cancel or the X closes the form.
 
-## Price changes by Service and while receiving (asked by the owner 25/12/2026, not yet approved)
+## Price changes by Service and while receiving (approved and built 25/12/2026)
 
 Built before step 5. This replaces "Service can only add, while receiving" in step 3 for prices only.
 
-- **Database** (one small migration file): a new access rule, change part prices, for Admin, Service and Backoffice; an action that changes only the price; receiving parts can also carry a new price per part. Every change goes to the activity log with the old and new price, and which login made it.
+- **Database** (`20261225000400_part_prices.sql`): a new access rule, change part prices, for Admin, Service and Backoffice; an action that changes only the price; receiving parts can also carry a new price per part. Every change goes to the activity log with the old and new price, and which login made it.
 - **App:** `src/domain/access.js`; `src/data/supabase/parts.js` and its contract; `src/features/parts/`: a Price box on every row of Receive parts, filled with the app's price, and a Change price button on the part for Service.
 - **Tests:** price rules and who can change them, plus browser checks.
 - The new price is the selling price for every bill from then on. Old bills keep theirs. It stays if the receipt is cancelled later.

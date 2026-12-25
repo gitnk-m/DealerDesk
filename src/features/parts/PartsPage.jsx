@@ -20,6 +20,7 @@ import { formatINR } from "@/lib/utils";
 import { useLastDefined } from "@/lib/use-last-defined";
 import { AdjustStockDialog, CancelReceiptDialog } from "./PartActionDialogs";
 import { PartDialog } from "./PartDialog";
+import { PriceDialog } from "./PriceDialog";
 import { PartPanel, ReceiptPanel, StockBadge } from "./PartPanels";
 import { ReceivePartsDialog } from "./ReceivePartsDialog";
 import { ReorderDialog } from "./ReorderDialog";
@@ -102,7 +103,7 @@ function Receipts({ onOpen }) {
   );
 }
 
-/** The dealership's spare parts: list, stock, receipts. Service receives; Backoffice and Admin also keep the list. */
+/** The dealership's spare parts: list, stock, receipts. Service receives and changes prices; Backoffice and Admin also keep the list. */
 export default function PartsPage() {
   const { can, canDo } = useCan();
   const { data: parts = [], isLoading, isError, error, refetch, isFetching } = useParts();
@@ -115,7 +116,7 @@ export default function PartsPage() {
   const tab = tabs.includes(params.get("tab")) ? params.get("tab") : "all";
   const [openId, setOpenId] = React.useState(params.get("open"));
   const [receiptId, setReceiptId] = React.useState(params.get("receipt"));
-  const [dialog, setDialog] = React.useState(null); // { type: "add"|"edit"|"receive"|"reorder"|"adjust"|"hide"|"cancel", part?, receipt? }
+  const [dialog, setDialog] = React.useState(null); // { type: "add"|"edit"|"price"|"receive"|"reorder"|"adjust"|"hide"|"cancel", part?, receipt? }
   const shown = useLastDefined(dialog ?? undefined);
   const is = (type) => dialog?.type === type;
   const close = (o) => !o && setDialog(null);
@@ -200,12 +201,13 @@ export default function PartsPage() {
       {/* the panels step aside while a dialog is open */}
       <PartPanel
         part={parts.find((p) => p.id === openId)} open={parts.some((p) => p.id === openId) && !dialog} onClose={() => setOpenId(null)}
-        onEdit={(part) => setDialog({ type: "edit", part })} onAdjust={(part) => setDialog({ type: "adjust", part })}
+        onEdit={(part) => setDialog({ type: "edit", part })} onPrice={(part) => setDialog({ type: "price", part })} onAdjust={(part) => setDialog({ type: "adjust", part })}
         onHide={(part) => setDialog({ type: "hide", part })} onShow={(part) => setHidden(part, false)}
       />
       {receipts && <ReceiptPanel receiptId={receiptId} open={Boolean(receiptId) && !dialog} onClose={() => setReceiptId(null)} onCancel={(receipt) => setDialog({ type: "cancel", receipt })} />}
 
       <PartDialog open={is("add") || is("edit")} onOpenChange={close} part={shown?.type === "edit" ? shown.part : null} />
+      <PriceDialog open={is("price")} onOpenChange={close} part={parts.find((p) => p.id === shown?.part?.id)} />
       <ReceivePartsDialog open={is("receive")} onOpenChange={close} />
       <ReorderDialog open={is("reorder")} onOpenChange={close} parts={lists.low} />
       <AdjustStockDialog open={is("adjust")} onOpenChange={close} part={shown?.part} />

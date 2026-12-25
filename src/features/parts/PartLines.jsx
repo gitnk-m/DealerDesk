@@ -2,23 +2,25 @@ import * as React from "react";
 import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
 import { DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogClose } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { SearchInput } from "@/components/ui/input";
+import { MoneyInput, SearchInput } from "@/components/ui/input";
 import { Text } from "@/components/ui/typography";
-import { formatQty, parseQty, searchParts } from "@/domain/parts";
+import { formatQty, parsePrice, parseQty, searchParts } from "@/domain/parts";
 import { useIsPhone } from "@/lib/use-media-query";
 import { cn, formatINR } from "@/lib/utils";
 
 const MAX_RESULTS = 8;
 const qtyId = (partId) => `part-qty-${partId}`;
-const focusQty = (partId) =>
+const priceId = (partId) => `part-price-${partId}`;
+const focusBox = (id) =>
   requestAnimationFrame(() => {
-    const el = document.getElementById(qtyId(partId));
+    const el = document.getElementById(id);
     el?.focus();
     el?.select();
   });
 
 /**
- * The parts of a bill or delivery: [{ partId, quantity (as typed) }], each part once.
+ * The parts of a bill or delivery: [{ partId, quantity, price (both as typed) }], each part once.
+ * A row's price is the part's own until another one is typed.
  * `check(quantity, part)` gives the message for a wrong quantity, or "".
  */
 export function usePartLines(parts, check) {
@@ -27,19 +29,27 @@ export function usePartLines(parts, check) {
   const byId = React.useMemo(() => new Map(parts.map((p) => [p.id, p])), [parts]);
   const rows = lines.map((l) => {
     const part = byId.get(l.partId);
-    return { ...l, part, qty: part ? parseQty(l.quantity, part.unit) : null, error: part && (l.quantity !== "" || checked) ? check(l.quantity, part) : "" };
+    const price = l.price ?? String(part?.price ?? "");
+    return {
+      ...l, part, price,
+      qty: part ? parseQty(l.quantity, part.unit) : null,
+      error: part && (l.quantity !== "" || checked) ? check(l.quantity, part) : "",
+      newPrice: part && parsePrice(price) !== part.price ? parsePrice(price) : null,
+      priceError: part && !parsePrice(price) ? "Enter the price in whole rupees." : "",
+    };
   });
   return {
     rows,
     quantityOf: (partId) => lines.find((l) => l.partId === partId)?.quantity,
     add: (partId, quantity = "") => setLines((ls) => (ls.some((l) => l.partId === partId) ? ls : [...ls, { partId, quantity }])),
     setQuantity: (partId, quantity) => setLines((ls) => ls.map((l) => (l.partId === partId ? { ...l, quantity } : l))),
+    setPrice: (partId, price) => setLines((ls) => ls.map((l) => (l.partId === partId ? { ...l, price } : l))),
     remove: (partId) => setLines((ls) => ls.filter((l) => l.partId !== partId)),
-    /** Marks every wrong quantity and moves to the first one. true when all are right. */
+    /** Marks every wrong quantity or price and moves to the first one. true when all are right. */
     validate: () => {
       setChecked(true);
-      const bad = rows.find((r) => !r.part || check(r.quantity, r.part));
-      if (bad) focusQty(bad.partId);
+      const bad = rows.find((r) => !r.part || check(r.quantity, r.part) || r.priceError);
+      if (bad) focusBox(bad.part && !check(bad.quantity, bad.part) ? priceId(bad.partId) : qtyId(bad.partId));
       return !bad;
     },
   };
@@ -72,7 +82,7 @@ export const PartSearch = React.forwardRef(({ id, parts, lines, counter = false,
     else if (counter) lines.setQuantity(p.id, stepped(row, 1));
     setText("");
     setOpen(false);
-    if (!counter) focusQty(p.id);
+    if (!counter) focusBox(qtyId(p.id));
     else requestAnimationFrame(() => document.getElementById(qtyId(p.id))?.closest("li")?.scrollIntoView({ block: "nearest" }));
   }
 
@@ -133,10 +143,18 @@ export const PartSearch = React.forwardRef(({ id, parts, lines, counter = false,
 });
 PartSearch.displayName = "PartSearch";
 
-/** The rows. `amountOf(row)` adds price and amount columns. After a quantity, Enter goes back to the search box. */
-export function PartLineList({ lines, searchRef, amountOf, emptyText }) {
+/**
+ * The rows. `amountOf(row)` adds price and amount columns; `editPrice` adds a box to correct the selling price.
+ * Enter goes from the quantity to the price (when it can be typed) and then back to the search box.
+ */
+export function PartLineList({ lines, searchRef, amountOf, editPrice = false, emptyText }) {
   const listRef = React.useRef(null);
-  const cols = amountOf ? "md:grid-cols-[1.5rem_1fr_5rem_8rem_5.5rem_2.25rem]" : "md:grid-cols-[1.5rem_1fr_8rem_2.25rem]";
+  const cols = amountOf ? "md:grid-cols-[1.5rem_1fr_5rem_8rem_5.5rem_2.25rem]" : editPrice ? "md:grid-cols-[1.5rem_1fr_8rem_9rem_2.25rem]" : "md:grid-cols-[1.5rem_1fr_8rem_2.25rem]";
+  const onEnter = (go) => (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault(); // never saves the form
+    go();
+  };
   const remove = (partId) => {
     lines.remove(partId);
     listRef.current?.focus();
@@ -147,7 +165,7 @@ export function PartLineList({ lines, searchRef, amountOf, emptyText }) {
   return (
     <div className="flex min-h-0 flex-col overflow-hidden max-md:-mx-4 max-md:border-t md:rounded-md md:border">
       <div aria-hidden="true" className={cn("hidden h-9 shrink-0 items-center gap-3 bg-muted px-3 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase md:grid", cols)}>
-        <span>#</span><span>Part</span>{amountOf && <span className="text-right">Price</span>}<span className="text-center">Quantity</span>{amountOf && <span className="text-right">Amount</span>}<span />
+        <span>#</span><span>Part</span>{amountOf && <span className="text-right">Price</span>}<span className="text-center">Quantity</span>{amountOf && <span className="text-right">Amount</span>}{editPrice && <span>Selling price</span>}<span />
       </div>
       <ol ref={listRef} tabIndex={-1} aria-label="Parts" className="min-h-0 overflow-y-auto outline-none">
         {lines.rows.map((r, i) => {
@@ -159,10 +177,10 @@ export function PartLineList({ lines, searchRef, amountOf, emptyText }) {
             else lines.setQuantity(r.partId, next);
           };
           return (
-            <li key={r.partId} className={cn("border-b px-4 py-1.5 last:border-b-0 md:px-3", r.error && "bg-destructive/10")}>
-              <div className={cn("grid min-h-11 items-center gap-3 md:min-h-9", amountOf ? "grid-cols-[1fr_8rem_4.25rem]" : "grid-cols-[1fr_8rem]", cols)}>
+            <li key={r.partId} className={cn("border-b px-4 py-1.5 last:border-b-0 md:px-3", (r.error || (editPrice && r.priceError)) && "bg-destructive/10")}>
+              <div className={cn("grid min-h-11 items-center gap-3 md:min-h-9", amountOf ? "grid-cols-[1fr_8rem_4.25rem]" : editPrice ? "grid-cols-[1fr_1fr] max-md:gap-y-1.5" : "grid-cols-[1fr_8rem]", cols)}>
                 <span className="text-sm text-muted-foreground tabular-nums max-md:hidden">{i + 1}</span>
-                <span className="flex min-w-0 flex-col">
+                <span className={cn("flex min-w-0 flex-col", editPrice && "max-md:col-span-2")}>
                   <span className="truncate text-sm font-medium">{p.name}</span>
                   <span className="truncate text-xs text-muted-foreground">
                     <span className="font-mono max-md:hidden">{p.partNo} · </span>
@@ -178,14 +196,26 @@ export function PartLineList({ lines, searchRef, amountOf, emptyText }) {
                     inputMode={p.unit === "litre" ? "decimal" : "numeric"} maxLength={9} autoComplete="off"
                     className="w-full min-w-0 border-x bg-transparent text-center text-sm font-semibold tabular-nums outline-none"
                     onFocus={(e) => e.target.select()} onChange={(e) => lines.setQuantity(r.partId, e.target.value.trim())}
-                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); searchRef.current?.focus(); } }}
+                    onKeyDown={onEnter(() => (editPrice ? focusBox(priceId(r.partId)) : searchRef.current?.focus()))}
                   />
                   <button type="button" tabIndex={-1} aria-label={`One more ${p.name}`} onClick={() => change(1)} className="flex w-9 shrink-0 cursor-pointer items-center justify-center hover:bg-accent"><Plus aria-hidden="true" className="size-3.5" /></button>
                 </span>
                 {amountOf && <span className="text-right text-sm font-semibold tabular-nums">{r.qty ? formatINR(amountOf(r)) : "—"}</span>}
+                {editPrice && (
+                  <MoneyInput
+                    id={priceId(r.partId)} value={r.price} onChange={(price) => lines.setPrice(r.partId, price)} maxLength={9} className="h-9"
+                    aria-label={`Selling price of ${p.name}, for one ${p.unit}`} aria-invalid={r.priceError ? true : undefined} aria-describedby={`${priceId(r.partId)}-note`}
+                    onFocus={(e) => e.target.select()} onKeyDown={onEnter(() => searchRef.current?.focus())}
+                  />
+                )}
                 <Button type="button" variant="ghost" size="icon" className="size-9 max-md:hidden" aria-label={`Remove ${p.name}`} onClick={() => remove(r.partId)}><Trash2 aria-hidden="true" /></Button>
               </div>
               {r.error && <Text id={`${qtyId(r.partId)}-error`} role="alert" variant="small" tone="danger" className="pb-1 text-right text-xs font-medium md:pr-12">{r.error}</Text>}
+              {editPrice && (r.priceError || r.newPrice) && (
+                <Text id={`${priceId(r.partId)}-note`} role={r.priceError ? "alert" : undefined} variant="small" tone={r.priceError ? "danger" : "muted"} className="pb-1 text-right text-xs font-medium md:pr-12">
+                  {r.priceError || `New price. Was ${formatINR(p.price)}`}
+                </Text>
+              )}
             </li>
           );
         })}

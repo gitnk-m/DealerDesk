@@ -39,6 +39,9 @@ function ReceiveForm({ onClose }) {
   const [errors, setErrors] = React.useState({});
   const [adding, setAdding] = React.useState(null); // null | "vendor" | "part"
   const count = lines.rows.length;
+  const editPrice = canDo("parts_price");
+  const changed = editPrice ? lines.rows.filter((r) => r.newPrice) : [];
+  const priceText = changed.length === 1 ? "1 new price" : `${changed.length} new prices`;
   const set = (field) => (value) => {
     setV((s) => ({ ...s, [field]: value }));
     setErrors(({ [field]: _, ...rest }) => rest);
@@ -71,9 +74,10 @@ function ReceiveForm({ onClose }) {
           invoiceNo: v.invoice.trim(),
           receivedOn: toISODate(v.date),
           lines: lines.rows.map((r) => ({ partId: r.partId, quantity: r.qty })),
+          prices: changed.map((r) => ({ partId: r.partId, oldPrice: r.part.price, price: r.newPrice })),
         })
       );
-      toast.success(count === 1 ? "1 part added to stock" : `${count} parts added to stock`);
+      toast.success(`${count === 1 ? "1 part" : `${count} parts`} added to stock${changed.length ? `, ${priceText}` : ""}`);
       onClose();
     } catch (err) {
       toast.error(err.message);
@@ -83,7 +87,7 @@ function ReceiveForm({ onClose }) {
   return (
     <>
       <PartLinesForm
-        title="Receive parts" description="One delivery from one vendor. Search a part, press Enter, then type how many came."
+        title="Receive parts" description="One delivery from one vendor. Search a part, press Enter, type how many came, then check the price."
         nextLabel="Next: vendor and invoice" saveLabel="Add to stock" saving={change.isPending} dirty={count > 0} onNext={checkParts} onSave={save}
         list={
           <>
@@ -93,7 +97,7 @@ function ReceiveForm({ onClose }) {
               </div>
               <Button type="button" variant="outline" className="max-md:self-start" onClick={() => setAdding("part")}><Plus aria-hidden="true" />Add new part</Button>
             </div>
-            <PartLineList lines={lines} searchRef={searchRef} emptyText="Type a part number or name above. The parts of this delivery show here." />
+            <PartLineList lines={lines} searchRef={searchRef} editPrice={editPrice} emptyText="Type a part number or name above. The parts of this delivery show here." />
           </>
         }
         details={
@@ -117,7 +121,7 @@ function ReceiveForm({ onClose }) {
             </FormField>
           </>
         }
-        summary={<Text variant="small" tone="muted" aria-live="polite">{count === 1 ? "1 part in this delivery" : `${count} parts in this delivery`}</Text>}
+        summary={<Text variant="small" tone="muted" aria-live="polite">{count === 1 ? "1 part in this delivery" : `${count} parts in this delivery`}{changed.length > 0 && ` · ${priceText}`}</Text>}
       />
       <PartnerDialog open={adding === "vendor"} onOpenChange={() => setAdding(null)} config={PARTS_VENDOR} partner={null} onSaved={(x) => set("vendor")(x.id)} />
       <PartDialog open={adding === "part"} onOpenChange={() => setAdding(null)} part={null} onSaved={(id) => lines.add(id)} />
