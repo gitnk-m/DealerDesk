@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. The faster parts forms built after step 4 wait for the owner to try them.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -165,3 +165,42 @@ Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Pa
 8. This money shows on the Parts sales screen. Accounts stays for bike sales.
 9. Settled while building: amounts are rounded to whole rupees per line (0.8 litre at ₹ 425 is ₹ 340). Hidden parts can't be sold. If a price changes while a bill is being made, the app asks to check the new total. Once a bill is returned in full, its typed number can be used again. The sidebar groups Spare parts and Parts sales under **Parts**.
 10. **Faster forms for many parts** (owner, 25/12/2026, after trying step 4): New parts sale and Receive parts have one search box and a slim row per part, with the other fields and the total beside the list. On phones they take two steps. At the counter Enter adds a part with quantity 1, and once more adds one; on a delivery the quantity is typed next. With parts on the list, only Cancel or the X closes the form.
+
+## Step 5 in detail (proposed 25/12/2026, not yet approved)
+
+Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8, 13, 16 and 19. Closing the scheduled service, the "came in" shortcut and the bike's service history on other screens are step 6.
+
+**Database** (one new migration file)
+- Outside bikes: registration, chassis and engine number, make and model, colour and their customer. Bikes sold here are used as they are.
+- Job cards, numbered per dealer: bike, customer, kilometres, type, complaints, promised date and time, status, work lines, notes, labour, total and payment.
+- Parts on a job card, with the price on the day and the Under warranty mark. They leave the stock when added and come back when taken off.
+- Actions to find a bike, open a job card, work on it, mark it ready, deliver, cancel and reopen. Opening, delivering, cancelling and reopening go to the activity log.
+
+**Who can do what**
+
+| Action | Admin | Sale | Service | Backoffice |
+|---|---|---|---|---|
+| See job cards and their bills | Yes | No | Yes | Yes |
+| Open, work on and deliver a job card | Yes | No | Yes | No |
+| Cancel a job card before delivery | Yes | No | Yes | No |
+| Reopen a delivered job card | Yes | No | No | No |
+
+**App**
+- `src/domain/`: access rules, and the job card types, statuses, sums and checks.
+- `src/data/`: new job cards file.
+- New `src/features/workshop/`: Workshop screen (In the workshop, Open, In progress, Ready, Delivered), check-in, the job card and the delivery form.
+- `src/features/parts/`: the search and rows from the parts forms are used again; job card entries in the stock history.
+- `src/app/` (menu and route) and `src/features/activity/`: the Workshop link and new log entries.
+- `supabase/seed/demo_motors.sql` and `supabase/scripts/clear_dealer_data.sql`: include outside bikes and job cards.
+
+**Tests:** a new test file for the job card, stock and bill rules and who can do what, plus browser checks.
+
+**To confirm with the owner**
+1. Workshop bills and parts bills: one number series (one bill book), or one each? Suggested: one series, following the same Bill numbers setting.
+2. The bill is paid in full at delivery, by cash, UPI or card. No credit. A total of zero needs no payment.
+3. No discount. Labour is typed at delivery and can be zero, for every type including Free service.
+4. A bike can have only one job card in the workshop at a time.
+5. A job card opened by mistake is cancelled with a reason, and its parts go back into stock.
+6. When the Admin reopens a delivered job card, it goes back to Ready and is delivered again with the same bill number.
+7. An outside bike's chassis number can be 6 to 20 letters and digits, as older bikes have shorter ones than 17.
+8. If a bike has a new owner, the desk chooses another customer at check-in. The original sale stays as it was.
