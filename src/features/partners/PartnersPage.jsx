@@ -49,6 +49,7 @@ export function PartnersPage({ config }) {
       { accessorKey: "mobile", header: "Mobile", meta: { variant: "muted" }, cell: ({ getValue }) => formatMobile(getValue()) },
       { accessorKey: "city", header: "City", meta: { variant: "muted" } },
       ...(config.withGstin ? [{ accessorKey: "gstin", header: "GSTIN", meta: { variant: "mono" } }] : []),
+      ...(config.withParts ? [{ id: "parts", accessorFn: (p) => (p.suppliesParts ? "Yes" : ""), header: "Spare parts", meta: { variant: "muted" } }] : []),
       {
         id: "status",
         accessorFn: (p) => (p.hidden ? "hidden" : "active"),

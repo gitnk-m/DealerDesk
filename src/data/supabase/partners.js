@@ -50,7 +50,7 @@ function partnerTable(table, fields, label) {
   };
 }
 
-export const vendors = partnerTable("vendors", ["name", "contactPerson", "mobile", "city", "gstin", "notes"], "vendor");
+export const vendors = partnerTable("vendors", ["name", "contactPerson", "mobile", "city", "gstin", "notes", "suppliesParts"], "vendor");
 export const financiers = partnerTable("financiers", ["name", "contactPerson", "mobile", "city", "notes"], "financier");
 /** People who handle enquiries and bookings: names only, without logins. */
 export const staffNames = partnerTable("staff_names", ["name"], "person");

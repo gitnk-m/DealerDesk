@@ -108,6 +108,20 @@
  * @property {number} customerDue            also financierDue
  * @property {number} customerRefund         to be paid back; also financierRefund
  *
+ * @typedef {Object} Part
+ * @property {string} id
+ * @property {string} partNo                 capitals, unique per dealer
+ * @property {string} name
+ * @property {string} category               see src/domain/parts.js
+ * @property {string[]} modelIds             models it fits; empty means all
+ * @property {"piece"|"set"|"litre"} unit
+ * @property {string|null} location
+ * @property {number|null} reorderLevel      null: no low stock alert
+ * @property {number} price                  whole rupees
+ * @property {number} stock                  changes only through receipts, adjustments, sales and job cards
+ * @property {boolean} hidden
+ * @property {number} version
+ *
  * @typedef {Object} Login                one of the dealership's logins
  * @property {string} id
  * @property {Role} role
@@ -270,6 +284,18 @@
  * @property {(bookingId: string, p: {party, amount, method, paidOn, note?}) => Promise<string>} payments.record   Sale: booking advances only
  * @property {(bookingId: string, r: {party, amount, method, paidOn, keptAmount?, keptReason?}) => Promise<void>} payments.refund   Backoffice and Admin
  * @property {(paymentId: string, reason: string) => Promise<void>} payments.cancel   Backoffice and Admin
+ * @property {Object} parts
+ * @property {() => Promise<Part[]>} parts.list                       hidden ones too, by name
+ * @property {(partId: string) => Promise<Object[]>} parts.history    stock movements, newest first
+ * @property {(part: Object, opening?: number) => Promise<string>} parts.create   Service without opening stock
+ * @property {(id: string, version: number, part: Object) => Promise<void>} parts.update   Backoffice and Admin
+ * @property {(id: string, hidden: boolean) => Promise<void>} parts.setHidden
+ * @property {(r: {vendorId, invoiceNo, receivedOn, lines: {partId, quantity}[]}) => Promise<string>} parts.receive
+ * @property {(q: {from?: string, to?: string}) => Promise<Object[]>} parts.receipts   by date received, newest first
+ * @property {(id: string) => Promise<Object>} parts.receipt           one receipt
+ * @property {(id: string, reason: string) => Promise<void>} parts.cancelReceipt   Admin
+ * @property {(id: string, a: {kind, quantity, note?}) => Promise<void>} parts.adjust   Admin; kind "count" takes the counted stock
+ * @property {() => Promise<{partId, vendorId}[]>} parts.lastVendors
  * @property {Object} activity
  * @property {(q: {from?: string, to?: string, dealerId?: string, before?: number}) => Promise<{entries: Object[], hasMore: boolean}>} activity.list
  *           newest first, 200 at a time; admin: own dealership without Master visits; Master: all dealers

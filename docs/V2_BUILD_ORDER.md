@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 and 2 done and accepted by the owner (24 and 25/12/2026; step 2 without printed receipts). Step 3 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 and 2 done and accepted by the owner (24 and 25/12/2026; step 2 without printed receipts). Step 3 built 25/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -76,7 +76,7 @@ Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 **Added while testing** (approved 25/12/2026): the sidebar has collapsible categories, and the user menu always stays in view.
 
-## Step 3 in detail (proposed 25/12/2026, not yet approved)
+## Step 3 in detail (approved 25/12/2026)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is step 4 and using them on job cards is step 5.
 
@@ -93,7 +93,7 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 | See parts, stock and prices | Yes | Yes | Yes | Yes |
 | See receipts and the reorder list | Yes | No | Yes | Yes |
 | Receive parts | Yes | No | Yes | Yes |
-| Add, edit and hide parts, change prices | Yes | No | Only add, while receiving (proposed) | Yes |
+| Add, edit and hide parts, change prices | Yes | No | Only add, while receiving | Yes |
 | Adjust stock, cancel a receipt | Yes | No | No | No |
 
 **App**
@@ -106,10 +106,11 @@ Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is ste
 
 **Tests:** a new test file for the stock rules and who can do what, plus browser checks.
 
-**To confirm with the owner**
+**Details confirmed by the owner**
 1. Service can add a new part while receiving, with its price; editing stays with Backoffice and Admin.
 2. Adding a part asks for the quantity already on the shelf, so the first stock can be entered without a receipt.
 3. The reorder list is copied as text for WhatsApp, grouped by the vendor who last supplied each part. No printing.
 4. Selling prices are whole rupees. Quantities are whole numbers, except litres, which can be like 0.8.
 5. Receipts record quantities only, not what the dealer paid.
 6. Low stock cards on the dashboard and the bell reminder come in step 7.
+7. Settled while building: Service can't add a new vendor (Backoffice or Admin does). The same vendor invoice can't be entered twice. A receipt can't be cancelled once some of its parts are gone. The unit of a part can't change once it has stock history. Receiving parts marks the vendor as supplying parts.

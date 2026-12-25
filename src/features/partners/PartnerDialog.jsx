@@ -5,6 +5,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, MobileInput } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { CheckboxField } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { toast } from "@/components/ui/toaster";
 import { useAuth } from "@/app/auth";
@@ -20,6 +21,7 @@ const initial = (p) => ({
   city: p?.city ?? "",
   gstin: p?.gstin ?? "",
   notes: p?.notes ?? "",
+  suppliesParts: p?.suppliesParts ?? false,
 });
 
 /**
@@ -67,6 +69,7 @@ export function PartnerDialog({ open, onOpenChange, config, partner, onSaved }) 
       mobile: values.mobile || null,
       city: values.city.trim() || null,
       notes: values.notes.trim() || null,
+      ...(config.withParts ? { suppliesParts: values.suppliesParts } : {}),
       ...(config.withGstin ? { gstin: values.gstin.trim() ? toGstin(values.gstin) : null } : {}),
     };
     try {
@@ -113,6 +116,15 @@ export function PartnerDialog({ open, onOpenChange, config, partner, onSaved }) 
               <FormField label="GSTIN" optional error={errors.gstin} hint="15 characters" id={idFor("gstin")}>
                 <Input value={values.gstin} onChange={set("gstin")} maxLength={20} className="font-mono uppercase" autoComplete="off" />
               </FormField>
+            )}
+            {config.withParts && (
+              <CheckboxField
+                className="sm:col-span-2"
+                label="Supplies spare parts"
+                description="Shown first when parts are received"
+                checked={values.suppliesParts}
+                onCheckedChange={(on) => setValues((v) => ({ ...v, suppliesParts: on === true }))}
+              />
             )}
             <FormField label="Notes" optional id={idFor("notes")} className="sm:col-span-2">
               <Textarea value={values.notes} onChange={set("notes")} maxLength={1000} rows={2} />

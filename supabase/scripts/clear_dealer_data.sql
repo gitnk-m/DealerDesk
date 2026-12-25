@@ -3,6 +3,7 @@
 -- Keeps:   the dealer itself (name, subscription) and every login.
 -- Deletes: everything else of that dealer: catalogue (brands, models, variants, service schedules),
 --          vendors, financiers, staff names, customers, enquiries and follow-ups, stock, bookings, sales, receipts,
+--          spare parts with their stock history and receipts,
 --          services, notifications, reminder records and the activity log.
 -- Other dealers are not touched.
 --
@@ -46,6 +47,8 @@ create temp view clear_counts as
   union all select 'manufacturers', count(*) from public.manufacturers where dealer_id in (select id from clear_target)
   union all select 'models', count(*) from public.models where dealer_id in (select id from clear_target)
   union all select 'variants', count(*) from public.variants where dealer_id in (select id from clear_target)
+  union all select 'parts', count(*) from public.parts where dealer_id in (select id from clear_target)
+  union all select 'part_receipts', count(*) from public.part_receipts where dealer_id in (select id from clear_target)
   union all select 'vendors', count(*) from public.vendors where dealer_id in (select id from clear_target)
   union all select 'financiers', count(*) from public.financiers where dealer_id in (select id from clear_target)
   union all select 'staff_names', count(*) from public.staff_names where dealer_id in (select id from clear_target)
@@ -60,6 +63,7 @@ alter table public.activity_log     disable trigger user;
 alter table public.follow_ups       disable trigger user;
 alter table public.vehicle_services disable trigger user;
 alter table public.payments         disable trigger user;
+alter table public.part_movements   disable trigger user;
 alter table public.retails          disable trigger user;
 alter table public.bookings         disable trigger user;
 alter table public.vehicles         disable trigger user;
@@ -73,6 +77,10 @@ alter table public.vendors          disable trigger user;
 alter table public.financiers       disable trigger user;
 alter table public.staff_names      disable trigger user;
 
+delete from public.part_movements   where dealer_id in (select id from clear_target);
+delete from public.part_receipt_lines where dealer_id in (select id from clear_target);
+delete from public.part_receipts    where dealer_id in (select id from clear_target);
+delete from public.parts            where dealer_id in (select id from clear_target);
 delete from public.follow_ups       where dealer_id in (select id from clear_target);
 delete from public.vehicle_services where dealer_id in (select id from clear_target);
 delete from public.payments         where dealer_id in (select id from clear_target);
@@ -99,6 +107,7 @@ alter table public.activity_log     enable trigger user;
 alter table public.follow_ups       enable trigger user;
 alter table public.vehicle_services enable trigger user;
 alter table public.payments         enable trigger user;
+alter table public.part_movements   enable trigger user;
 alter table public.retails          enable trigger user;
 alter table public.bookings         enable trigger user;
 alter table public.vehicles         enable trigger user;

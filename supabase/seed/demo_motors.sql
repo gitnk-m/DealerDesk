@@ -541,5 +541,55 @@ begin
          party, amount, method, paid_on, note, (paid_on + time '14:30') at time zone 'Asia/Kolkata', by_id, by_role
     from demo_pay;
 
-  raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales.', v_n, v_inv;
+  -- ---------------------------------------------------------------------------------------------
+  -- 8. Spare parts: opening stock, two deliveries, one adjustment. Some are low, one is out of stock, one is hidden.
+  -- ---------------------------------------------------------------------------------------------
+  update public.vendors set supplies_parts = true where id = v_vendor[1];
+  insert into public.vendors (dealer_id, name, contact_person, mobile, city, supplies_parts, created_by)
+  values (v_dealer, 'Arani Auto Spares', 'Mohan S', '9842011003', 'Arani', true, v_admin.id) returning id into v_id;
+
+  -- opening stock | delivery 1 (Sri Balaji, 20 days ago) | delivery 2 (Arani Auto Spares, 5 days ago)
+  create temp table demo_part (no text, name text, cat text, unit text, price integer, level numeric, loc text, model text, o numeric, r1 numeric, r2 numeric) on commit drop;
+  insert into demo_part values
+    ('06430-KWP-900', 'Brake shoe set, rear',    'brakes',      'set',   425,  6, 'R1, shelf 2', 'Activa 6G',      10, 10, null),
+    ('43150-KWP-305', 'Brake cable, front',      'brakes',      'piece', 145,  5, 'R1, shelf 3', 'Activa 6G',       2, 2, null),
+    ('N9200-250',     'Disc brake pads',         'brakes',      'set',   390,  4, 'R1, shelf 2', 'Apache RTR 160',  6, null, 6),
+    ('31916-KRM-841', 'Spark plug',              'engine',      'piece', 120, 10, 'R2, shelf 1', null,             25, 20, null),
+    ('17211-KZK-900', 'Air filter element',      'engine',      'piece', 235,  5, 'R2, shelf 2', 'SP 125',          1, null, 2),
+    ('22535-KWP',     'Clutch shoe set',         'engine',      'set',   890,  2, 'R2, shelf 3', 'Activa 6G',       2, null, 3),
+    ('JK-5310',       'Clutch cable',            'engine',      'piece', 160,  5, 'R2, shelf 3', 'Pulsar 150',      8, null, null),
+    ('YTX4L-BS',      'Battery 12V 4Ah',         'electricals', 'piece', 1350, 3, 'R3, shelf 1', null,              5, null, 4),
+    ('34901-KPL',     'Headlight bulb',          'electricals', 'piece', 95,  10, 'R3, shelf 2', null,             12, null, 15),
+    ('35010-DEMO',    'Lock set',                'electricals', 'set',   780,  1, 'R3, shelf 3', 'Shine 100',       0, null, null),
+    ('88210-KWP',     'Mirror, right',           'body',        'piece', 210,  4, 'R4, shelf 1', 'Activa 6G',       7, null, null),
+    ('88220-KWP',     'Mirror, left',            'body',        'piece', 210,  4, 'R4, shelf 1', 'Activa 6G',       6, null, null),
+    ('OIL-10W30-1',   'Engine oil 10W-30',       'oils',        'litre', 420, 10, 'R5',          null,             18.5, 24, null),
+    ('OIL-GEAR',      'Gear oil',                'oils',        'litre', 380,  2, 'R5',          null,              4.6, null, null),
+    ('ACC-SEAT-01',   'Seat cover',              'accessories', 'piece', 650, null, 'Counter',   null,              9, null, 6),
+    ('ACC-GRIP-01',   'Handle grip pair',        'accessories', 'set',   180, null, 'Counter',   null,             14, null, null),
+    ('OLD-CARB-77',   'Carburettor kit (old model)', 'other',   'set',   540, null, 'R6',        null,              1, null, null);
+  insert into public.parts (dealer_id, part_no, name, category, unit, price, reorder_level, location, model_ids, created_by)
+  select v_dealer, x.no, x.name, x.cat, x.unit, x.price, x.level, x.loc,
+         coalesce((select array_agg(mo.id) from public.models mo where mo.dealer_id = v_dealer and mo.name = x.model), '{}'), v_back
+    from demo_part x;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, created_at, created_by, created_by_role)
+  select v_dealer, p.id, 'opening', x.o, ((d - 40) + time '11:00') at time zone 'Asia/Kolkata', v_back, 'backoffice'
+    from demo_part x join public.parts p on p.dealer_id = v_dealer and p.part_no = x.no where x.o > 0;
+
+  insert into public.part_receipts (dealer_id, vendor_id, invoice_no, received_on, created_at, created_by, created_by_role)
+  values (v_dealer, v_vendor[1], 'SB-2207', d - 20, ((d - 20) + time '12:00') at time zone 'Asia/Kolkata', v_back, 'backoffice') returning id into v_bk;
+  insert into public.part_receipts (dealer_id, vendor_id, invoice_no, received_on, created_at, created_by, created_by_role)
+  values (v_dealer, v_id, 'AAS/118', d - 5, ((d - 5) + time '16:00') at time zone 'Asia/Kolkata', v_back, 'backoffice') returning id into v_ret;
+  insert into public.part_receipt_lines (receipt_id, part_id, dealer_id, quantity)
+  select r.id, p.id, v_dealer, r.q from demo_part x join public.parts p on p.dealer_id = v_dealer and p.part_no = x.no
+    cross join lateral (values (v_bk, x.r1), (v_ret, x.r2)) r (id, q) where r.q is not null;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, receipt_id, created_at, created_by, created_by_role)
+  select v_dealer, l.part_id, 'received', l.quantity, r.id, r.created_at, v_back, 'backoffice'
+    from public.part_receipt_lines l join public.part_receipts r on r.id = l.receipt_id where r.dealer_id = v_dealer order by r.received_on;
+  insert into public.part_movements (dealer_id, part_id, kind, quantity, note, created_at, created_by, created_by_role)
+  select v_dealer, id, 'damaged', -2, 'Broken in the rack', ((d - 3) + time '10:00') at time zone 'Asia/Kolkata', v_admin.id, 'admin'
+    from public.parts where dealer_id = v_dealer and part_no = '88210-KWP';
+  update public.parts set deleted_at = now() where dealer_id = v_dealer and part_no = 'OLD-CARB-77';
+
+  raise notice 'Demo Motors is ready: % bikes, 40 customers, % sales, 17 spare parts.', v_n, v_inv;
 end $$;

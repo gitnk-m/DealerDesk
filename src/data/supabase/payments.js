@@ -1,17 +1,5 @@
 import { supabase } from "./client";
-import { run } from "./run";
-
-const PAGE = 1000; // the most rows Supabase returns at once
-
-/** Every row of a query, page by page. Money lists must never be cut short. */
-async function all(query) {
-  const rows = [];
-  for (let from = 0; ; from += PAGE) {
-    const page = await run(query().range(from, from + PAGE - 1));
-    rows.push(...page);
-    if (page.length < PAGE) return rows;
-  }
-}
+import { all, run } from "./run";
 
 const COLUMNS = `id, booking_id, kind, number, party, amount, method, paid_on, note, created_at, created_by_role, cancelled_at, cancel_reason`;
 

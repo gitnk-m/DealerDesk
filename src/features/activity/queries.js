@@ -30,6 +30,7 @@ export const KINDS = {
   bookings: { label: "Bookings", tone: "info" },
   stock: { label: "Stock", tone: "warning" },
   services: { label: "Services", tone: "info" },
+  parts: { label: "Spare parts", tone: "warning" },
   people: { label: "Logins", tone: "neutral" },
   settings: { label: "Settings", tone: "neutral" },
   dealerdesk: { label: "DealerDesk", tone: "destructive" },
@@ -57,6 +58,13 @@ const ACTIONS = {
   vehicle_returned_to_vendor: { kind: "stock", label: "Returned to vendor" },
   service_done: { kind: "services", label: "Service done" },
   service_skipped: { kind: "services", label: "Service skipped" },
+  part_added: { kind: "parts", label: "Part added" },
+  part_price_changed: { kind: "parts", label: "Part price changed" },
+  part_hidden: { kind: "parts", label: "Part hidden" },
+  part_shown: { kind: "parts", label: "Part back on the list" },
+  parts_received: { kind: "parts", label: "Parts received" },
+  parts_receipt_cancelled: { kind: "parts", label: "Parts receipt cancelled" },
+  part_stock_adjusted: { kind: "parts", label: "Stock adjusted" },
   user_added: { kind: "people", label: "Login added" },
   user_enabled: { kind: "people", label: "Login turned on" },
   user_disabled: { kind: "people", label: "Login turned off" },
@@ -85,6 +93,8 @@ export function entryLink(e, role) {
     case "vehicle_service": return id && `/services?open=${id}`;
     case "customer": return id && `/customers?open=${id}`;
     case "vehicle": return id && `/stock?open=${id}`;
+    case "part": return id && `/parts?open=${id}`;
+    case "part_receipt": return id && `/parts?tab=receipts&receipt=${id}`;
     case "model": return "/catalogue";
     case "profile": return "/logins";
     case "dealer": return e.action === "service_reminder_changed" ? "/services" : null;
