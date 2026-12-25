@@ -37,11 +37,18 @@ const MASTER_NAV = [
   { to: "/master/activity", label: "Activity log", icon: History },
 ];
 
-/** The entries a role sees. A category left with one link becomes that link; an empty one is dropped. */
+const MAX_ROWS = 6; // docs/design-system/components/Sidebar.md
+
+/**
+ * The entries a role sees. A category left with one link becomes that link, and an empty one is dropped.
+ * A role with few links in all (Sale, Service) sees them directly, without categories.
+ */
 export function navFor(role) {
   if (role === "master") return MASTER_NAV;
   if (!DEALER_ROLES.includes(role)) return [];
   const allowed = (entries) => entries.filter((e) => !e.action || roleCan(role, e.action));
+  const links = DEALER_NAV.flatMap((e) => allowed(e.items ?? [e]));
+  if (links.length <= MAX_ROWS) return links;
   return allowed(DEALER_NAV).flatMap((entry) => {
     if (!entry.items) return [entry];
     const items = allowed(entry.items);
