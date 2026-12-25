@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are built, waiting for the owner to install their database file and test them. Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
