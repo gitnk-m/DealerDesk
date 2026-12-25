@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **step 1 done and accepted by the owner, 24/12/2026. Step 2 (without printed receipts) built 24/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each later step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 and 2 done and accepted by the owner (24 and 25/12/2026; step 2 without printed receipts). Step 3 proposed, waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -73,3 +73,43 @@ Rules: [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 - Amounts are in whole rupees, no paise.
 - Refunds get their own number series, and a wrong refund is cancelled with a reason, like a receipt.
 - If the advance is more than the sale price, the retail is not saved until the amounts are corrected.
+
+**Added while testing** (approved 25/12/2026): the sidebar has collapsible categories, and the user menu always stays in view.
+
+## Step 3 in detail (proposed 25/12/2026, not yet approved)
+
+Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.1, 2.2 and 2.5. Selling parts is step 4 and using them on job cards is step 5.
+
+**Database** (one new migration file)
+- Parts: part number (unique per dealer), name, category, models it fits, unit, rack location, reorder level, selling price. Hidden, never deleted.
+- Parts receipts with their lines, and one stock history for every movement. Stock is always the sum of that history and can't go below zero.
+- Vendors gain a "supplies parts" mark.
+- Actions to receive parts, cancel a wrong receipt and adjust stock, all written to the activity log.
+
+**Who can do what**
+
+| Action | Admin | Sale | Service | Backoffice |
+|---|---|---|---|---|
+| See parts, stock and prices | Yes | Yes | Yes | Yes |
+| See receipts and the reorder list | Yes | No | Yes | Yes |
+| Receive parts | Yes | No | Yes | Yes |
+| Add, edit and hide parts, change prices | Yes | No | Only add, while receiving (proposed) | Yes |
+| Adjust stock, cancel a receipt | Yes | No | No | No |
+
+**App**
+- `src/domain/`: access rules, and a new file for part categories, units and checks.
+- `src/data/`: new parts file; "supplies parts" on vendors.
+- New `src/features/parts/`: Parts screen (All parts, Low stock, Receipts, Hidden), the part panel with its stock history, and the add, receive, adjust and cancel dialogs.
+- `src/features/vendors/`: the "supplies parts" mark.
+- `src/app/` (menu and route) and `src/features/activity/`: the Parts link and new log entries.
+- `supabase/seed/demo_motors.sql` and `supabase/scripts/clear_dealer_data.sql`: include parts.
+
+**Tests:** a new test file for the stock rules and who can do what, plus browser checks.
+
+**To confirm with the owner**
+1. Service can add a new part while receiving, with its price; editing stays with Backoffice and Admin.
+2. Adding a part asks for the quantity already on the shelf, so the first stock can be entered without a receipt.
+3. The reorder list is copied as text for WhatsApp, grouped by the vendor who last supplied each part. No printing.
+4. Selling prices are whole rupees. Quantities are whole numbers, except litres, which can be like 0.8.
+5. Receipts record quantities only, not what the dealer paid.
+6. Low stock cards on the dashboard and the bell reminder come in step 7.
