@@ -166,6 +166,17 @@ Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Pa
 9. Settled while building: amounts are rounded to whole rupees per line (0.8 litre at ₹ 425 is ₹ 340). Hidden parts can't be sold. If a price changes while a bill is being made, the app asks to check the new total. Once a bill is returned in full, its typed number can be used again. The sidebar groups Spare parts and Parts sales under **Parts**.
 10. **Faster forms for many parts** (owner, 25/12/2026, after trying step 4): New parts sale and Receive parts have one search box and a slim row per part, with the other fields and the total beside the list. On phones they take two steps. At the counter Enter adds a part with quantity 1, and once more adds one; on a delivery the quantity is typed next. With parts on the list, only Cancel or the X closes the form.
 
+## Price changes by Service and while receiving (asked by the owner 25/12/2026, not yet approved)
+
+Built before step 5. This replaces "Service can only add, while receiving" in step 3 for prices only.
+
+- **Database** (one small migration file): a new access rule, change part prices, for Admin, Service and Backoffice; an action that changes only the price; receiving parts can also carry a new price per part. Every change goes to the activity log with the old and new price, and which login made it.
+- **App:** `src/domain/access.js`; `src/data/supabase/parts.js` and its contract; `src/features/parts/`: a Price box on every row of Receive parts, filled with the app's price, and a Change price button on the part for Service.
+- **Tests:** price rules and who can change them, plus browser checks.
+- The new price is the selling price for every bill from then on. Old bills keep theirs. It stays if the receipt is cancelled later.
+- Prices on bills and job cards still can't be changed for one customer.
+- Editing a part's other details and hiding it stay with Admin and Backoffice.
+
 ## Step 5 in detail (proposed 25/12/2026, not yet approved)
 
 Rules: [V2_PLAN.md](V2_PLAN.md), sections 2.4 and 5, and decisions 2, 3, 5, 6, 8, 13, 16 and 19. Closing the scheduled service, the "came in" shortcut and the bike's service history on other screens are step 6.
