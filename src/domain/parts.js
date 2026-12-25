@@ -37,6 +37,22 @@ export function parseQty(text, unit) {
 }
 export const qtyHelp = (unit) => (unit === "litre" ? "Enter litres, like 2 or 0.8." : "Enter a whole number.");
 
+/** Parts matching every word typed, in the number or name. Those that start with it come first. */
+export function searchParts(parts, text) {
+  const typed = text.trim().toLowerCase();
+  if (!typed) return [];
+  const words = typed.split(/\s+/);
+  // "mirror r" must offer "Mirror, right" before "Mirror, left", which only has an r inside a word
+  const startsWords = (p) => {
+    const own = `${p.partNo} ${p.name}`.toLowerCase().split(/[^a-z0-9.]+/);
+    return words.every((w) => own.some((o) => o.startsWith(w)));
+  };
+  const rank = (p) => (p.partNo.toLowerCase().startsWith(typed) ? 0 : p.name.toLowerCase().startsWith(typed) ? 1 : startsWords(p) ? 2 : 3);
+  return parts
+    .filter((p) => !p.hidden && words.every((w) => `${p.partNo} ${p.name}`.toLowerCase().includes(w)))
+    .sort((a, b) => rank(a) - rank(b));
+}
+
 /** { field: message } for the part form. */
 export function validatePart(v) {
   const e = {};

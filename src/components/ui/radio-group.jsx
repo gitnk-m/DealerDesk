@@ -21,6 +21,22 @@ const RadioGroupItem = React.forwardRef(({ className, ...props }, ref) => (
 ));
 RadioGroupItem.displayName = "RadioGroupItem";
 
+/** A few short choices as buttons side by side, one tap each (e.g. Cash, UPI, Card). `id` goes on the first one, to focus it. */
+function ChoiceButtons({ options, value, onChange, id, className, ...props }) {
+  return (
+    <RadioGroupPrimitive.Root value={value} onValueChange={onChange} className={cn("grid auto-cols-fr grid-flow-col gap-2", className)} {...props}>
+      {options.map((o, i) => (
+        <RadioGroupPrimitive.Item
+          key={o.value} value={o.value} id={i === 0 ? id : undefined}
+          className="h-10 cursor-pointer rounded-md border border-input bg-card px-2 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=checked]:border-primary data-[state=checked]:bg-primary/10 data-[state=checked]:font-semibold data-[state=checked]:ring-1 data-[state=checked]:ring-primary"
+        >
+          {o.label}
+        </RadioGroupPrimitive.Item>
+      ))}
+    </RadioGroupPrimitive.Root>
+  );
+}
+
 /** One radio option with its label (and optional description) as one tap target. */
 function RadioOption({ value, label, description, disabled, className }) {
   const id = React.useId();
@@ -35,4 +51,4 @@ function RadioOption({ value, label, description, disabled, className }) {
   );
 }
 
-export { RadioGroup, RadioGroupItem, RadioOption };
+export { RadioGroup, RadioGroupItem, RadioOption, ChoiceButtons };

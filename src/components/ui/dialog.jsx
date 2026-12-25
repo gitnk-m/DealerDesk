@@ -13,7 +13,7 @@ const DialogOverlay = React.forwardRef(({ className, ...props }, ref) => (
 ));
 DialogOverlay.displayName = "DialogOverlay";
 
-const sizes = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl" };
+const sizes = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-6xl" };
 
 /** Centred dialog. Always give it a DialogTitle (and a DialogDescription where it helps). */
 /**

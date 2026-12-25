@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1, 2 and 3 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Step 4 built 25/12/2026, waiting for the owner to install its database part and test it.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. The faster parts forms built after step 4 wait for the owner to try them.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -164,3 +164,4 @@ Rules: [V2_PLAN.md](V2_PLAN.md), section 2.3 and decisions 2, 4, 5, 7 and 13. Pa
 7. A wrong bill is corrected by returning all its parts, with a reason. There is no separate cancel.
 8. This money shows on the Parts sales screen. Accounts stays for bike sales.
 9. Settled while building: amounts are rounded to whole rupees per line (0.8 litre at ₹ 425 is ₹ 340). Hidden parts can't be sold. If a price changes while a bill is being made, the app asks to check the new total. Once a bill is returned in full, its typed number can be used again. The sidebar groups Spare parts and Parts sales under **Parts**.
+10. **Faster forms for many parts** (owner, 25/12/2026, after trying step 4): New parts sale and Receive parts have one search box and a slim row per part, with the other fields and the total beside the list. On phones they take two steps. At the counter Enter adds a part with quantity 1, and once more adds one; on a delivery the quantity is typed next. With parts on the list, only Cancel or the X closes the form.
