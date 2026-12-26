@@ -344,27 +344,23 @@ Three parts, each with its own approval. The live app and its data are not touch
 - `PRODUCT.md` and `WORKFLOW.md` brought up to version 2, with a one-page guide for each login.
 
 **Part B: trial run**
-- First on made-up version 1 data, on Claude's own database.
-- Then on a copy of the live data, in a separate Supabase project that only the owner opens and deletes afterwards. No customer data goes to the test project or into the chat.
-- Compare the counts, sign in as each login, and time how long the move takes.
+- The move is tried on made-up version 1 data, on Claude's own database: counts compared, each login tried.
+- No copy of the live data is needed, as no dealer uses the live app yet.
 
-**Part C: the switch, on an evening after closing**
-1. In version 1, each dealer's Executives are merged into one: move their customers to one and disable the others. That one becomes the Sale login.
-2. Everybody stops working in DealerDesk.
-3. Back up the live database.
-4. Run the check file, then the one file, then the check file again, and compare.
-5. Update the two server functions, `create-user` and `reset-password`.
-6. Point the live site to the `live` branch and publish.
-7. Sign in as each login and try the main screens.
-8. Each Admin adds the Service and Backoffice logins. Master switches Workshop and parts off where it isn't part of the subscription.
+**Part C: the switch, at any time that suits the owner**
+1. Run the check file on the live project. It shows what is there now.
+2. The owner decides what happens to the test dealers in it: clear them (suggested, keeping the Master login) or keep them. Nothing is deleted without a separate yes.
+3. Run the one file, then the check file again.
+4. Update the two server functions, `create-user` and `reset-password`.
+5. Point the live site to the `live` branch and publish.
+6. Sign in as Master, add a trial dealer with its four logins, and try the main screens.
 
-**If something goes wrong:** before dealers start working again, restore the backup and publish version 1 again. After that, problems are fixed in version 2, as going back would lose the new work.
+**If something goes wrong:** the database file changes nothing if any part of it fails. No dealer is waiting, so problems are fixed before the first one starts.
 
-**What dealers will notice**
-- Sale no longer does insurance, registration or service calls. Those are with Backoffice, and Service for the calls.
-- Sales made in version 1 have no price, so they show no balance until the price is entered.
-- Parts start empty: each dealer adds its parts with the stock it has.
+**Before the first real dealer starts**
+- The Free plan makes no automatic backups and pauses a project that isn't used for about a week. Move the live project to the Pro plan (daily backups, no pausing) before real customers are in it. The test project can stay on Free.
+- Each dealer starts in version 2: its Admin, then Sale, Service and Backoffice logins, then its catalogue, bikes and parts stock.
 
-**To answer first**
-1. Do real dealers already use the live app, with real customers in it?
-2. Is the live Supabase project on the Free or the Pro plan? It decides how the backup and the copy are made.
+**Answered by the owner (26/12/2026)**
+1. No dealer has been given the live app yet.
+2. The live Supabase project is on the Free plan.
