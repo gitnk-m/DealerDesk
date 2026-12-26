@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, and the redesigned Admin's dashboard are done and accepted (26/12/2026). Step 8, go live, is proposed and waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, and the redesigned Admin's dashboard are done and accepted (26/12/2026). Step 8, go live: part A is approved. The review is done ([V2_REVIEW.md](V2_REVIEW.md)), and its fixes are waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -331,7 +331,7 @@ Asked by the owner after step 7: include the workshop in the charts, show totals
 - `admin_dashboard()` counts everything in the database and sends only totals. `dashboard_search()` answers the search box, from 6 letters or digits. Both are in `20261225000800_admin_dashboard.sql`, tested in `22_admin_dashboard.test.sql`.
 - The three financiers with the most bikes are named when there are more than four; the rest are "Other financiers".
 
-## Step 8 in detail: go live (proposed 26/12/2026, not yet approved)
+## Step 8 in detail: go live (part A approved 26/12/2026)
 
 Three parts, each with its own approval. The live app and its data are not touched before part C.
 
