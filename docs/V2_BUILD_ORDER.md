@@ -1,6 +1,6 @@
 # DealerDesk version 2: build order (proposal)
 
-Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, is built and waiting for the owner to check (25/12/2026). The Admin's dashboard has been redesigned after it, also waiting for the owner to check.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
+Status: **steps 1 to 4 done and accepted by the owner (24 and 25/12/2026), with receipt numbers typed by hand. Price changes by Service and while receiving are done and accepted (25/12/2026). Step 5, the workshop, is done and accepted (25/12/2026). Step 6, the links, is done and accepted (25/12/2026). Step 7, the dashboard, bell and Master switch, and the redesigned Admin's dashboard are done and accepted (26/12/2026). Step 8, go live, is proposed and waiting for approval.** Test site: <https://dealerdesk-v2.netlify.app>. Each step gets its own approval first. What gets built is in [V2_PLAN.md](V2_PLAN.md) and [V2_SALE_MONEY.md](V2_SALE_MONEY.md).
 
 ## Keeping the live app safe
 - Version 2 is built and tested against a **separate test database**, never the live one. Step 1 changes who can see and do what, which would break version 1 if run on the live database.
@@ -330,3 +330,41 @@ Asked by the owner after step 7: include the workshop in the charts, show totals
 
 - `admin_dashboard()` counts everything in the database and sends only totals. `dashboard_search()` answers the search box, from 6 letters or digits. Both are in `20261225000800_admin_dashboard.sql`, tested in `22_admin_dashboard.test.sql`.
 - The three financiers with the most bikes are named when there are more than four; the rest are "Other financiers".
+
+## Step 8 in detail: go live (proposed 26/12/2026, not yet approved)
+
+Three parts, each with its own approval. The live app and its data are not touched before part C.
+
+**Part A: get ready**
+- Security review of everything new in version 2: what each login can read and change, the switch, and the two server functions. Design review of every screen, on a computer and a phone. Findings are listed first; fixes follow the owner's yes.
+- One file with all 11 database files of version 2, in order, that runs completely or not at all.
+- A check file that only reads. It lists anything that would stop the move, such as a dealer with more than one active Executive, and gives counts to compare before and after. It shows dealer names and numbers, no customer details.
+- The security rule in `public/_headers` is written from the site's own database address when it is built, so the live site and the test site can't get each other's.
+- A new branch, `live`. The live site is built only from it, and the test site stays on `v2`. A change reaches the dealers only when it is moved to `live` after approval.
+- `PRODUCT.md` and `WORKFLOW.md` brought up to version 2, with a one-page guide for each login.
+
+**Part B: trial run**
+- First on made-up version 1 data, on Claude's own database.
+- Then on a copy of the live data, in a separate Supabase project that only the owner opens and deletes afterwards. No customer data goes to the test project or into the chat.
+- Compare the counts, sign in as each login, and time how long the move takes.
+
+**Part C: the switch, on an evening after closing**
+1. In version 1, each dealer's Executives are merged into one: move their customers to one and disable the others. That one becomes the Sale login.
+2. Everybody stops working in DealerDesk.
+3. Back up the live database.
+4. Run the check file, then the one file, then the check file again, and compare.
+5. Update the two server functions, `create-user` and `reset-password`.
+6. Point the live site to the `live` branch and publish.
+7. Sign in as each login and try the main screens.
+8. Each Admin adds the Service and Backoffice logins. Master switches Workshop and parts off where it isn't part of the subscription.
+
+**If something goes wrong:** before dealers start working again, restore the backup and publish version 1 again. After that, problems are fixed in version 2, as going back would lose the new work.
+
+**What dealers will notice**
+- Sale no longer does insurance, registration or service calls. Those are with Backoffice, and Service for the calls.
+- Sales made in version 1 have no price, so they show no balance until the price is entered.
+- Parts start empty: each dealer adds its parts with the stock it has.
+
+**To answer first**
+1. Do real dealers already use the live app, with real customers in it?
+2. Is the live Supabase project on the Free or the Pro plan? It decides how the backup and the copy are made.
